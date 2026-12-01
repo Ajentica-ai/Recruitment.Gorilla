@@ -117,7 +117,9 @@ public class AuthService(AppDbContext db, IConfiguration config, EmailService em
     public async Task<TokenPair?> RefreshAsync(string rawRefreshToken)
     {
         var hash = HashToken(rawRefreshToken);
-        var existing = await db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == hash);
+        // AsNoTracking so ExecuteUpdateAsync bulk revocations (password change, deactivation) are
+        // immediately visible even when the same DbContext issued the original token.
+        var existing = await db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash);
 
         if (existing is null || !existing.IsActive)
             return null;
@@ -129,8 +131,10 @@ public class AuthService(AppDbContext db, IConfiguration config, EmailService em
 
         if (user is null || !user.IsActive)
         {
-            existing.RevokedAt = DateTime.UtcNow;
-            await db.SaveChangesAsync();
+            var now = DateTime.UtcNow;
+            await db.RefreshTokens
+                .Where(t => t.Id == existing.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
             return null;
         }
 
@@ -145,9 +149,14 @@ public class AuthService(AppDbContext db, IConfiguration config, EmailService em
         var newRaw = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         var newHash = HashToken(newRaw);
         var expiresAt = DateTime.UtcNow.AddDays(RefreshTokenDays);
+        var now = DateTime.UtcNow;
 
-        current.RevokedAt = DateTime.UtcNow;
-        current.ReplacedByTokenHash = newHash;
+        // Use ExecuteUpdateAsync so this works whether or not the entity is already tracked.
+        await db.RefreshTokens
+            .Where(t => t.Id == current.Id)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(t => t.RevokedAt, now)
+                .SetProperty(t => t.ReplacedByTokenHash, newHash));
 
         db.RefreshTokens.Add(new RefreshToken
         {
@@ -175,23 +184,37 @@ public class AuthService(AppDbContext db, IConfiguration config, EmailService em
 
     public enum ChangePasswordResult { Success, UserNotFound, WrongCurrentPassword }
 
-    public async Task<ChangePasswordResult> ChangePasswordAsync(int userId, string currentPassword, string newPassword)
+    /// <summary>
+    /// Changes the caller's own password. Revokes all existing refresh tokens for the user,
+    /// then issues a fresh pair so the caller stays signed in. Other sessions are terminated.
+    /// </summary>
+    public async Task<(ChangePasswordResult Result, TokenPair? Pair)> ChangePasswordAsync(
+        int userId, string currentPassword, string newPassword)
     {
-        var user = await db.Users.FindAsync(userId);
-        if (user is null) return ChangePasswordResult.UserNotFound;
+        var user = await db.Users.Include(u => u.Roles).FirstOrDefaultAsync(u => u.Id == userId);
+        if (user is null) return (ChangePasswordResult.UserNotFound, null);
 
         if (!PasswordHasher.Verify(currentPassword, user.PasswordHash))
-            return ChangePasswordResult.WrongCurrentPassword;
+            return (ChangePasswordResult.WrongCurrentPassword, null);
 
+        var now = DateTime.UtcNow;
         user.PasswordHash = PasswordHasher.Hash(newPassword);
         user.MustChangePassword = false;
-        user.UpdatedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync();
+        user.UpdatedAt = now;
+        user.PasswordChangedAt = now;
+
+        await db.RefreshTokens
+            .Where(t => t.Username == userId.ToString() && t.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
+
+        var (rawRefresh, refreshExpires) = await IssueRefreshTokenAsync(user);
+        var (accessToken, accessExpires) = CreateAccessToken(user);
+        var pair = new TokenPair(accessToken, accessExpires, rawRefresh, refreshExpires, user);
 
         var (subject, html) = EmailTemplates.PasswordChanged(user.Name);
         await emailService.SendAsync(user.Email, user.Name, subject, html);
 
-        return ChangePasswordResult.Success;
+        return (ChangePasswordResult.Success, pair);
     }
 
     private static string HashToken(string raw) =>

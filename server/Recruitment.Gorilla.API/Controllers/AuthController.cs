@@ -97,12 +97,15 @@ public class AuthController(
         if (string.IsNullOrWhiteSpace(dto.NewPassword) || dto.NewPassword.Length < 8)
             return BadRequest(new { message = "New password must be at least 8 characters." });
 
-        var result = await auth.ChangePasswordAsync(userId, dto.CurrentPassword, dto.NewPassword);
+        var (result, pair) = await auth.ChangePasswordAsync(userId, dto.CurrentPassword, dto.NewPassword);
         if (result == AuthService.ChangePasswordResult.Success)
+        {
             await audit.RecordAsync("Auth.PasswordChanged", "User", userId, "Changed own password");
+            SetRefreshCookie(pair!.RefreshToken, pair.RefreshExpiresAt);
+            return Ok(ToResult(pair));
+        }
         return result switch
         {
-            AuthService.ChangePasswordResult.Success => NoContent(),
             AuthService.ChangePasswordResult.WrongCurrentPassword =>
                 BadRequest(new { message = "Current password is incorrect." }),
             _ => Unauthorized(),

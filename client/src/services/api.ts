@@ -165,8 +165,9 @@ export const logout = async (): Promise<void> => {
   accessToken = null;
 };
 
-export const changePassword = async (payload: ChangePasswordPayload): Promise<void> => {
-  await api.post('/auth/change-password', payload);
+export const changePassword = async (payload: ChangePasswordPayload): Promise<LoginResult> => {
+  const { data } = await api.post<LoginResult>('/auth/change-password', payload);
+  return data;
 };
 
 // ----- User management (SuperAdmin only) -----

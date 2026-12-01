@@ -1,9 +1,9 @@
 # AI-DLC Nano State
-- Active work item: none
-- Phase: -
-- Branch: feature/RG-260/In-browser-CV-extraction-spike (pushed, PR #303; develop merged in after RG-259 landed via #302)
-- Base SHA: -
-- Next step: review and merge PR #303 (migration AddDraftReadFromScan applies on next API start).
+- Active work item: work-items/RG-266
+- Phase: WRAP-UP
+- Branch: fix/RG-266/Password-change-revokes-sessions
+- Base SHA: b9eceb7
+- Next step: review and merge the RG-266 PR (Closes #266)
 - Paused work items: none
 - Uncommitted code: no
-- Last updated: 2026-11-20T00:00Z by claude
+- Last updated: 2026-12-01T20:30Z by claude
