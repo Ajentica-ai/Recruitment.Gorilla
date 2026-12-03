@@ -26,5 +26,8 @@ public class User
     public int? CreatedByUserId { get; set; }
     public DateTime? LastLoginAt { get; set; }
 
+    /// <summary>Set whenever the password is changed or reset; access tokens issued before this are rejected.</summary>
+    public DateTime? PasswordChangedAt { get; set; }
+
     public ICollection<UserRole> Roles { get; set; } = [];
 }

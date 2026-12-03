@@ -176,12 +176,26 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                     return;
                 }
                 var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-                var isActive = await db.Users
+                var user = await db.Users
                     .Where(u => u.Id == userId)
-                    .Select(u => (bool?)u.IsActive)
+                    .Select(u => new { u.IsActive, u.PasswordChangedAt })
                     .FirstOrDefaultAsync();
-                if (isActive != true)
+                if (user?.IsActive != true)
+                {
                     context.Fail("User is inactive.");
+                    return;
+                }
+                // Reject access tokens issued before the most recent password change.
+                if (user.PasswordChangedAt is { } changedAt)
+                {
+                    var iatClaim = context.Principal?.FindFirst(JwtRegisteredClaimNames.Iat)?.Value;
+                    if (long.TryParse(iatClaim, out var iatUnix))
+                    {
+                        var issuedAt = DateTimeOffset.FromUnixTimeSeconds(iatUnix).UtcDateTime;
+                        if (issuedAt < changedAt)
+                            context.Fail("Token predates the last password change.");
+                    }
+                }
             }
         };
     });

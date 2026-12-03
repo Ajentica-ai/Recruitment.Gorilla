@@ -41,8 +41,9 @@ export default function ChangePasswordPage() {
 
     setBusy(true);
     try {
+      // Server revokes other sessions and issues a new refresh cookie.
+      // refresh() re-syncs claims from the new cookie.
       await changePassword({ currentPassword, newPassword });
-      // Pull fresh claims (clears must_change_password) before navigating away.
       await refresh();
       navigate('/', { replace: true });
     } catch (err) {

@@ -93,7 +93,7 @@ public class AuthServiceTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture
         Assert.NotNull(refreshed);
         Assert.NotEqual(pair.RefreshToken, refreshed!.RefreshToken);
 
-        var tokens = await Db.RefreshTokens.Where(t => t.Username == user.Id.ToString()).ToListAsync();
+        var tokens = await Db.RefreshTokens.AsNoTracking().Where(t => t.Username == user.Id.ToString()).ToListAsync();
         Assert.Equal(2, tokens.Count);                       // old + new
         Assert.Equal(1, tokens.Count(t => t.IsActive));       // exactly one still active
         Assert.Contains(tokens, t => t.RevokedAt != null && t.ReplacedByTokenHash != null);
@@ -115,7 +115,7 @@ public class AuthServiceTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture
         await Db.SaveChangesAsync();
 
         Assert.Null(await Auth().RefreshAsync(pair.RefreshToken));
-        var tokens = await Db.RefreshTokens.Where(t => t.Username == user.Id.ToString()).ToListAsync();
+        var tokens = await Db.RefreshTokens.AsNoTracking().Where(t => t.Username == user.Id.ToString()).ToListAsync();
         Assert.All(tokens, t => Assert.False(t.IsActive));
     }
 
@@ -156,14 +156,75 @@ public class AuthServiceTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture
     {
         var user = SeedUser("old-pw");
 
-        Assert.Equal(AuthService.ChangePasswordResult.WrongCurrentPassword,
-            await Auth().ChangePasswordAsync(user.Id, "not-old", "new-pw"));
-        Assert.Equal(AuthService.ChangePasswordResult.UserNotFound,
-            await Auth().ChangePasswordAsync(999999, "x", "y"));
+        var (wrongPw, _) = await Auth().ChangePasswordAsync(user.Id, "not-old", "new-pw");
+        Assert.Equal(AuthService.ChangePasswordResult.WrongCurrentPassword, wrongPw);
 
-        Assert.Equal(AuthService.ChangePasswordResult.Success,
-            await Auth().ChangePasswordAsync(user.Id, "old-pw", "new-pw"));
+        var (notFound, _) = await Auth().ChangePasswordAsync(999999, "x", "y");
+        Assert.Equal(AuthService.ChangePasswordResult.UserNotFound, notFound);
+
+        var (ok, pair) = await Auth().ChangePasswordAsync(user.Id, "old-pw", "new-pw");
+        Assert.Equal(AuthService.ChangePasswordResult.Success, ok);
+        Assert.NotNull(pair);
         var reloaded = await Db.Users.FindAsync(user.Id);
         Assert.True(PasswordHasher.Verify("new-pw", reloaded!.PasswordHash));
+    }
+
+    [Fact]
+    public async Task ChangePassword_revokes_other_sessions_and_keeps_a_fresh_session_for_the_caller()
+    {
+        var user = SeedUser("old-pw");
+        var auth = Auth();
+
+        var session1 = await auth.CreateTokenPairAsync(user);
+        var session2 = await auth.CreateTokenPairAsync(user);
+
+        var (result, newPair) = await auth.ChangePasswordAsync(user.Id, "old-pw", "new-pw");
+
+        Assert.Equal(AuthService.ChangePasswordResult.Success, result);
+        Assert.NotNull(newPair);
+
+        // Both old sessions die.
+        Assert.Null(await auth.RefreshAsync(session1.RefreshToken));
+        Assert.Null(await auth.RefreshAsync(session2.RefreshToken));
+
+        // The caller's new session is valid.
+        Assert.NotNull(await auth.RefreshAsync(newPair!.RefreshToken));
+    }
+
+    [Fact]
+    public async Task ChangePassword_sets_PasswordChangedAt()
+    {
+        var user = SeedUser("old-pw");
+        Assert.Null(user.PasswordChangedAt);
+
+        var before = DateTime.UtcNow.AddSeconds(-1);
+        await Auth().ChangePasswordAsync(user.Id, "old-pw", "new-pw");
+
+        var reloaded = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id);
+        Assert.NotNull(reloaded.PasswordChangedAt);
+        Assert.True(reloaded.PasswordChangedAt > before);
+    }
+
+    [Fact]
+    public async Task ResetPassword_revokes_all_sessions_with_no_survivor()
+    {
+        var user = SeedUser("old-pw");
+        var auth = Auth();
+
+        var session1 = await auth.CreateTokenPairAsync(user);
+        var session2 = await auth.CreateTokenPairAsync(user);
+
+        var userService = new UserService(Db, TestEmail());
+        var result = await userService.ResetPasswordAsync(user.Id, "Temp-Pass-123!");
+
+        Assert.Null(result.Error);
+
+        // All sessions are dead.
+        Assert.Null(await auth.RefreshAsync(session1.RefreshToken));
+        Assert.Null(await auth.RefreshAsync(session2.RefreshToken));
+
+        // PasswordChangedAt is set.
+        var reloaded = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id);
+        Assert.NotNull(reloaded.PasswordChangedAt);
     }
 }

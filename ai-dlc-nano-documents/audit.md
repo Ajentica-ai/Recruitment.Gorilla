@@ -751,6 +751,13 @@
 - 2026-11-26T10:31Z [claude] RG-327 BRANCH @82f9f86: fix/RG-327/Notification-links-localhost created off origin/develop (user confirmed)
 - 2026-11-26T10:31Z [claude] RG-327 PHASE PLAN→CONSTRUCT @82f9f86: plan approved
 - 2026-11-26T10:31Z [claude] RG-327 PHASE CONSTRUCT→WRAP-UP @82f9f86: 1085 tests green, real API check 8/8, old code reproduces bug
+- 2026-11-26T10:31Z [claude] RG-327 SIDE-EFFECT @d54979f: pushed branch, opened PR #329 (Closes #327) as rayhan-ajentica
+- 2026-12-01T12:00Z [claude] RG-266 CREATED @d54979f: password change leaves sessions valid (issue #266)
+- 2026-12-01T12:00Z [claude] RG-266 SIDE-EFFECT @d54979f: assigned @me on GitHub; board move failed (no project scope)
+- 2026-12-01T12:30Z [claude] RG-266 PHASE CLARIFY->PLAN @b9eceb7: PasswordChangedAt + token revocation on change/reset + OnTokenValidated check (user confirmed)
+- 2026-12-01T12:30Z [claude] RG-266 BRANCH @b9eceb7: fix/RG-266/Password-change-revokes-sessions created off origin/develop (user confirmed)
+- 2026-12-01T12:30Z [claude] RG-266 PHASE PLAN->CONSTRUCT @b9eceb7: plan approved
+- 2026-12-01T20:30Z [claude] RG-266 PHASE CONSTRUCT->WRAP-UP @b9eceb7: 1047 backend / 468 frontend passed; PasswordChangedAt + token revocation on change+reset + OnTokenValidated
 - 2026-11-23T12:55Z [claude] RG-265 CREATED @82f9f86: startup seeding overwrites the Super Admin password hash (#265)
 - 2026-11-23T12:55Z [claude] RG-265 DECISION @82f9f86: plan approved; revoke refresh tokens on reset; extract SuperAdminSeeder (user: go with recommendation)
 - 2026-11-23T12:55Z [claude] RG-265 BRANCH @82f9f86: fix/RG-265/Keep-admin-password-on-restart off origin/develop (user confirmed)
