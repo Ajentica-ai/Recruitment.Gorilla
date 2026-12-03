@@ -54,8 +54,13 @@ plus a shared sender display name, an Enabled toggle and a **Send test email** b
 (the SMTP password, the API key) is encrypted at rest (`SecretProtector`, AES-GCM keyed by
 `Encryption:Key`) and never returned to the client. The `Smtp:*`/`EmailApi:*` config/`appsettings`
 values are a **fallback** only, picked between by `Email:Provider` (default `Smtp`). Gmail/Workspace
-app passwords require 2-Step Verification; `App:ClientBaseUrl` (default `http://localhost:5173`)
-builds absolute links in emails — set it to your real frontend origin in other environments. In
+app passwords require 2-Step Verification. Absolute links in emails and Slack come from
+`PublicLinks.BaseUrl` (#327): a real `App:ClientBaseUrl` wins; a localhost value (the
+`appsettings.json` default `http://localhost:5173`, the compose default `http://localhost:8090`)
+counts as unset, and the browser's `Origin` header on the request that triggers the message is
+used instead, then the last `Origin` seen on a signed-in request (for background work such as
+reminders), else the link is left out. So no deployment needs it set, but setting it pins the
+address. In
 Docker, provide `Encryption__Key` (and any fallback `Smtp__*`/`EmailApi__ApiKey`/`Slack__BotToken`)
 as environment variables. See [specs/email-outbox-and-notification-api.md](specs/email-outbox-and-notification-api.md).
 
@@ -81,7 +86,9 @@ $iter = 100000
 $pb = New-Object Security.Cryptography.Rfc2898DeriveBytes($pass,$salt,$iter,[Security.Cryptography.HashAlgorithmName]::SHA256)
 "$iter.$([Convert]::ToBase64String($salt)).$([Convert]::ToBase64String($pb.GetBytes(32)))"
 ```
-The hash format and algorithm must match `AuthService.VerifyPassword` (PBKDF2-SHA256, 32-byte key). To change the admin password, regenerate with a new `$pass` and update the secret.
+The hash format and algorithm must match `AuthService.VerifyPassword` (PBKDF2-SHA256, 32-byte key). The secret only seeds the **first** Super Admin (when no such user exists yet). Changing it later does nothing on its own: a restart never overwrites a password the admin has set (#265).
+
+**Break-glass reset of the Super Admin password.** If the admin is locked out or the password may have leaked, regenerate a hash with a new `$pass`, update the `Auth:PasswordHash` secret, and start the API once with `Auth:ResetSeedAdminPassword=true` (for example `$env:Auth__ResetSeedAdminPassword="true"; dotnet run ...`). If the stored hash differs, the API replaces it, sets `MustChangePassword`, revokes that admin's refresh tokens, and logs a warning. The setting stays in effect until you remove it, so **remove it after that one start**; left on, every restart resets the password to the configured hash again.
 
 ## 2. Database
 ```bash
