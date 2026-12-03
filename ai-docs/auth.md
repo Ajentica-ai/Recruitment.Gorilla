@@ -85,11 +85,13 @@ Built in `AuthService.CreateAccessToken(User)`:
 
 ## First-login password change
 - Accounts created by a SuperAdmin (and any admin password reset) set `MustChangePassword = true`.
-- `Authorization/PasswordChangedRequirement.cs` + handler are added to the `FallbackPolicy`. When the `must_change_password` claim is present, **every** request is denied **except** the allow-list (`/api/auth/change-password`), so a first-login user can only change their password until they do.
+- `Authorization/PasswordChangedRequirement.cs` + handler enforce it. When the `must_change_password` claim is present, **every** request is denied **except** the allow-list (`/api/auth/change-password`) and the `[AllowAnonymous]` auth endpoints (login, refresh, logout), so a first-login user can only change their password until they do. **It is registered in three places on purpose (#264)** (`Program.cs`, one shared policy): a global MVC `AuthorizeFilter` (covers `[Authorize(Roles = ...)]`, which builds its own policy and does *not* combine with the default policy), `DefaultPolicy` (a plain `[Authorize]`, including the CV upload hub, which is not an MVC action) and `FallbackPolicy` (endpoints with no authorization metadata). With only the fallback it enforced nothing, because every controller carries `[Authorize]`. `ForcedPasswordChangeTests` covers each case; a token issued before the change keeps the claim, so sign in again after changing it.
 - The frontend mirrors this: `ProtectedLayout` redirects to `/change-password` while `mustChangePassword` is set.
 
 ## Seeding the first SuperAdmin
 On startup (`Program.cs`, after `Migrate()`): if **no users exist**, seed a SuperAdmin from config — `Auth:SeedAdminEmail` (default `admin@recruitmentgorilla.com`), `Auth:SeedAdminName` (default `Super Admin`), and the existing `Auth:PasswordHash` (user secrets) — with `MustChangePassword = false`. This preserves the original admin password while moving identity into the DB. **Log in with that email + the existing admin password.**
+
+The seed runs only when that admin does not exist (`Data/SuperAdminSeeder.cs`). A restart **never** overwrites the stored hash, so a password the Super Admin changed survives deploys (#265). The one exception is the explicit break-glass opt-in `Auth:ResetSeedAdminPassword=true`: when the configured hash differs from the stored one it is applied, `MustChangePassword` is set, the admin's refresh tokens are revoked and a warning is logged. It must be removed after one start (see [dev-setup.md](dev-setup.md)). Tests: `SuperAdminSeederTests`.
 
 ## Credentials (hashed)
 - `Auth:PasswordHash` is a **PBKDF2-HMAC-SHA256** hash in **user secrets**, format `iterations.saltBase64.hashBase64` (100k iterations, 16-byte salt, 32-byte key). It only seeds the first SuperAdmin; thereafter every user has their own `PasswordHash` row.
@@ -98,7 +100,7 @@ On startup (`Program.cs`, after `Migrate()`): if **no users exist**, seed a Supe
 ## Validation hardening (`Program.cs`)
 - `Jwt:Key` from user secrets; startup throws if missing or < 32 bytes.
 - `TokenValidationParameters`: validate issuer/audience/lifetime/signing-key; `RequireSignedTokens`, `RequireExpirationTime`; **`ValidAlgorithms = [HS256]`** (prevents alg-confusion); `ClockSkew = Zero`; `MapInboundClaims = false`; `NameClaimType = sub`, `RoleClaimType = role`.
-- **Default-deny**: `FallbackPolicy = RequireAuthenticatedUser()` + `PasswordChangedRequirement` — every endpoint needs auth (and a changed password) unless `[AllowAnonymous]`.
+- **Default-deny**: `FallbackPolicy` and `DefaultPolicy` = `RequireAuthenticatedUser()` + `PasswordChangedRequirement`, plus a global `AuthorizeFilter` with the same policy: every endpoint needs auth (and a changed password) unless `[AllowAnonymous]`.
 
 ## Frontend (`services/api.ts` + `auth/AuthContext.tsx`)
 - Axios `withCredentials: true` so the refresh cookie rides along on `/auth/*`.

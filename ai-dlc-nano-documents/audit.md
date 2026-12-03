@@ -751,3 +751,25 @@
 - 2026-11-26T10:31Z [claude] RG-327 BRANCH @82f9f86: fix/RG-327/Notification-links-localhost created off origin/develop (user confirmed)
 - 2026-11-26T10:31Z [claude] RG-327 PHASE PLAN→CONSTRUCT @82f9f86: plan approved
 - 2026-11-26T10:31Z [claude] RG-327 PHASE CONSTRUCT→WRAP-UP @82f9f86: 1085 tests green, real API check 8/8, old code reproduces bug
+- 2026-11-23T12:55Z [claude] RG-265 CREATED @82f9f86: startup seeding overwrites the Super Admin password hash (#265)
+- 2026-11-23T12:55Z [claude] RG-265 DECISION @82f9f86: plan approved; revoke refresh tokens on reset; extract SuperAdminSeeder (user: go with recommendation)
+- 2026-11-23T12:55Z [claude] RG-265 BRANCH @82f9f86: fix/RG-265/Keep-admin-password-on-restart off origin/develop (user confirmed)
+- 2026-11-23T12:55Z [claude] RG-265 PHASE PLAN→CONSTRUCT @82f9f86: high blast radius tier
+- 2026-11-23T12:58Z [claude] RG-265 DONE @82f9f86: SuperAdminSeeder, no overwrite on restart, opt-in reset; 8 tests, backend 1052 passed; docs updated
+- 2026-11-25T07:57Z [claude] RG-265 DECISION @82f9f86: verified on a real API, 3 restarts, scratch DB dropped; PR approved by user
+- 2026-11-23T12:21Z [claude] RG-262-server CREATED @82f9f86: server half of #262 (join wrapped CV lines); frontend half merged in #305
+- 2026-11-23T12:21Z [claude] RG-262-server DECISION @82f9f86: plan approved; join capitalised continuations too (user: go with recommendation)
+- 2026-11-23T12:21Z [claude] RG-262-server BRANCH @82f9f86: fix/RG-262/Join-wrapped-CV-lines created off origin/develop (user confirmed)
+- 2026-11-23T12:21Z [claude] RG-262-server PHASE PLAN→CONSTRUCT @82f9f86: items 3,4 already on develop
+- 2026-11-23T12:23Z [claude] RG-262-server PHASE CONSTRUCT→WRAP-UP @82f9f86: wrapped-line join + 5 tests, backend 1049 passed, ai-docs/backend.md updated
+- 2026-11-23T12:44Z [claude] RG-262-server DONE @82f9f86: wrapped-line join, 6 tests incl. real PDF, backend 1050 passed; PR next (Closes #262)
+- 2026-11-23T08:17Z [claude] RG-264 CREATED @64ecffa: issue #264 forced password change not enforced (bug, security, already assigned to user)
+- 2026-11-23T08:17Z [claude] RG-264 PHASE CLARIFY→PLAN @64ecffa: plan drafted; awaiting approval and branch
+- 2026-11-23T08:17Z [claude] RG-264 SIDE-EFFECT @64ecffa: board status NOT moved (gh token lacks read:project); assignee already set
+- 2026-11-23T08:27Z [claude] RG-264 BRANCH @82f9f86: fix/RG-264/Enforce-forced-password-change created off origin/develop (user confirmed)
+- 2026-11-23T08:27Z [claude] RG-264 DECISION @82f9f86: plan approved incl. client shell-query gating (user: go with recommendation)
+- 2026-11-23T08:27Z [claude] RG-264 PHASE PLAN→CONSTRUCT @82f9f86: plan approved
+- 2026-11-23T08:34Z [claude] RG-264 REVISED @82f9f86: Roles-only [Authorize] ignores DefaultPolicy; added global AuthorizeFilter as well (test caught it)
+- 2026-11-23T08:34Z [claude] RG-264 PHASE CONSTRUCT→WRAP-UP @82f9f86: dotnet 1057 + vitest 472 pass; scratch browser check ok (DB dropped)
+- 2026-11-23T08:34Z [claude] RG-264 DONE @82f9f86: forced password change enforced on API; uncommitted
+- 2026-11-23T09:32Z [claude] RG-264 REVISED @82f9f86: extra browser checks: pending Admin + CV upload hub (12 passed); scratch DB dropped
