@@ -73,7 +73,9 @@ marked **Duplicate**.
 - **Approve & Create Candidate** creates the candidate at status **Uploaded**.
   **Save Changes** keeps your edits for later. **Discard Draft** removes it. A draft can be approved
   once; after that, edit the candidate instead.
-- Shortcuts: Ctrl+Enter approves, Ctrl+Left and Ctrl+Right move through the queue.
+- Shortcuts: Ctrl+Enter approves, Ctrl+Left and Ctrl+Right move through the queue (⌘ on a Mac). They
+  pause while you type in a field. The keyboard button next to the search lists them.
+- Opening another draft with unsaved changes asks first: **Keep editing** or **Discard changes**.
 - If a candidate with the same email already exists, you are warned first. Open the existing
   candidate to compare, or choose **Approve anyway** to create a second one.
 - Tick several drafts to **Approve Selected** or **Discard Selected** at once. Drafts that could not

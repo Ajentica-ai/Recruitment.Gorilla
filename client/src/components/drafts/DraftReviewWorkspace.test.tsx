@@ -27,6 +27,7 @@ import {
   bulkApproveCandidateDrafts,
   bulkDeleteCandidateDrafts,
   approveCandidateDraft,
+  updateCandidateDraft,
   estimateDraftExperience,
   getActiveRoleOptions,
   getActiveSourceOptions,
@@ -545,5 +546,109 @@ describe('DraftReviewWorkspace: duplicates and skipped drafts (#269)', () => {
     await waitFor(() => expect(screen.getByDisplayValue('Person 2')).toBeInTheDocument());
     await userEvent.click(within(panel).getByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByRole('region', { name: 'Drafts that were not approved' })).not.toBeInTheDocument();
+  });
+});
+
+describe('DraftReviewWorkspace: unsaved changes and shortcuts (#286)', () => {
+  const ready = (id: number) => ({ ...detail(item(id, 'Pending')), roleAppliedOptionId: 4, relevantExperience: '3-5 Years' }) as CandidateDraft;
+  const name = () => screen.getByLabelText(/Full Name/i);
+  const open = async () => {
+    renderWithProviders(<DraftReviewWorkspace />);
+    await waitFor(() => expect(name()).toHaveValue('Person 1'));
+  };
+  const shortcut = (key: string) => userEvent.keyboard(`{Control>}{${key}}{/Control}`);
+  const question = () => screen.queryByRole('dialog', { name: 'Discard unsaved changes?' });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(estimateDraftExperience).mockResolvedValue({ relevantExperience: null });
+    vi.mocked(getCandidateDrafts).mockImplementation(async () => page([item(1, 'Pending'), item(2, 'Pending')]));
+    vi.mocked(getCandidateDraft).mockImplementation(async (id) => ready(id));
+    vi.mocked(updateCandidateDraft).mockImplementation(async (id, payload) => ({ ...ready(id), ...payload }) as CandidateDraft);
+    vi.mocked(approveCandidateDraft).mockReturnValue(new Promise(() => {}));
+    vi.mocked(getActiveRoleOptions).mockResolvedValue([
+      { id: 4, name: 'Backend', sortOrder: 1, isActive: true, endDate: '2099-01-01T00:00:00Z' },
+    ] as never);
+  });
+
+  it('leaves Ctrl with the arrows and Enter to the field while typing in it', async () => {
+    await open();
+    await userEvent.type(name(), ' Jr');
+    await shortcut('ArrowRight');
+    await shortcut('Enter');
+
+    expect(name()).toHaveValue('Person 1 Jr');
+    expect(question()).not.toBeInTheDocument();
+    expect(approveCandidateDraft).not.toHaveBeenCalled();
+  });
+
+  it('moves through the queue without asking when nothing was changed', async () => {
+    await open();
+    await shortcut('ArrowRight');
+    await waitFor(() => expect(name()).toHaveValue('Person 2'));
+    await shortcut('ArrowLeft');
+    await waitFor(() => expect(name()).toHaveValue('Person 1'));
+    expect(question()).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['a click in the list', () => userEvent.click(screen.getByText('Person 2'))],
+    ['the shortcut', async () => { act(() => (document.activeElement as HTMLElement).blur()); await shortcut('ArrowRight'); }],
+  ])('asks before %s drops unsaved changes, and holds the shortcuts meanwhile', async (_how, leave) => {
+    await open();
+    await userEvent.type(name(), ' Jr');
+    await leave();
+
+    expect(question()).toBeInTheDocument();
+    await shortcut('Enter');
+    expect(approveCandidateDraft).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(name()).toHaveValue('Person 1 Jr');
+
+    await leave();
+    await userEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    await waitFor(() => expect(name()).toHaveValue('Person 2'));
+    await userEvent.click(screen.getByText('Person 1'));
+    await waitFor(() => expect(name()).toHaveValue('Person 1')); // discarded means gone
+  });
+
+  it('does not ask once the changes are saved, or typed and taken back', async () => {
+    await open();
+    await userEvent.type(name(), 'x{Backspace}');
+    await userEvent.type(screen.getByLabelText(/Phone/i), '1{Backspace}');
+    await userEvent.click(screen.getByText('Person 2'));
+    await waitFor(() => expect(name()).toHaveValue('Person 2'));
+
+    await userEvent.type(name(), ' Jr');
+    await userEvent.click(screen.getByTitle('Save Changes'));
+    await screen.findByText('Draft changes saved.');
+    await userEvent.click(screen.getByText('Person 1'));
+    await waitFor(() => expect(name()).toHaveValue('Person 1'));
+    expect(question()).not.toBeInTheDocument();
+  });
+
+  it('still asks after saving when a referral was entered, because only an approval sends it', async () => {
+    await open();
+    await userEvent.click(screen.getByRole('checkbox', { name: /referred/i }));
+    await userEvent.click(screen.getByTitle('Save Changes'));
+    await screen.findByText('Draft changes saved.');
+    await userEvent.click(screen.getByText('Person 2'));
+    expect(question()).toBeInTheDocument();
+  });
+
+  it('keeps unsaved changes on screen when a filter takes the draft out of the list', async () => {
+    await open();
+    await userEvent.type(name(), ' Jr');
+    vi.mocked(getCandidateDrafts).mockImplementation(async () => page([item(2, 'Pending')]));
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search drafts' }), 'P');
+
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Select Person 1' })).not.toBeInTheDocument());
+    expect(name()).toHaveValue('Person 1 Jr');
+  });
+
+  it('lists the shortcuts next to the search', async () => {
+    await open();
+    act(() => screen.getByRole('button', { name: 'Keyboard shortcuts' }).focus());
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/Enter Approve.*Previous draft.*Next draft/);
   });
 });
