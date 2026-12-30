@@ -20,13 +20,15 @@ const waitText = (seconds: number) =>
 
 interface LocationState {
   from?: string;
+  /** The session ended while the person was working (#291). */
+  expired?: boolean;
 }
 
 export default function LoginPage() {
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as LocationState | null)?.from ?? '/';
+  const { from = '/', expired = false } = (location.state as LocationState | null) ?? {};
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -85,6 +87,9 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit}>
           <FieldStack>
+            {expired && !error && !waiting && (
+              <Alert variant="info">Your session expired. Sign in again to go back to where you were.</Alert>
+            )}
             {error && <Alert variant="danger">{error}</Alert>}
             {waiting && (
               <Alert variant="danger">

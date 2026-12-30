@@ -32,7 +32,7 @@ const CvOcrSpikePage = import.meta.env.DEV ? lazy(() => import('./pages/CvOcrSpi
  * AppShell; this only decides whether the user gets to see it.
  */
 export function ProtectedLayout() {
-  const { isAuthenticated, loading, mustChangePassword, loggedOut } = useAuth();
+  const { isAuthenticated, loading, mustChangePassword, loggedOut, expired } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -42,7 +42,8 @@ export function ProtectedLayout() {
   if (!isAuthenticated) {
     // An expired session remembers the page so the same person lands back on it. A deliberate
     // logout does not: the next person to sign in is not necessarily the one who left.
-    return <Navigate to="/login" replace state={loggedOut ? null : { from: location.pathname }} />;
+    const from = location.pathname + location.search + location.hash;
+    return <Navigate to="/login" replace state={loggedOut ? null : { from, expired }} />;
   }
 
   // First-login (or post-reset) users are confined to the change-password page

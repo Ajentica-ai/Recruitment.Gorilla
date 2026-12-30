@@ -14,6 +14,18 @@ export function endSession(): void {
   handlers.forEach((handler) => handler());
 }
 
+const expiryHandlers = new Set<() => void>();
+
+/** Runs `handler` when a request found that the session is over: seven days unused, or ended by an administrator (#291). */
+export function onSessionExpired(handler: () => void): () => void {
+  expiryHandlers.add(handler);
+  return () => expiryHandlers.delete(handler);
+}
+
+export function sessionExpired(): void {
+  expiryHandlers.forEach((handler) => handler());
+}
+
 /** What a tab tells the others, which share its refresh cookie and so its session (#284). */
 export type SessionNews = { type: 'signed-in'; userId: number } | { type: 'signed-out' };
 

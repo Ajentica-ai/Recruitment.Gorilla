@@ -128,3 +128,25 @@ describe('one session, several askers (#284)', () => {
     expect(getAccessToken()).toBe('new');
   });
 });
+
+it('says the session expired when it cannot be renewed, and leaves the page alone (#291)', async () => {
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {}); // where jsdom reports a page load
+  const original = axios.defaults.adapter;
+  axios.defaults.adapter = async (config) => {
+    throw new axios.AxiosError('401', undefined, config, null, { status: 401, data: null, statusText: '', headers: {}, config });
+  };
+  vi.resetModules();
+  const api = await import('./api');
+  const { onSessionExpired } = await import('./session');
+  axios.defaults.adapter = original;
+  vi.spyOn(axios, 'post').mockRejectedValue(refused(401));
+  const expired = vi.fn();
+  const stop = onSessionExpired(expired);
+
+  await expect(api.getNotifications()).rejects.toMatchObject({ response: { status: 401 } });
+
+  expect(expired).toHaveBeenCalledTimes(1);
+  expect(errors).not.toHaveBeenCalled();
+  stop();
+  vi.restoreAllMocks();
+});

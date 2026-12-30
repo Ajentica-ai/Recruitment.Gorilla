@@ -116,3 +116,14 @@ describe('CandidatesPage board truncation (#196)', () => {
     expect(screen.queryByLabelText('Board truncated')).not.toBeInTheDocument();
   });
 });
+
+it('CandidatesPage works when the browser blocks storage (#291)', async () => {
+  const blocked = () => { throw new DOMException('blocked', 'SecurityError'); };
+  const spies = [vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked), vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)];
+  vi.mocked(getCandidates).mockResolvedValue({ items: [candidate], totalCount: 1, page: 1, pageSize: 10, totalPages: 1 } as Awaited<ReturnType<typeof getCandidates>>);
+  renderWithProviders(<CandidatesPage />);
+  expect(await screen.findByRole('table')).toBeInTheDocument();
+  act(() => screen.getByRole('button', { name: 'Board' }).click());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Board' })).toHaveAttribute('aria-pressed', 'true'));
+  spies.forEach((spy) => spy.mockRestore());
+});

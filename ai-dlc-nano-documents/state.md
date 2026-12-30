@@ -1,9 +1,9 @@
 # AI-DLC Nano State
 - Active work item: none
 - Phase: none
-- Branch: fix/RG-290/Kanban-touch-advance
-- Base SHA: 5b11212
+- Branch: fix/RG-291/Session-expiry-return
+- Base SHA: 67045fa
 - Next step: continue the stack #283 to #294 with the next issue
 - Paused work items: none
 - Uncommitted code: no
-- Last updated: 2026-12-30T12:25Z by claude
+- Last updated: 2026-12-30T12:27Z by claude
