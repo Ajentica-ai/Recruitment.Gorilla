@@ -7,6 +7,9 @@ import type {
   ImportCandidateResult,
   CandidateDetail,
   CandidateEmail,
+  EvaluationItem,
+  Scorecard,
+  ScorecardScore,
   HrDirectorySettings,
   ReferrerOptions,
   CandidateEmailOption,
@@ -840,6 +843,19 @@ export const saveEvaluation = async (
   payload: UpsertEvaluationPayload
 ): Promise<InterviewEvaluation> => {
   const { data } = await api.put<InterviewEvaluation>(`/interviews/${interviewId}/evaluation`, payload);
+  return data;
+};
+
+// ----- Interview scorecards (#165) -----
+/** Every submitted scorecard of an interview the caller may read. 404 when there is none for them. */
+export const getScorecards = async (interviewId: number): Promise<Scorecard[]> => {
+  const { data } = await api.get<Scorecard[]>(`/interviews/${interviewId}/scorecards`);
+  return data;
+};
+
+/** What the ratings would score on the current rubric. Saves nothing. */
+export const previewScorecard = async (interviewId: number, items: EvaluationItem[]): Promise<ScorecardScore> => {
+  const { data } = await api.post<ScorecardScore>(`/interviews/${interviewId}/scorecard/preview`, { items });
   return data;
 };
 

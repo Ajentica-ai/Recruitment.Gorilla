@@ -708,6 +708,14 @@ export interface InterviewEvaluation {
   isSubmitted: boolean;
   submittedAt: string | null;
   items: EvaluationItem[];
+  // One point per line, all optional (#165).
+  strengths?: string | null;
+  concerns?: string | null;
+  redFlags?: string | null;
+  nextSteps?: string | null;
+  /** The weighted score at submit. Null on drafts and on evaluations from before weighted scoring. */
+  score?: number | null;
+  band?: string | null;
 }
 
 export interface InterviewInterviewerInfo {
@@ -822,6 +830,10 @@ export interface UpsertEvaluationPayload {
   overallRating: number | null;
   items: EvaluationItem[];
   submit: boolean;
+  strengths?: string | null;
+  concerns?: string | null;
+  redFlags?: string | null;
+  nextSteps?: string | null;
 }
 
 export interface AppNotification {
@@ -1073,6 +1085,7 @@ export interface OfferMetrics {
 }
 
 // ----- Evaluation Rubrics -----
+/** A criterion in the flat list the form and the report read. `sectionName` is its domain's name. */
 export interface RubricCriterion {
   id: number;
   evaluationRubricId: number;
@@ -1080,8 +1093,24 @@ export interface RubricCriterion {
   key: string;
   label: string;
   hint?: string | null;
+  sortOrder: number;
+}
+
+/** A weighted group of criteria (#165). `criterionIds` are in display order. */
+export interface RubricDomain {
+  id: number;
+  name: string;
   weight: number;
   sortOrder: number;
+  gateMinAverage: number | null;
+  gateLabel: string | null;
+  criterionIds: number[];
+}
+
+export interface RubricBand {
+  label: string;
+  minScore: number;
+  isGateFailureCap: boolean;
 }
 
 export interface EvaluationRubric {
@@ -1095,16 +1124,19 @@ export interface EvaluationRubric {
   criteria: RubricCriterion[];
   createdAt: string;
   updatedAt: string;
+  hiringBar: number;
+  strongThreshold: number;
+  domains: RubricDomain[];
+  bands: RubricBand[];
 }
 
-export interface UpsertRubricCriterionPayload {
-  id?: number;
-  sectionName: string;
-  key: string;
-  label: string;
-  hint?: string | null;
-  weight?: number;
-  sortOrder?: number;
+export interface UpsertRubricDomainPayload {
+  id: number | null;
+  name: string;
+  weight: number;
+  gateMinAverage: number | null;
+  gateLabel: string | null;
+  criteria: { id: number | null; key: string; label: string; hint: string | null }[];
 }
 
 export interface UpsertEvaluationRubricPayload {
@@ -1112,7 +1144,50 @@ export interface UpsertEvaluationRubricPayload {
   description?: string | null;
   isDefault: boolean;
   isActive: boolean;
-  criteria: UpsertRubricCriterionPayload[];
+  hiringBar: number;
+  strongThreshold: number;
+  domains: UpsertRubricDomainPayload[];
+}
+
+// ----- Interview scorecard (#165) -----
+export interface ScorecardDomain {
+  name: string;
+  weight: number;
+  ratedCount: number;
+  criteriaCount: number;
+  average: number | null;
+  contribution: number | null;
+  status: 'BelowBar' | 'MeetsBar' | 'Strong' | null;
+  gateMinAverage: number | null;
+  gateLabel: string | null;
+  gatePassed: boolean | null;
+}
+
+export interface ScorecardScore {
+  score: number | null;
+  band: string | null;
+  /** Set only when a failed gate lowered the band. */
+  bandBeforeGates: string | null;
+  gatesPassed: boolean | null;
+  assessedWeight: number;
+  totalWeight: number;
+  hiringBar: number;
+  strongThreshold: number;
+  domains: ScorecardDomain[];
+  bands: RubricBand[];
+}
+
+export interface Scorecard {
+  interviewId: number;
+  candidateId: number;
+  candidateName: string;
+  roleApplied: string | null;
+  scheduledAt: string;
+  rubricName: string | null;
+  /** Submitted before weighted scoring: ratings only, no score. */
+  isLegacy: boolean;
+  result: ScorecardScore | null;
+  evaluation: InterviewEvaluation;
 }
 
 // ----- Recruiting Operational Analytics -----

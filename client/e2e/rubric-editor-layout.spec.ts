@@ -6,9 +6,9 @@ import { expect, test, type Page } from '@playwright/test';
  * Both rows in the rubric editor were one non-wrapping flex row whose cells
  * could shrink below their own content. Two different symptoms, one shape:
  *
- *  - The "Section N" chip is a flex item with no `shrink-0`, so at phone width
+ *  - The "Domain N" chip is a flex item with no `shrink-0`, so at phone width
  *    it compressed until the text wrapped *inside* its own tinted background,
- *    and the section-name input next to it truncated mid-word.
+ *    and the domain-name input next to it truncated mid-word.
  *  - The criterion description sat in a fixed 5-of-12 grid cell, which is
  *    narrower than its content even inside the 52rem drawer.
  *
@@ -50,9 +50,9 @@ async function openEditor(page: Page) {
 /** Geometry of the two cells that used to collapse. */
 function probe() {
   const badge = [...document.querySelectorAll('span.badge')].find((b) =>
-    /^Section\s*\d/.test((b.textContent ?? '').trim()),
+    /^Domain\s*\d/.test((b.textContent ?? '').trim()),
   ) as HTMLElement | undefined;
-  const name = document.querySelector('input[placeholder^="Section Name"]') as HTMLInputElement | null;
+  const name = document.querySelector('input[placeholder^="Domain name"]') as HTMLInputElement | null;
   const hint = document.querySelector(
     'input[placeholder^="Evaluation guide hint"]',
   ) as HTMLInputElement | null;
@@ -79,22 +79,22 @@ test.describe('rubric editor rows reflow (issue #82)', () => {
   );
 
   for (const vp of NARROW) {
-    test(`section header survives ${vp.name}px`, async ({ page }) => {
+    test(`domain header survives ${vp.name}px`, async ({ page }) => {
       await signIn(page);
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await openEditor(page);
 
       const geo = await page.evaluate(probe);
-      expect(geo, 'section header cells should all be present').not.toBeNull();
+      expect(geo, 'domain header cells should all be present').not.toBeNull();
 
       expect(
         geo!.badgeLines,
-        `the "Section N" chip is ${geo!.badgeHeight}px tall, so its label wrapped inside its own background`,
+        `the "Domain N" chip is ${geo!.badgeHeight}px tall, so its label wrapped inside its own background`,
       ).toBe(1);
 
       expect(
         geo!.nameClips,
-        `the section name input is ${geo!.nameWidth}px and cannot show its own value`,
+        `the domain name input is ${geo!.nameWidth}px and cannot show its own value`,
       ).toBe(false);
     });
   }
