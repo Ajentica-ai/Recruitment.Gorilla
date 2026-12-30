@@ -7,6 +7,7 @@ import BrandLogo from '../BrandLogo';
 import { canSeeRoute, groupedRoutes, isRouteActive, NAV_ROUTES } from '../../navRoutes';
 import { getCandidateDrafts } from '../../services/api';
 import { queryKeys } from '@/queryKeys';
+import { preloadPage } from '@/pages/lazyPages';
 
 type SidebarNavProps = {
   isVisible: boolean;
@@ -144,6 +145,8 @@ export default function SidebarNav({
                       className="nav-item-link"
                       title={route.label}
                       onClick={() => handleNavClick(route.path)}
+                      onPointerEnter={() => preloadPage(route.path)}
+                      onFocus={() => preloadPage(route.path)}
                     >
                       <Icon
                         size={16}

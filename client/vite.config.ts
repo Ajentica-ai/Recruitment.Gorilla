@@ -4,6 +4,7 @@ import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { visualizer } from 'rollup-plugin-visualizer'
 
 const apiProxyTarget = process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:5134'
 
@@ -48,8 +49,14 @@ function tesseractAssets(): Plugin {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), tailwindcss(), tesseractAssets()],
+export default defineConfig(({ mode }) => ({
+  plugins: [
+    react(),
+    tailwindcss(),
+    tesseractAssets(),
+    // `npm run analyze`: what each download is made of (#293).
+    mode === 'analyze' && visualizer({ filename: 'test-results/bundle.html', gzipSize: true }),
+  ],
   // Where the self-hosted Tesseract.js files live, relative to the app base (see tesseractAssets above).
   define: { __OCR_ASSET_DIR__: JSON.stringify(ocrAssetDir) },
   resolve: {
@@ -85,4 +92,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))
