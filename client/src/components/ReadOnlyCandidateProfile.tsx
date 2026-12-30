@@ -28,6 +28,7 @@ import { StatusBadge } from './StatusBadge';
 import ExperienceDescription from './ExperienceDescription';
 import { skillColorClass } from '../utils/skillColors';
 import { externalUrl } from '../utils/externalUrl';
+import { useToast } from './ToastStack';
 import CvPreviewDialog, { type CvPreview } from './CvPreviewDialog';
 import ReferrerLookupField, { useReferrer } from './ReferrerLookupField';
 import SearchableDropdown, { SearchableMultiSelect } from './SearchableSelect';
@@ -372,6 +373,7 @@ export default function ReadOnlyCandidateProfile({
   };
   useEffect(() => revokePreviewUrl, []);
 
+  const { addToast } = useToast();
   const openPreview = async (fileId: number, fileName: string) => {
     setLoadingPreviewId(fileId);
     try {
@@ -380,7 +382,7 @@ export default function ReadOnlyCandidateProfile({
       previewUrlRef.current = url;
       setPreview({ url, contentType, fileName, fileId });
     } catch {
-      // The Download button stays available as a fallback.
+      addToast('Could not open the CV. Try downloading it instead.', 'danger');
     } finally {
       setLoadingPreviewId(null);
     }

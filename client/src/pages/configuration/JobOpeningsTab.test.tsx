@@ -101,3 +101,18 @@ describe('JobOpeningsTab field lists', () => {
     expect(screen.queryByRole('option', { name: 'Medium' })).not.toBeInTheDocument();
   });
 });
+describe('JobOpeningsTab when the list cannot be loaded (#287)', () => {
+  it('says so and offers a retry instead of "No job openings yet"', async () => {
+    vi.clearAllMocks();
+    vi.mocked(getJobOpeningOptions).mockResolvedValue([]);
+    vi.mocked(getRecruiterOptions).mockResolvedValue([]);
+    vi.mocked(getRoleOptions).mockRejectedValueOnce(new Error('500')).mockResolvedValue([opening()]);
+    renderWithProviders(<JobOpeningsTab />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the job openings");
+    expect(screen.queryByText('No job openings yet')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: 'Edit Backend Engineer' })).toBeInTheDocument();
+  });
+});

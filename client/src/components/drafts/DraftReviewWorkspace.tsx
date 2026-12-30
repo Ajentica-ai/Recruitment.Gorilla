@@ -37,6 +37,7 @@ import { FIELD_LIMITS } from '@/utils/candidateFieldLimits';
 import { useToast } from '../ToastStack';
 import { initials } from '../../utils/initials';
 import EmptyState from '../common/EmptyState';
+import LoadError from '../common/LoadError';
 import NoJobOpeningNotice from '../common/NoJobOpeningNotice';
 import { offerableJobOpenings } from '../../utils/jobOpenings';
 import ConfirmModal from '../common/ConfirmModal';
@@ -222,6 +223,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
   const {
     data: draftsDataPage,
     isLoading: isLoadingDrafts,
+    isLoadingError: draftsFailed,
     refetch: refetchDrafts,
     fetchNextPage,
     hasNextPage,
@@ -872,6 +874,8 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
           <div className="draft-list-rail__body" onScroll={handleScroll}>
             {isLoadingDrafts ? (
               <LoadingPanel />
+            ) : draftsFailed ? (
+              <LoadError what="the drafts" onRetry={() => void refetchDrafts()} />
             ) : drafts.length === 0 ? (
               <EmptyState
                 icon={<Layers size={24} />}

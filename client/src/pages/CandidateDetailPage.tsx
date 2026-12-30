@@ -106,7 +106,7 @@ export default function CandidateDetailPage() {
       cvUrlRef.current = url;
       setCvPreview({ url, contentType, fileName, fileId });
     } catch {
-      // preview error handled gracefully
+      addToast('Could not open the CV. Please try again.', 'danger');
     } finally {
       setLoadingCvId(null);
     }
@@ -444,6 +444,7 @@ function ProfileEditor({
   const [form, setForm] = useState(candidate);
   const [skillIds, setSkillIds] = useState<number[]>(candidate.skillOptions.map((s) => s.id));
   const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({});
+  const emailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setForm(candidate);
@@ -510,7 +511,15 @@ function ProfileEditor({
       addToast('Profile saved successfully.');
       onSaved();
     },
-    onError: (err) => addToast(serverErrorMessage(err, 'Save failed. Please try again.'), 'danger'),
+    onError: (err) => {
+      if (isAxiosError(err) && err.response?.status === 409) {
+        // The only conflict here is the email (#287). Say so where it can be fixed: the Save button is far below it.
+        setFieldErrors({ email: serverErrorMessage(err, 'Another candidate already has this email.') });
+        emailRef.current?.focus();
+        return;
+      }
+      addToast(serverErrorMessage(err, 'Save failed. Please try again.'), 'danger');
+    },
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -547,14 +556,17 @@ function ProfileEditor({
           {fieldErrors.fullName ? <p className="text-[length:var(--text-sm)] text-[var(--danger-text)]">{fieldErrors.fullName}</p> : null}
         </div>
         <div className="col-span-12 md:col-span-6">
-          <Label>Email <Req /></Label>
+          <Label htmlFor="profile-email">Email <Req /></Label>
           <Input
+            id="profile-email"
+            ref={emailRef}
+            aria-describedby={fieldErrors.email ? 'profile-email-error' : undefined}
             maxLength={FIELD_LIMITS.email}
             value={form.email}
             onChange={(e) => { set('email', e.target.value); clearFE('email'); }}
             aria-invalid={!!fieldErrors.email || undefined}
           />
-          {fieldErrors.email ? <p className="text-[length:var(--text-sm)] text-[var(--danger-text)]">{fieldErrors.email}</p> : null}
+          {fieldErrors.email ? <p id="profile-email-error" className="text-[length:var(--text-sm)] text-[var(--danger-text)]">{fieldErrors.email}</p> : null}
         </div>
         <div className="col-span-12 md:col-span-6">
           <Label>Phone</Label>

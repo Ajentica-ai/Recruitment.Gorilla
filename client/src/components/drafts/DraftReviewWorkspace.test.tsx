@@ -652,3 +652,10 @@ describe('DraftReviewWorkspace: unsaved changes and shortcuts (#286)', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent(/Enter Approve.*Previous draft.*Next draft/);
   });
 });
+
+it('DraftReviewWorkspace shows a failed load as a failure, not as everything reviewed (#287)', async () => {
+  vi.mocked(getCandidateDrafts).mockRejectedValue(new Error('500'));
+  renderWithProviders(<DraftReviewWorkspace />);
+  expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the drafts");
+  expect(screen.queryByText(/have been reviewed and approved/)).not.toBeInTheDocument();
+});

@@ -939,3 +939,11 @@
 - 2026-12-30T12:12Z [claude] RG-286 PHASE PLAN→CONSTRUCT @ddc7b61: plan approved
 - 2026-12-30T12:12Z [claude] RG-286 DONE @ddc7b61: shortcuts pause while typing, unsaved edits are asked about; vitest 609, e2e 4
 - 2026-12-30T12:12Z [claude] RG-286 SIDE-EFFECT @ddc7b61: pushed the branch and opened a PR onto fix/RG-285/Upload-listener-test
+- 2026-12-30T12:22Z [claude] RG-287 CREATED @a7086ed: assigned to FHShubho, set to In Development
+- 2026-12-30T12:22Z [claude] RG-287 DECISION @a7086ed: Show the error only when there is nothing to show: after a failed refresh the earlier list stays
+- 2026-12-30T12:22Z [claude] RG-287 DECISION @a7086ed: Same fix for the draft queue, which said everything was reviewed when it failed to load
+- 2026-12-30T12:22Z [claude] RG-287 DECISION @a7086ed: The save message already shows the server's reason on develop; only the inline email part was missing
+- 2026-12-30T12:22Z [claude] RG-287 BRANCH @a7086ed: fix/RG-287/Failed-loads-visible off fix/RG-286/Draft-review-shortcuts (user confirmed)
+- 2026-12-30T12:22Z [claude] RG-287 PHASE PLAN→CONSTRUCT @a7086ed: plan approved
+- 2026-12-30T12:22Z [claude] RG-287 DONE @a7086ed: five lists show the failure with a retry, email conflict inline; vitest 617
+- 2026-12-30T12:22Z [claude] RG-287 SIDE-EFFECT @a7086ed: pushed the branch and opened a PR onto fix/RG-286/Draft-review-shortcuts

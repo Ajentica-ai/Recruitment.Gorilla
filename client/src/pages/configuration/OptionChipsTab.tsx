@@ -4,6 +4,7 @@ import { Plus, Tags, X } from 'lucide-react';
 import { useToast } from '../../components/ToastStack';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import EmptyState from '../../components/common/EmptyState';
+import LoadError from '../../components/common/LoadError';
 import SectionCard from '../../components/common/SectionCard';
 import { Skeleton } from '../../components/common/Loading';
 import { skillColorModifier } from '../../utils/skillColors';
@@ -58,7 +59,7 @@ export default function OptionChipsTab({
   const [editInvalid, setEditInvalid] = useState(false);
   const [toDelete, setToDelete] = useState<Opt | null>(null);
 
-  const { data: options = [], isLoading } = useQuery({
+  const { data: options = [], isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ['config', queryKey, 'all'],
     queryFn: () => api.list(true),
   });
@@ -127,6 +128,15 @@ export default function OptionChipsTab({
   };
 
   const activeCount = options.filter((o) => o.isActive).length;
+
+  // Without the list there is no telling what exists already, so adding waits too.
+  if (isLoadingError) {
+    return (
+      <SectionCard title={`${cap(noun)}s`} description={description}>
+        <LoadError what={`the ${noun}s`} onRetry={() => void refetch()} />
+      </SectionCard>
+    );
+  }
 
   return (
     <>
