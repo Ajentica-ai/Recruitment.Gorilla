@@ -1,6 +1,5 @@
 import * as signalR from '@microsoft/signalr';
 import { getAccessToken } from './api';
-import type { CVDraft } from '../types';
 
 export interface CVUploadProgressEvent {
   batchId: string;
@@ -9,13 +8,12 @@ export interface CVUploadProgressEvent {
   fileName: string;
   status: 'queued' | 'parsing' | 'completed' | 'error';
   percent: number;
-  draft?: CVDraft | null;
   error?: string | null;
 }
 
 let connection: signalR.HubConnection | null = null;
 
-export const getCVUploadHubConnection = (): signalR.HubConnection => {
+const getCVUploadHubConnection = (): signalR.HubConnection => {
   if (connection) return connection;
 
   const hubUrl = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/hubs/cv-upload`;

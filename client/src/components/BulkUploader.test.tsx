@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../test/renderWithProviders';
@@ -32,20 +32,21 @@ vi.mock('../services/api', () => ({
 
 vi.mock('../lib/cvOcr/scanText', () => ({ readScanText: vi.fn().mockResolvedValue(null) }));
 
-vi.mock('../services/signalr', () => ({
-  startCVUploadHub: vi.fn().mockResolvedValue({
-    on: vi.fn(),
-    off: vi.fn(),
-    invoke: vi.fn(),
-    state: 'Connected',
-  }),
-  getCVUploadHubConnection: vi.fn().mockReturnValue({
-    state: 'Connected',
-    invoke: vi.fn(),
-  }),
-}));
+const hub = vi.hoisted(() => ({ on: vi.fn(), off: vi.fn(), invoke: vi.fn(), state: 'Connected' }));
+vi.mock('../services/signalr', () => ({ startCVUploadHub: vi.fn().mockResolvedValue(hub) }));
 
 describe('BulkUploader', () => {
+  it('listens for progress while it is open and stops when it closes (#274)', async () => {
+    const { unmount } = renderWithProviders(<BulkUploader onDraftsParsed={vi.fn()} />);
+    await waitFor(() => expect(hub.on).toHaveBeenCalledTimes(1));
+    const [event, handler] = hub.on.mock.calls[0];
+
+    unmount();
+
+    expect(hub.off).toHaveBeenCalledWith(event, handler);
+    expect(hub.invoke).not.toHaveBeenCalled();
+  });
+
   it('requires a job opening before the dropzone is usable, and hides closed openings', async () => {
     vi.mocked(getActiveRoleOptions).mockResolvedValueOnce([openRole, closedRole]);
     renderWithProviders(<BulkUploader onDraftsParsed={vi.fn()} />);

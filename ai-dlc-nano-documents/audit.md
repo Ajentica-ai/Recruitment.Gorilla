@@ -846,3 +846,9 @@
 - 2026-12-30T11:21Z [claude] RG-273 PHASE PLAN→CONSTRUCT @819237e: plan approved
 - 2026-12-30T11:21Z [claude] RG-273 DONE @819237e: limits first, values fitted, file removed on failure; dotnet 1398, vitest 573
 - 2026-12-30T11:21Z [claude] RG-273 SIDE-EFFECT @819237e: pushed the branch and opened a PR onto fix/RG-272/Audit-batch-loss
+- 2026-12-30T11:22Z [claude] RG-274 CREATED @53a50e6: assigned to FHShubho, set to In Development
+- 2026-12-30T11:22Z [claude] RG-274 DECISION @53a50e6: Events carry status only; the page already reads the candidate from the upload response
+- 2026-12-30T11:22Z [claude] RG-274 BRANCH @53a50e6: fix/RG-274/Upload-progress-leak off fix/RG-273/Upload-orphaned-files (user confirmed)
+- 2026-12-30T11:22Z [claude] RG-274 PHASE PLAN→CONSTRUCT @53a50e6: plan approved
+- 2026-12-30T11:22Z [claude] RG-274 DONE @53a50e6: progress to the uploader only, status only; dotnet 1399, vitest 574
+- 2026-12-30T11:22Z [claude] RG-274 SIDE-EFFECT @53a50e6: pushed the branch and opened a PR onto fix/RG-273/Upload-orphaned-files

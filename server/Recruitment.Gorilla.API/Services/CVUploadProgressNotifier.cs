@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.SignalR;
-using Recruitment.Gorilla.API.DTOs;
 using Recruitment.Gorilla.API.Hubs;
 
 namespace Recruitment.Gorilla.API.Services;
 
+/// <summary>Progress only. The parsed candidate goes back in the upload's own response, never through the hub (#274).</summary>
 public record CVUploadProgressEvent(
     string BatchId,
     int FileIndex,
@@ -11,34 +11,24 @@ public record CVUploadProgressEvent(
     string FileName,
     string Status, // "queued", "parsing", "completed", "error"
     double Percent,
-    CVDraftDto? Draft = null,
     string? Error = null
 );
 
 public interface ICVUploadProgressNotifier
 {
-    Task NotifyProgressAsync(string? userId, string? batchId, CVUploadProgressEvent progress);
+    Task NotifyProgressAsync(string? userId, CVUploadProgressEvent progress);
 }
 
 public class CVUploadProgressNotifier(IHubContext<CVUploadHub> hubContext, ILogger<CVUploadProgressNotifier> logger)
     : ICVUploadProgressNotifier
 {
-    public async Task NotifyProgressAsync(string? userId, string? batchId, CVUploadProgressEvent progress)
+    public async Task NotifyProgressAsync(string? userId, CVUploadProgressEvent progress)
     {
         try
         {
-            if (!string.IsNullOrEmpty(batchId))
-            {
-                await hubContext.Clients.Group($"batch_{batchId}").SendAsync("OnUploadProgress", progress);
-            }
-            else if (!string.IsNullOrEmpty(userId))
-            {
-                await hubContext.Clients.Group($"user_{userId}").SendAsync("OnUploadProgress", progress);
-            }
-            else
-            {
-                await hubContext.Clients.All.SendAsync("OnUploadProgress", progress);
-            }
+            // Only ever to the uploader. With nobody to send it to, it is dropped rather than shown to everyone.
+            if (string.IsNullOrEmpty(userId)) return;
+            await hubContext.Clients.User(userId).SendAsync("OnUploadProgress", progress);
         }
         catch (Exception ex)
         {

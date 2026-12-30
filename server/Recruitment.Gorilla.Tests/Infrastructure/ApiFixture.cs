@@ -278,6 +278,10 @@ public sealed class ApiFixture : IAsyncLifetime
         };
     }
 
+    /// <summary>Opens a web socket to the API, for the SignalR hub.</summary>
+    public Task<System.Net.WebSockets.WebSocket> ConnectWebSocketAsync(string pathAndQuery) =>
+        _factory.Server.CreateWebSocketClient().ConnectAsync(new Uri(_factory.Server.BaseAddress, pathAndQuery), CancellationToken.None);
+
     /// <summary>Logs in via the real endpoint and returns the access token.</summary>
     public async Task<string> LoginAsync(string email, string password = Password)
     {

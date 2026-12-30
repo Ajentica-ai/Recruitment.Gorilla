@@ -85,7 +85,7 @@ public class CVUploadDraftFailureTests(MySqlDatabaseFixture fixture) : DbTestBas
 
     private sealed class Silent : ICVUploadProgressNotifier
     {
-        public Task NotifyProgressAsync(string? userId, string? batchId, CVUploadProgressEvent progress) => Task.CompletedTask;
+        public Task NotifyProgressAsync(string? userId, CVUploadProgressEvent progress) => Task.CompletedTask;
     }
 
     [Fact]

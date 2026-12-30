@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Copy, FileText, UploadCloud, XCircle } from 'lucide-react';
 import { getActiveRoleOptions, uploadCV } from '../services/api';
 import { readScanText } from '../lib/cvOcr/scanText';
-import { getCVUploadHubConnection, startCVUploadHub, type CVUploadProgressEvent } from '../services/signalr';
+import { startCVUploadHub, type CVUploadProgressEvent } from '../services/signalr';
 import { offerableJobOpenings } from '../utils/jobOpenings';
 import NoJobOpeningNotice from './common/NoJobOpeningNotice';
 import type { CVDraft } from '../types';
@@ -64,36 +64,35 @@ export default function BulkUploader({ onDraftsParsed }: Props) {
 
   useEffect(() => {
     let active = true;
+    let stopListening: (() => void) | undefined;
 
-    startCVUploadHub().then((hub) => {
+    // The server sends this user every upload of theirs, so another tab's batch arrives here too.
+    const handleProgress = (event: CVUploadProgressEvent) => {
+      // The upload's own response decides the final state; a duplicate arrives here as a generic error.
+      if (event.batchId === currentBatchId.current && event.status !== 'error') {
+        setFileProgresses((prev) => {
+          const next = [...prev];
+          if (next[event.fileIndex]) {
+            next[event.fileIndex] = {
+              fileName: event.fileName,
+              status: event.status,
+              error: event.error,
+            };
+          }
+          return next;
+        });
+      }
+    };
+
+    void startCVUploadHub().then((hub) => {
       if (!active || !hub) return;
-
-      const handleProgress = (event: CVUploadProgressEvent) => {
-        // The upload's own response decides the final state; a duplicate arrives here as a generic error.
-        if (event.batchId === currentBatchId.current && event.status !== 'error') {
-          setFileProgresses((prev) => {
-            const next = [...prev];
-            if (next[event.fileIndex]) {
-              next[event.fileIndex] = {
-                fileName: event.fileName,
-                status: event.status,
-                error: event.error,
-              };
-            }
-            return next;
-          });
-        }
-      };
-
       hub.on('OnUploadProgress', handleProgress);
-
-      return () => {
-        hub.off('OnUploadProgress', handleProgress);
-      };
+      stopListening = () => hub.off('OnUploadProgress', handleProgress);
     });
 
     return () => {
       active = false;
+      stopListening?.();
     };
   }, []);
 
@@ -102,15 +101,6 @@ export default function BulkUploader({ onDraftsParsed }: Props) {
       if (files.length === 0 || selectedRoleId == null) return;
       const batchId = `batch_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       currentBatchId.current = batchId;
-
-      const hub = getCVUploadHubConnection();
-      if (hub.state === 'Connected') {
-        try {
-          await hub.invoke('JoinBatchGroup', batchId);
-        } catch {
-          // best-effort join
-        }
-      }
 
       setBusy(true);
       setErrors([]);
