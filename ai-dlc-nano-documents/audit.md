@@ -1011,3 +1011,4 @@
 - 2026-12-30T12:47Z [claude] password-change-ends-tokens CREATED @aaf05ce: found by the RG-284 security review, no issue yet
 - 2026-12-30T12:47Z [claude] password-change-ends-tokens DECISION @aaf05ce: exact password version claim instead of iat, which only has whole seconds
 - 2026-12-30T12:47Z [claude] password-change-ends-tokens DONE @aaf05ce: change, reset and sign-in race closed; dotnet 1443; local commit, not pushed
+- 2026-12-30T12:48Z [claude] password-change-ends-tokens SIDE-EFFECT @ddf1378: pushed the branch and opened a PR onto feature/RG-294/Confirm-high-impact-actions
