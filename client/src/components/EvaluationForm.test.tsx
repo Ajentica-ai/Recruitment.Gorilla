@@ -136,6 +136,19 @@ describe('EvaluationForm: a draft can always be saved (#191)', () => {
     expect(screen.getByText(/Rated 0 of 1/)).toBeInTheDocument();
   });
 
+  it('counts a comment that is close to the limit, and stops at it (#271)', async () => {
+    vi.mocked(getInterviewEvaluationRubric).mockResolvedValue(customRubric as never);
+    renderWithProviders(<EvaluationForm interviewId={1} evaluation={draft([{ criterionKey: 'CustomA', rating: 4, comment: 'x'.repeat(999) }]) as never} />);
+
+    const comment = await screen.findByPlaceholderText(/Optional notes or examples/);
+    expect(screen.getByText('999 / 1000')).toBeInTheDocument();
+    await userEvent.type(comment, 'yz');
+    expect(screen.getByText('1000 / 1000')).toBeInTheDocument();
+
+    await userEvent.clear(comment);
+    expect(screen.queryByText(/\/ 1000/)).not.toBeInTheDocument();
+  });
+
   it('says what to do when no rubric exists at all (a 404), instead of showing criteria the server refuses (#165)', async () => {
     vi.mocked(getInterviewEvaluationRubric).mockRejectedValue({ isAxiosError: true, response: { status: 404 } });
     renderWithProviders(<EvaluationForm interviewId={1} evaluation={draft([])} />);

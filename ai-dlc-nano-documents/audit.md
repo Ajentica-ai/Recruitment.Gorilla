@@ -828,3 +828,9 @@
 - 2026-12-30T11:15Z [claude] RG-270 PHASE PLAN→CONSTRUCT @bed8594: plan approved
 - 2026-12-30T11:15Z [claude] RG-270 DONE @bed8594: shared length checks on create, update, status; dotnet 1384, vitest 572
 - 2026-12-30T11:15Z [claude] RG-270 SIDE-EFFECT @bed8594: pushed the branch and opened a PR onto develop
+- 2026-12-30T11:17Z [claude] RG-271 CREATED @ade59f5: assigned to FHShubho, set to In Development
+- 2026-12-30T11:17Z [claude] RG-271 DECISION @ade59f5: Lock the interview row instead of catching the index error; the offer actions already lock this way
+- 2026-12-30T11:17Z [claude] RG-271 BRANCH @ade59f5: fix/RG-271/Evaluation-save-errors off fix/RG-270/Candidate-field-limits (user confirmed)
+- 2026-12-30T11:17Z [claude] RG-271 PHASE PLAN→CONSTRUCT @ade59f5: plan approved
+- 2026-12-30T11:17Z [claude] RG-271 DONE @ade59f5: row lock, limits, one notification set; dotnet 1388, vitest 573
+- 2026-12-30T11:17Z [claude] RG-271 SIDE-EFFECT @ade59f5: pushed the branch and opened a PR onto fix/RG-270/Candidate-field-limits
