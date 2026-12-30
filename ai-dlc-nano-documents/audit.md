@@ -924,3 +924,9 @@
 - 2026-12-30T12:09Z [claude] RG-284 PHASE PLAN→CONSTRUCT @7375053: plan approved
 - 2026-12-30T12:09Z [claude] RG-284 DONE @7375053: parallel renewals succeed, sign-out reaches every tab; dotnet 1439, vitest 599, e2e 3
 - 2026-12-30T12:09Z [claude] RG-284 SIDE-EFFECT @7375053: pushed the branch and opened a PR onto fix/RG-283/Offer-date-timezone
+- 2026-12-30T12:10Z [claude] RG-285 CREATED @dfa5993: assigned to FHShubho, set to In Development
+- 2026-12-30T12:10Z [claude] RG-285 DECISION @dfa5993: Already fixed: #274 moved the clean-up into the effect, #281 stops the connection on sign-out. Add the missing tests only (user confirmed)
+- 2026-12-30T12:10Z [claude] RG-285 BRANCH @dfa5993: fix/RG-285/Upload-listener-test off fix/RG-284/Cross-tab-session (user confirmed)
+- 2026-12-30T12:10Z [claude] RG-285 PHASE PLAN→CONSTRUCT @dfa5993: plan approved
+- 2026-12-30T12:10Z [claude] RG-285 DONE @dfa5993: two regression tests, no product change; vitest 601
+- 2026-12-30T12:10Z [claude] RG-285 SIDE-EFFECT @dfa5993: pushed the branch and opened a PR onto fix/RG-284/Cross-tab-session
