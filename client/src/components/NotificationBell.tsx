@@ -33,7 +33,7 @@ export default function NotificationBell() {
   // The API refuses everything but change-password while a temporary password is pending (#264), so do not ask.
   const mustChangePassword = useOptionalAuth()?.mustChangePassword ?? false;
 
-  const { data } = useQuery({
+  const { data, isLoadingError, refetch } = useQuery({
     queryKey: ['notifications'],
     queryFn: getNotifications,
     refetchInterval: 60_000,
@@ -102,7 +102,14 @@ export default function NotificationBell() {
           )}
         </div>
 
-        {items.length === 0 ? (
+        {isLoadingError ? (
+          <div className="flex flex-col items-center gap-2 px-4 py-6 text-center" role="alert">
+            <p className="text-[length:var(--text-sm)] text-muted-foreground">Couldn't load your notifications.</p>
+            <Button variant="outline" size="sm" onClick={() => void refetch()}>
+              Try again
+            </Button>
+          </div>
+        ) : items.length === 0 ? (
           <p className="px-4 py-6 text-center text-[length:var(--text-sm)] text-muted-foreground">
             No notifications.
           </p>

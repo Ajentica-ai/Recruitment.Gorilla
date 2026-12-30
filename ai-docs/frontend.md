@@ -84,6 +84,10 @@ danger border and `role="alert"` — a failure rendered in the neutral empty
 style reads as "there is genuinely nothing here", which is a different and
 wrong message). Add `page` for a state that owns the whole screen.
 
+A list that failed to load uses `common/LoadError` (title and **Try again**) on the query's
+`isLoadingError`, checked **before** the empty state (#287). `isLoadingError` and not `isError`: when only
+a refresh fails, the list from before stays.
+
 For loading, **hold the shape of what is coming**: `SkeletonRows` for a
 list/table, `SkeletonCards` for a tile grid, `Skeleton` for one block. The
 spinner (`LoadingPanel`) is only for cases with no shape to preview — a route

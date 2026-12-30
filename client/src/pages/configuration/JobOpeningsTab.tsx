@@ -16,6 +16,7 @@ import { useToast } from '../../components/ToastStack';
 import SearchableDropdown, { SearchableMultiSelect } from '../../components/SearchableSelect';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import EmptyState from '../../components/common/EmptyState';
+import LoadError from '../../components/common/LoadError';
 import { SkeletonRows } from '../../components/common/Loading';
 import { skillColorModifier } from '../../utils/skillColors';
 import {
@@ -98,7 +99,7 @@ export default function JobOpeningsTab() {
   const [nameInvalid, setNameInvalid] = useState(false);
   const [endDateInvalid, setEndDateInvalid] = useState(false);
 
-  const { data: options = [], isLoading } = useQuery({
+  const { data: options = [], isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ['config', 'roles', 'all'],
     queryFn: () => getRoleOptions(true),
   });
@@ -254,6 +255,8 @@ export default function JobOpeningsTab() {
 
       {isLoading ? (
         <SkeletonRows rows={4} label="Loading job openings" />
+      ) : isLoadingError ? (
+        <LoadError what="the job openings" onRetry={() => void refetch()} />
       ) : visible.length === 0 ? (
         <EmptyState
           icon={<Briefcase size={20} strokeWidth={1.75} aria-hidden="true" />}

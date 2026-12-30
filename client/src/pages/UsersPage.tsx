@@ -11,6 +11,7 @@ import {
 import { useToast } from '../components/ToastStack';
 import Avatar from '../components/common/Avatar';
 import EmptyState from '../components/common/EmptyState';
+import LoadError from '../components/common/LoadError';
 import Page from '../components/common/Page';
 import PageHeader from '../components/common/PageHeader';
 import RowActions, { RowAction } from '../components/common/RowActions';
@@ -76,7 +77,7 @@ export default function UsersPage() {
   const [resetPassword, setResetPassword] = useState('');
   const [resetError, setResetError] = useState<string | null>(null);
 
-  const { data: users = [], isLoading } = useQuery({
+  const { data: users = [], isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ['users'],
     queryFn: getUsers,
   });
@@ -203,6 +204,8 @@ export default function UsersPage() {
 
       {isLoading ? (
         <SkeletonRows rows={5} label="Loading users" />
+      ) : isLoadingError ? (
+        <LoadError what="the users" onRetry={() => void refetch()} />
       ) : users.length === 0 ? (
         <EmptyState
           icon={<UserCog size={20} strokeWidth={1.75} aria-hidden="true" />}

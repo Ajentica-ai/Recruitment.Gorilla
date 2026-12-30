@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../test/renderWithProviders';
 import NotificationBell from './NotificationBell';
 import { getNotifications } from '../services/api';
@@ -34,5 +35,17 @@ describe('NotificationBell', () => {
 
     await new Promise((r) => setTimeout(r, 50));
     expect(getNotifications).not.toHaveBeenCalled();
+  });
+
+  it('says when the notifications could not be loaded, and tries again (#287)', async () => {
+    vi.mocked(getNotifications).mockRejectedValueOnce(new Error('500'));
+    renderWithProviders(<NotificationBell />);
+    await userEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load your notifications.");
+    expect(screen.queryByText('No notifications.')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('No notifications.')).toBeInTheDocument();
   });
 });

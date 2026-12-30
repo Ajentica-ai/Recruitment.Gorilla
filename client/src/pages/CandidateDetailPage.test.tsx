@@ -1,25 +1,21 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '../components/ToastStack';
 import CandidateDetailPage from './CandidateDetailPage';
 
-vi.mock('../services/api', () => ({
-  getCandidate: vi.fn(),
-  getCandidateEmails: vi.fn().mockResolvedValue([]),
-  getActiveRoleOptions: vi.fn().mockResolvedValue([]),
-  getActiveSkillOptions: vi.fn().mockResolvedValue([]),
-  getActiveSourceOptions: vi.fn().mockResolvedValue([]),
-  deleteCandidate: vi.fn(),
-  previewCvFile: vi.fn(),
-  updateCandidate: vi.fn(),
-}));
-vi.mock('../auth/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 1, name: 'Admin', email: 'admin@test.com' }, canWriteCandidates: true, isAdminOrAbove: true }),
-}));
+// The page opens many small panels, each with its own request: they all find nothing unless a test says otherwise.
+vi.mock('../services/api', async (importOriginal) =>
+  Object.fromEntries(Object.keys(await importOriginal<object>()).map((name) => [name, vi.fn().mockResolvedValue([])])));
+vi.mock('../auth/AuthContext', () => {
+  const auth = { user: { id: 1, name: 'Admin', email: 'admin@test.com' }, canWriteCandidates: true, isAdminOrAbove: true, hasAnyRole: () => true };
+  return { useAuth: () => auth, useOptionalAuth: () => auth };
+});
 
-import { getCandidate } from '../services/api';
+import userEvent from '@testing-library/user-event';
+import { getActiveRoleOptions, getCandidate, previewCvFile, updateCandidate } from '../services/api';
+import type { CandidateDetail } from '../types';
 
 afterEach(() => vi.clearAllMocks());
 
@@ -56,5 +52,51 @@ describe('CandidateDetailPage — 404 handling', () => {
     // 2 s is well above the render time but far below the ~8-10 s backoff from 3 retries.
     await screen.findByText("Couldn't load this candidate", {}, { timeout: 2000 });
     expect(getCandidate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CandidateDetailPage: failures say what went wrong (#287)', () => {
+  const candidate = {
+    id: 5, fullName: 'Jane Doe', email: 'jane@test.com', phone: null, currentTitle: null, relevantExperience: '3 Years',
+    currentStatus: 'Uploaded', roleApplied: 'Backend', roleAppliedOptionId: 4, roleClosed: false, isReferred: false,
+    skillOptions: [], statusHistory: [], educations: [], experiences: [],
+    cvFiles: [{ id: 9, originalFileName: 'jane.pdf', fileType: 'PDF', fileSizeBytes: 10, uploadedAt: '2026-01-01T00:00:00Z' }],
+    createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+  } as unknown as CandidateDetail;
+
+  const open = async () => {
+    vi.mocked(getCandidate).mockResolvedValue(candidate);
+    vi.mocked(getActiveRoleOptions).mockResolvedValue([{ id: 4, name: 'Backend', isActive: true, endDate: '2099-01-01T00:00:00Z' }] as never);
+    renderCandidate(5);
+    await screen.findByRole('heading', { name: 'Jane Doe' });
+  };
+  const saveRefusedWith = async (status: number, data: string) => {
+    vi.mocked(updateCandidate).mockRejectedValue({ isAxiosError: true, response: { status, data } });
+    await open();
+    await userEvent.click(screen.getByRole('button', { name: 'More actions for Jane Doe' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit profile' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Save/ }));
+  };
+
+  it('when the CV cannot be opened', async () => {
+    vi.mocked(previewCvFile).mockRejectedValue(new Error('500'));
+    await open();
+    await userEvent.click(screen.getByTitle(/Preview original CV/));
+    expect(await screen.findByText('Could not open the CV. Please try again.')).toBeInTheDocument();
+  });
+
+  it('next to the Email field when another candidate has the address', async () => {
+    await saveRefusedWith(409, 'Another candidate already uses this email address.');
+
+    const email = screen.getByLabelText(/^Email/);
+    await waitFor(() => expect(email).toHaveAccessibleDescription('Another candidate already uses this email address.'));
+    expect(email).toHaveFocus();
+    await userEvent.type(email, 'x');
+    expect(screen.queryByText('Another candidate already uses this email address.')).not.toBeInTheDocument();
+  });
+
+  it('in a message with the server\'s reason for anything else', async () => {
+    await saveRefusedWith(400, "This job opening ('Backend') ended.");
+    expect(await screen.findByText("This job opening ('Backend') ended.")).toBeInTheDocument();
   });
 });

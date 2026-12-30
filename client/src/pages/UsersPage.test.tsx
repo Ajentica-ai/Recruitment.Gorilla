@@ -72,3 +72,17 @@ describe('UsersPage table', () => {
     }
   });
 });
+
+describe('UsersPage when the list cannot be loaded (#287)', () => {
+  it('says so and offers a retry instead of "No users yet"', async () => {
+    vi.clearAllMocks();
+    vi.mocked(getUsers).mockRejectedValueOnce(new Error('500')).mockResolvedValue([user]);
+    renderWithProviders(<UsersPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the users");
+    expect(screen.queryByText('No users yet')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument();
+  });
+});
