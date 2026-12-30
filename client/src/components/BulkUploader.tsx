@@ -7,6 +7,7 @@ import { readScanText } from '../lib/cvOcr/scanText';
 import { startCVUploadHub, type CVUploadProgressEvent } from '../services/signalr';
 import { offerableJobOpenings } from '../utils/jobOpenings';
 import NoJobOpeningNotice from './common/NoJobOpeningNotice';
+import UnsavedChangesGuard from './common/UnsavedChangesGuard';
 import type { CVDraft } from '../types';
 import { Alert } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
@@ -193,8 +194,15 @@ export default function BulkUploader({ onDraftsParsed }: Props) {
     .filter(Boolean)
     .join(' ');
 
+  const left = total - done;
+
   return (
     <div className="page-stack page-stack--tight">
+      <UnsavedChangesGuard
+        when={busy}
+        title="Leave while CVs are uploading?"
+        message={`${left} file${left === 1 ? '' : 's'} still uploading. If you leave, you will not see which ones could not be read.`}
+      />
       <div className="flex flex-wrap items-center gap-4 mb-1">
         <div className="flex items-center gap-2" style={{ maxWidth: 360, width: '100%' }}>
           <label htmlFor="batch-name-input" className="text-[length:var(--text-sm)] font-semibold text-muted-foreground whitespace-nowrap">

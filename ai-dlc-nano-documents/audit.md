@@ -978,3 +978,12 @@
 - 2026-12-30T12:27Z [claude] RG-291 PHASE PLAN→CONSTRUCT @67045fa: plan approved
 - 2026-12-30T12:27Z [claude] RG-291 DONE @67045fa: expiry redirects inside the app and returns; vitest 636, e2e 5
 - 2026-12-30T12:27Z [claude] RG-291 SIDE-EFFECT @67045fa: pushed the branch and opened a PR onto fix/RG-290/Kanban-touch-advance
+- 2026-12-30T12:33Z [claude] RG-292 CREATED @c5c3d19: assigned to FHShubho, set to In Development
+- 2026-12-30T12:33Z [claude] RG-292 DECISION @c5c3d19: useBlocker needs a data router, so the app moves to createBrowserRouter
+- 2026-12-30T12:33Z [claude] RG-292 DECISION @c5c3d19: Upload tabs and signing out ask too: they lose the same work without a change of page
+- 2026-12-30T12:33Z [claude] RG-292 DECISION @c5c3d19: Autosave ten seconds after the first change, not after the last, or steady typing would never be saved
+- 2026-12-30T12:33Z [claude] RG-292 DECISION @c5c3d19: A failed background refresh no longer replaces the interview or candidate page, which would drop the form
+- 2026-12-30T12:33Z [claude] RG-292 BRANCH @c5c3d19: feature/RG-292/Unsaved-changes-guard off fix/RG-291/Session-expiry-return (user confirmed)
+- 2026-12-30T12:33Z [claude] RG-292 PHASE PLAN→CONSTRUCT @c5c3d19: plan approved
+- 2026-12-30T12:33Z [claude] RG-292 DONE @c5c3d19: guard on all forms, evaluations save themselves; vitest 654, e2e 8
+- 2026-12-30T12:33Z [claude] RG-292 SIDE-EFFECT @c5c3d19: pushed the branch and opened a PR onto fix/RG-291/Session-expiry-return

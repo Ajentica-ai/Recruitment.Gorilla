@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, KeyRound, LogOut } from 'lucide-react';
 
 import Avatar from '@/components/common/Avatar';
+import { useAskBeforeLeaving } from '@/components/common/useAskBeforeLeaving';
 import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
@@ -26,6 +27,7 @@ export default function UserMenu() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
+  const { ask, question } = useAskBeforeLeaving();
 
   if (!user) return null;
 
@@ -42,6 +44,8 @@ export default function UserMenu() {
   };
 
   return (
+    <>
+    {question}
     <DropdownMenu>
       <DropdownMenuTrigger
         className="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--focus-ring)]"
@@ -98,10 +102,10 @@ export default function UserMenu() {
           disabled={loggingOut}
           // Radix closes on select and then restores focus to the trigger.
           // Logging out unmounts the trigger, so the close is prevented and
-          // navigation is what dismisses the menu.
+          // navigation is what dismisses the menu. With unsaved work it does
+          // close: the question must not open behind a menu that stays (#292).
           onSelect={(e) => {
-            e.preventDefault();
-            void handleLogout();
+            if (!ask(() => void handleLogout())) e.preventDefault();
           }}
         >
           {loggingOut ? <Spinner /> : <LogOut strokeWidth={1.75} aria-hidden="true" />}
@@ -109,5 +113,6 @@ export default function UserMenu() {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    </>
   );
 }

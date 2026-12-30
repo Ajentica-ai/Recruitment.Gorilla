@@ -28,6 +28,7 @@ import ConfirmModal from '../components/common/ConfirmModal';
 import EmptyState from '../components/common/EmptyState';
 import Page from '../components/common/Page';
 import SectionCard from '../components/common/SectionCard';
+import UnsavedChangesGuard from '../components/common/UnsavedChangesGuard';
 import LoadingPanel from '../components/common/Loading';
 import RowActions, { RowAction, RowActionSeparator } from '../components/common/RowActions';
 import EvaluationReportDrawer from '../components/EvaluationReportDrawer';
@@ -113,7 +114,7 @@ export default function CandidateDetailPage() {
     }
   };
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: queryKeys.candidates.detail(candidateId),
     queryFn: () => getCandidate(candidateId),
     enabled: Number.isFinite(candidateId),
@@ -140,7 +141,8 @@ export default function CandidateDetailPage() {
   });
 
   if (isLoading) return <LoadingPanel label="Loading candidate…" />;
-  if (isError || !data) {
+  // A failed refresh keeps the page, or an edit under way would be lost with it (#292). Not when the candidate is gone.
+  if (!data || (isAxiosError(error) && error.response?.status === 404)) {
     return (
       <EmptyState
         page
@@ -287,7 +289,10 @@ export default function CandidateDetailPage() {
         pending={deleteMutation.isPending}
         error={deleteMutation.isError ? 'Delete failed. Please try again.' : undefined}
         onCancel={() => setConfirmDelete(false)}
-        onConfirm={() => deleteMutation.mutate()}
+        onConfirm={() => {
+          setEditing(false); // Edits go with the candidate, so there is nothing to ask about.
+          deleteMutation.mutate();
+        }}
       >
         Permanently delete <strong>{data.fullName}</strong>, along with their CV file(s) and full
         status history? This cannot be undone.
@@ -447,9 +452,18 @@ function ProfileEditor({
   const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({});
   const emailRef = useRef<HTMLInputElement>(null);
 
+  // What the form was filled from. A refresh fills it again only while nothing was changed (#292).
+  const [filledFrom, setFilledFrom] = useState(candidate);
+  const dirty =
+    JSON.stringify(form) !== JSON.stringify(filledFrom) ||
+    JSON.stringify(skillIds) !== JSON.stringify(filledFrom.skillOptions.map((s) => s.id));
+
   useEffect(() => {
+    if (dirty) return;
     setForm(candidate);
+    setFilledFrom(candidate);
     setSkillIds(candidate.skillOptions.map((s) => s.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `dirty` is only read, a change of it must not refill the form
   }, [candidate]);
 
   const handleCancel = () => {
@@ -544,6 +558,7 @@ function ProfileEditor({
 
   return (
     <form onSubmit={handleSubmit} noValidate>
+      <UnsavedChangesGuard when={dirty && !mutation.isSuccess} message={<>Your changes to <strong>{candidate.fullName}</strong> have not been saved.</>} />
       <fieldset className="border-0 p-0 m-0">
       <div className="grid grid-cols-12 gap-6">
         <div className="col-span-12 md:col-span-6">

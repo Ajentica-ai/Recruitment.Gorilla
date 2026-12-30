@@ -7,6 +7,7 @@ import type { CVDraft } from '../types';
 import { parseImportManifest, type ImportManifest } from '../utils/importManifest';
 import { offerableJobOpenings } from '../utils/jobOpenings';
 import NoJobOpeningNotice from './common/NoJobOpeningNotice';
+import UnsavedChangesGuard from './common/UnsavedChangesGuard';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -176,8 +177,15 @@ export default function JsonImporter({ onDraftsParsed }: Props) {
     .filter(Boolean)
     .join(' ');
 
+  const left = validRows.length - completed;
+
   return (
     <div className="page-stack page-stack--tight">
+      <UnsavedChangesGuard
+        when={busy}
+        title="Leave during the import?"
+        message={`${left} candidate${left === 1 ? '' : 's'} still to import. If you leave, you will not see which ones fail.`}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-muted p-3">
         <div className="text-[length:var(--text-sm)] text-muted-foreground">
           Start from the template. The instructions for filling it in, by hand or with an AI assistant, are

@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useState } from 'react';
+import { createBrowserRouter, createRoutesFromElements, Navigate, Route, RouterProvider, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import LoadingPanel from './components/common/Loading';
 import RequireRole from './components/RequireRole';
@@ -55,113 +55,117 @@ export function ProtectedLayout() {
   return <AppShell />;
 }
 
+const routes = createRoutesFromElements(
+  <>
+    <Route path="/login" element={<LoginPage />} />
+    <Route element={<ProtectedLayout />}>
+      <Route path="/" element={<DashboardPage />} />
+      <Route
+        path="/analytics"
+        element={
+          <RequireRole roles={['SuperAdmin', 'Admin', 'Recruiter']}>
+            <AnalyticsPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/jobs"
+        element={
+          <RequireRole roles={['SuperAdmin', 'Admin', 'Recruiter']}>
+            <JobsPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/upload"
+        element={
+          <RequireRole roles={['SuperAdmin', 'Admin', 'Recruiter']}>
+            <UploadPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/candidates"
+        element={
+          <RequireRole roles={['SuperAdmin', 'Admin', 'Recruiter']}>
+            <CandidatesPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/candidates/:id"
+        element={
+          <RequireRole roles={['SuperAdmin', 'Admin', 'Recruiter']}>
+            <CandidateDetailPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/candidates/:id/evaluations"
+        element={
+          <RequireRole roles={['SuperAdmin', 'Admin', 'Recruiter']}>
+            <CandidateEvaluationReportPage />
+          </RequireRole>
+        }
+      />
+      <Route path="/interviews/:id" element={<InterviewPage />} />
+      {/* No role gate, like the interview itself: the API answers 404 to anyone who may not read it. */}
+      <Route path="/interviews/:id/scorecard" element={<ScorecardPage />} />
+      {/* Every role: it only ever shows the signed-in user's own assignments. */}
+      <Route path="/my-interviews" element={<MyInterviewsPage />} />
+      {/* Any signed-in role: access comes from an active grant the server checks, not a role. */}
+      <Route path="/shared/candidates/:id/evaluations" element={<SharedEvaluationsPage />} />
+      <Route
+        path="/configuration"
+        element={
+          <RequireRole roles={['SuperAdmin', 'Admin']}>
+            <ConfigurationPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/audit"
+        element={
+          <RequireRole roles={['SuperAdmin', 'Admin']}>
+            <AuditLogPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/users"
+        element={
+          <RequireRole roles={['SuperAdmin']}>
+            <UsersPage />
+          </RequireRole>
+        }
+      />
+      {CvOcrSpikePage && (
+        <Route
+          path="/spike/cv-ocr"
+          element={
+            <RequireRole roles={['SuperAdmin', 'Admin']}>
+              <Suspense fallback={<LoadingPanel />}>
+                <CvOcrSpikePage />
+              </Suspense>
+            </RequireRole>
+          }
+        />
+      )}
+      <Route path="/change-password" element={<ChangePasswordPage />} />
+      <Route path="/user-guide" element={<UserGuidePage />} />
+      {/* Last: any path none of the above matched. Still a child of ProtectedLayout, so a
+          signed-out visitor is redirected to /login first instead of seeing this (#237). */}
+      <Route path="*" element={<NotFoundPage />} />
+    </Route>
+  </>,
+);
+
 export default function App() {
+  // A data router rather than <BrowserRouter>: only that kind can hold a navigation back to ask about unsaved work (#292).
+  const [router] = useState(() => createBrowserRouter(routes, { basename: import.meta.env.BASE_URL }));
   return (
-    <BrowserRouter basename={import.meta.env.BASE_URL}>
-      <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route element={<ProtectedLayout />}>
-            <Route path="/" element={<DashboardPage />} />
-            <Route
-              path="/analytics"
-              element={
-                <RequireRole roles={['SuperAdmin', 'Admin', 'Recruiter']}>
-                  <AnalyticsPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/jobs"
-              element={
-                <RequireRole roles={['SuperAdmin', 'Admin', 'Recruiter']}>
-                  <JobsPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/upload"
-              element={
-                <RequireRole roles={['SuperAdmin', 'Admin', 'Recruiter']}>
-                  <UploadPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/candidates"
-              element={
-                <RequireRole roles={['SuperAdmin', 'Admin', 'Recruiter']}>
-                  <CandidatesPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/candidates/:id"
-              element={
-                <RequireRole roles={['SuperAdmin', 'Admin', 'Recruiter']}>
-                  <CandidateDetailPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/candidates/:id/evaluations"
-              element={
-                <RequireRole roles={['SuperAdmin', 'Admin', 'Recruiter']}>
-                  <CandidateEvaluationReportPage />
-                </RequireRole>
-              }
-            />
-            <Route path="/interviews/:id" element={<InterviewPage />} />
-            {/* No role gate, like the interview itself: the API answers 404 to anyone who may not read it. */}
-            <Route path="/interviews/:id/scorecard" element={<ScorecardPage />} />
-            {/* Every role: it only ever shows the signed-in user's own assignments. */}
-            <Route path="/my-interviews" element={<MyInterviewsPage />} />
-            {/* Any signed-in role: access comes from an active grant the server checks, not a role. */}
-            <Route path="/shared/candidates/:id/evaluations" element={<SharedEvaluationsPage />} />
-            <Route
-              path="/configuration"
-              element={
-                <RequireRole roles={['SuperAdmin', 'Admin']}>
-                  <ConfigurationPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/audit"
-              element={
-                <RequireRole roles={['SuperAdmin', 'Admin']}>
-                  <AuditLogPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/users"
-              element={
-                <RequireRole roles={['SuperAdmin']}>
-                  <UsersPage />
-                </RequireRole>
-              }
-            />
-            {CvOcrSpikePage && (
-              <Route
-                path="/spike/cv-ocr"
-                element={
-                  <RequireRole roles={['SuperAdmin', 'Admin']}>
-                    <Suspense fallback={<LoadingPanel />}>
-                      <CvOcrSpikePage />
-                    </Suspense>
-                  </RequireRole>
-                }
-              />
-            )}
-            <Route path="/change-password" element={<ChangePasswordPage />} />
-            <Route path="/user-guide" element={<UserGuidePage />} />
-            {/* Last: any path none of the above matched. Still a child of ProtectedLayout, so a
-                signed-out visitor is redirected to /login first instead of seeing this (#237). */}
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
-      </AuthProvider>
-    </BrowserRouter>
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
   );
 }

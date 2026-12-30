@@ -80,7 +80,7 @@ are optional.
 
 | Button | What it does |
 |---|---|
-| **Save draft** | Saves what you have entered so far. Nothing is required. Come back any time. |
+| **Save draft** | Saves what you have entered so far. Nothing is required. Come back any time. The form also saves itself about ten seconds after a change, and says **Saved just now**. |
 | **Submit evaluation** | Finalizes your evaluation. Every criterion must be rated and the recommendation and overall rating chosen. You are asked to confirm. |
 
 ![Confirm submit](images/01-submit-confirm.png)

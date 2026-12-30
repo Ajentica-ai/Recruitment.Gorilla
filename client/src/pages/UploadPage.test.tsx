@@ -1,4 +1,5 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
+import { atRisk } from '@/lib/unsavedWork';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../test/renderWithProviders';
@@ -35,4 +36,23 @@ describe('UploadPage intake switch', () => {
     expect(screen.getByText('CV uploader')).toBeInTheDocument();
     expect(screen.queryByText('JSON importer')).not.toBeInTheDocument();
   });
+});
+
+it('UploadPage asks before a tab takes unfinished work off the screen (#292)', async () => {
+  isAdminOrAbove = true;
+  renderWithProviders(<UploadPage />);
+  act(() => void atRisk.set('upload', { title: 'Leave while CVs are uploading?', message: '3 files still uploading.', leaveLabel: 'Leave' }));
+
+  await userEvent.click(screen.getByRole('button', { name: /Upload & Intake/ })); // already open: nothing to ask
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: /Review/ }));
+  expect(screen.getByRole('dialog', { name: 'Leave while CVs are uploading?' })).toHaveTextContent('3 files still uploading.');
+  await userEvent.click(screen.getByRole('button', { name: 'Stay' }));
+  expect(screen.getByText('CV uploader')).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: /Review/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Leave' }));
+  expect(screen.queryByText('CV uploader')).not.toBeInTheDocument();
+  atRisk.clear();
 });
