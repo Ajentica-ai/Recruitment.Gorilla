@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Recruitment.Gorilla.API.Data;
 using Recruitment.Gorilla.API.DTOs;
 using Recruitment.Gorilla.API.Models;
+using Recruitment.Gorilla.API.Models.Scoring;
 
 namespace Recruitment.Gorilla.API.Services;
 
@@ -11,6 +12,8 @@ public class EvaluationRubricService(AppDbContext db, AuditService audit)
     {
         var rubrics = await db.EvaluationRubrics
             .Include(r => r.Criteria)
+            .Include(r => r.Domains)
+            .Include(r => r.Bands)
             .Include(r => r.RoleAppliedOptions)
             .OrderByDescending(r => r.IsDefault)
             .ThenBy(r => r.Name)
@@ -23,6 +26,8 @@ public class EvaluationRubricService(AppDbContext db, AuditService audit)
     {
         var rubric = await db.EvaluationRubrics
             .Include(r => r.Criteria)
+            .Include(r => r.Domains)
+            .Include(r => r.Bands)
             .Include(r => r.RoleAppliedOptions)
             .FirstOrDefaultAsync(r => r.Id == id);
 
@@ -57,6 +62,8 @@ public class EvaluationRubricService(AppDbContext db, AuditService audit)
     {
         IQueryable<RoleAppliedOption> openings = db.RoleAppliedOptions
             .Include(r => r.EvaluationRubric).ThenInclude(er => er!.Criteria)
+            .Include(r => r.EvaluationRubric).ThenInclude(er => er!.Domains)
+            .Include(r => r.EvaluationRubric).ThenInclude(er => er!.Bands)
             .Include(r => r.EvaluationRubric).ThenInclude(er => er!.RoleAppliedOptions);
 
         RoleAppliedOption? opening = null;
@@ -68,14 +75,15 @@ public class EvaluationRubricService(AppDbContext db, AuditService audit)
         if (opening?.EvaluationRubric is { IsActive: true } own && own.Criteria.Count > 0)
             return own;
 
+        // By id, so "any active one" is the same one on every call.
         return await db.EvaluationRubrics
-                   .Include(r => r.Criteria)
-                   .Include(r => r.RoleAppliedOptions)
-                   .FirstOrDefaultAsync(r => r.IsDefault && r.IsActive)
-               ?? await db.EvaluationRubrics
-                   .Include(r => r.Criteria)
-                   .Include(r => r.RoleAppliedOptions)
-                   .FirstOrDefaultAsync(r => r.IsActive);
+            .Include(r => r.Criteria)
+            .Include(r => r.Domains)
+            .Include(r => r.Bands)
+            .Include(r => r.RoleAppliedOptions)
+            .Where(r => r.IsActive)
+            .OrderByDescending(r => r.IsDefault).ThenBy(r => r.Id)
+            .FirstOrDefaultAsync();
     }
 
     public async Task<(EvaluationRubricDto? Rubric, string? Error, bool Conflict)> CreateAsync(
@@ -88,12 +96,8 @@ public class EvaluationRubricService(AppDbContext db, AuditService audit)
         if (await db.EvaluationRubrics.AnyAsync(r => r.Name == name))
             return (null, "A rubric with this name already exists.", true);
 
-        if (dto.Criteria is null || dto.Criteria.Count == 0)
-            return (null, "At least one evaluation criterion is required.", false);
-
-        var keyErrors = ValidateCriteria(dto.Criteria);
-        if (keyErrors is not null)
-            return (null, keyErrors, false);
+        if (ValidateStructure(dto) is string structureError)
+            return (null, structureError, false);
 
         if (dto.IsDefault)
         {
@@ -109,16 +113,9 @@ public class EvaluationRubricService(AppDbContext db, AuditService audit)
             IsActive = dto.IsActive,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow,
-            Criteria = dto.Criteria.Select((c, idx) => new RubricCriterion
-            {
-                SectionName = string.IsNullOrWhiteSpace(c.SectionName) ? "General" : c.SectionName.Trim(),
-                Key = c.Key.Trim(),
-                Label = c.Label.Trim(),
-                Hint = string.IsNullOrWhiteSpace(c.Hint) ? null : c.Hint.Trim(),
-                Weight = c.Weight is > 0 ? c.Weight.Value : 1.0,
-                SortOrder = c.SortOrder ?? (idx + 1),
-            }).ToList()
+            Bands = RubricBand.Defaults(),
         };
+        ApplyStructure(rubric, dto);
 
         db.EvaluationRubrics.Add(rubric);
         await db.SaveChangesAsync();
@@ -134,6 +131,8 @@ public class EvaluationRubricService(AppDbContext db, AuditService audit)
     {
         var rubric = await db.EvaluationRubrics
             .Include(r => r.Criteria)
+            .Include(r => r.Domains)
+            .Include(r => r.Bands)
             .Include(r => r.RoleAppliedOptions)
             .FirstOrDefaultAsync(r => r.Id == id);
 
@@ -146,12 +145,8 @@ public class EvaluationRubricService(AppDbContext db, AuditService audit)
         if (await db.EvaluationRubrics.AnyAsync(r => r.Id != id && r.Name == name))
             return (null, "A rubric with this name already exists.", false, true);
 
-        if (dto.Criteria is null || dto.Criteria.Count == 0)
-            return (null, "At least one evaluation criterion is required.", false, false);
-
-        var keyErrors = ValidateCriteria(dto.Criteria);
-        if (keyErrors is not null)
-            return (null, keyErrors, false, false);
+        if (ValidateStructure(dto) is string structureError)
+            return (null, structureError, false, false);
 
         // The default rubric is what every candidate without an opening rubric is scored on, so it has to stay
         // the default and stay active; otherwise the page and the server stop resolving the same rubric and
@@ -173,18 +168,7 @@ public class EvaluationRubricService(AppDbContext db, AuditService audit)
         rubric.IsActive = dto.IsActive;
         rubric.UpdatedAt = DateTime.UtcNow;
 
-        // Replace criteria collection
-        db.RubricCriteria.RemoveRange(rubric.Criteria);
-        rubric.Criteria = dto.Criteria.Select((c, idx) => new RubricCriterion
-        {
-            EvaluationRubricId = rubric.Id,
-            SectionName = string.IsNullOrWhiteSpace(c.SectionName) ? "General" : c.SectionName.Trim(),
-            Key = c.Key.Trim(),
-            Label = c.Label.Trim(),
-            Hint = string.IsNullOrWhiteSpace(c.Hint) ? null : c.Hint.Trim(),
-            Weight = c.Weight is > 0 ? c.Weight.Value : 1.0,
-            SortOrder = c.SortOrder ?? (idx + 1),
-        }).ToList();
+        ApplyStructure(rubric, dto);
 
         await db.SaveChangesAsync();
 
@@ -219,6 +203,8 @@ public class EvaluationRubricService(AppDbContext db, AuditService audit)
     {
         var source = await db.EvaluationRubrics
             .Include(r => r.Criteria)
+            .Include(r => r.Domains)
+            .Include(r => r.Bands)
             .FirstOrDefaultAsync(r => r.Id == id);
 
         if (source is null) return (null, null, true);
@@ -238,20 +224,26 @@ public class EvaluationRubricService(AppDbContext db, AuditService audit)
             Description = source.Description,
             IsDefault = false,
             IsActive = true,
+            HiringBar = source.HiringBar,
+            StrongThreshold = source.StrongThreshold,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow,
-            Criteria = source.Criteria
-                .OrderBy(c => c.SortOrder)
-                .Select(c => new RubricCriterion
-                {
-                    SectionName = c.SectionName,
-                    Key = c.Key,
-                    Label = c.Label,
-                    Hint = c.Hint,
-                    Weight = c.Weight,
-                    SortOrder = c.SortOrder,
-                }).ToList()
+            Bands = source.Bands.Select(b => new RubricBand
+            {
+                Label = b.Label, MinScore = b.MinScore, SortOrder = b.SortOrder, IsGateFailureCap = b.IsGateFailureCap,
+            }).ToList(),
         };
+        foreach (var domain in source.Domains.OrderBy(d => d.SortOrder))
+        {
+            var copy = new RubricDomain
+            {
+                Name = domain.Name, Weight = domain.Weight, SortOrder = domain.SortOrder,
+                GateMinAverage = domain.GateMinAverage, GateLabel = domain.GateLabel,
+            };
+            clone.Domains.Add(copy);
+            foreach (var c in domain.Criteria.OrderBy(c => c.SortOrder))
+                clone.Criteria.Add(new RubricCriterion { Domain = copy, Key = c.Key, Label = c.Label, Hint = c.Hint, SortOrder = c.SortOrder });
+        }
 
         db.EvaluationRubrics.Add(clone);
         await db.SaveChangesAsync();
@@ -282,43 +274,132 @@ public class EvaluationRubricService(AppDbContext db, AuditService audit)
         return (true, null, false);
     }
 
-    private static string? ValidateCriteria(List<UpsertRubricCriterionDto> criteria)
+    /// <summary>How far the weights may be from 100. Three equal domains cannot total exactly 100 with one decimal.</summary>
+    private const decimal WeightTolerance = 0.5m;
+
+    private static string? ValidateStructure(UpsertEvaluationRubricDto dto)
     {
+        if (dto.HiringBar is < 1 or > 5 || dto.StrongThreshold is < 1 or > 5)
+            return "The hiring bar and the strong threshold must be between 1 and 5.";
+        if (dto.StrongThreshold < dto.HiringBar)
+            return "The strong threshold cannot be below the hiring bar.";
+        if (dto.Domains is null || dto.Domains.Count == 0)
+            return "At least one domain is required.";
+
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var c in criteria)
+        foreach (var d in dto.Domains)
         {
-            if (string.IsNullOrWhiteSpace(c.Key))
-                return "All criteria must have a unique identifier key.";
-            if (string.IsNullOrWhiteSpace(c.Label))
-                return "All criteria must have a descriptive label.";
-            if (!keys.Add(c.Key.Trim()))
-                return $"Duplicate criterion key '{c.Key.Trim()}'. Each criterion must have a unique key.";
+            var name = d.Name?.Trim();
+            if (string.IsNullOrEmpty(name)) return "All domains must have a name.";
+            if (name.Length > 150) return "A domain name cannot exceed 150 characters.";
+            if (!names.Add(name)) return $"Two domains are named '{name}'. Each domain needs its own name.";
+            if (d.Weight is < 0 or > 100) return $"The weight of '{name}' must be between 0 and 100.";
+            if (d.GateMinAverage is < 1 or > 5) return $"The gate of '{name}' must be between 1 and 5.";
+            if (d.GateLabel?.Trim().Length > 100) return $"The gate label of '{name}' cannot exceed 100 characters.";
+            if (d.Criteria is null || d.Criteria.Count == 0) return $"'{name}' must have at least one criterion.";
+
+            foreach (var c in d.Criteria)
+            {
+                var key = c.Key?.Trim();
+                if (string.IsNullOrEmpty(key)) return "All criteria must have a unique identifier key.";
+                if (key.Length > 60) return $"The criterion key '{key}' is longer than 60 characters.";
+                if (string.IsNullOrWhiteSpace(c.Label)) return "All criteria must have a descriptive label.";
+                if (c.Label.Trim().Length > 200) return "A criterion label cannot exceed 200 characters.";
+                if (c.Hint?.Trim().Length > 500) return "A criterion hint cannot exceed 500 characters.";
+                if (!keys.Add(key)) return $"Duplicate criterion key '{key}'. Each criterion must have a unique key.";
+            }
         }
-        return null;
+
+        var total = dto.Domains.Sum(d => d.Weight);
+        return Math.Abs(total - 100m) <= WeightTolerance
+            ? null
+            : $"Domain weights must total 100. They total {total.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}.";
     }
 
-    private static EvaluationRubricDto ToDto(EvaluationRubric r) =>
-        new(
+    /// <summary>
+    /// Brings the rubric's domains and criteria in line with <paramref name="dto"/>, changing rows in place. A domain is
+    /// recognised by its id, else its name; a criterion by its id, else its key. This used to delete and recreate
+    /// everything, so ids changed on every save (#165).
+    /// </summary>
+    private void ApplyStructure(EvaluationRubric rubric, UpsertEvaluationRubricDto dto)
+    {
+        rubric.HiringBar = dto.HiringBar;
+        rubric.StrongThreshold = dto.StrongThreshold;
+
+        var oldDomains = rubric.Domains.ToList();
+        var oldCriteria = rubric.Criteria.ToList();
+
+        // Everything with an id is claimed first, so a new row can never take a kept one by its name or key.
+        var domainIds = dto.Domains.Select(d => d.Id).ToHashSet();
+        var criterionIds = dto.Domains.SelectMany(d => d.Criteria).Select(c => c.Id).ToHashSet();
+
+        for (var i = 0; i < dto.Domains.Count; i++)
+        {
+            var d = dto.Domains[i];
+            var domain = oldDomains.FirstOrDefault(x => x.Id == d.Id) ?? oldDomains.FirstOrDefault(x =>
+                !domainIds.Contains(x.Id) && string.Equals(x.Name, d.Name.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (domain is null) rubric.Domains.Add(domain = new RubricDomain());
+            else oldDomains.Remove(domain);
+
+            domain.Name = d.Name.Trim();
+            domain.Weight = Math.Round(d.Weight, 2);
+            domain.SortOrder = i + 1;
+            domain.GateMinAverage = d.GateMinAverage;
+            domain.GateLabel = d.GateMinAverage is null || string.IsNullOrWhiteSpace(d.GateLabel) ? null : d.GateLabel.Trim();
+
+            for (var j = 0; j < d.Criteria.Count; j++)
+            {
+                var c = d.Criteria[j];
+                var criterion = oldCriteria.FirstOrDefault(x => x.Id == c.Id) ?? oldCriteria.FirstOrDefault(x =>
+                    !criterionIds.Contains(x.Id) && string.Equals(x.Key, c.Key.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (criterion is null) rubric.Criteria.Add(criterion = new RubricCriterion());
+                else oldCriteria.Remove(criterion);
+
+                criterion.Domain = domain;
+                criterion.Key = c.Key.Trim();
+                criterion.Label = c.Label.Trim();
+                criterion.Hint = string.IsNullOrWhiteSpace(c.Hint) ? null : c.Hint.Trim();
+                criterion.SortOrder = j + 1;
+            }
+        }
+
+        db.RubricCriteria.RemoveRange(oldCriteria);
+        db.RubricDomains.RemoveRange(oldDomains);
+    }
+
+    /// <summary>The rubric as it is now, frozen for an evaluation (#165).</summary>
+    public static ScorecardSnapshot ToSnapshot(EvaluationRubric r) => new(
+        ScorecardSnapshot.CurrentVersion, r.Id, r.Name, r.HiringBar, r.StrongThreshold,
+        r.Domains.OrderBy(d => d.SortOrder).Select(d => new SnapshotDomain(
+            d.Name, d.Weight, d.GateMinAverage, d.GateLabel,
+            r.Criteria.Where(c => c.RubricDomainId == d.Id).OrderBy(c => c.SortOrder)
+                .Select(c => new SnapshotCriterion(c.Key, c.Label)).ToList())).ToList(),
+        r.Bands.OrderBy(b => b.SortOrder).Select(b => new SnapshotBand(b.Label, b.MinScore, b.IsGateFailureCap)).ToList());
+
+    private static EvaluationRubricDto ToDto(EvaluationRubric r)
+    {
+        var domains = r.Domains.OrderBy(d => d.SortOrder).ToList();
+        var ordered = domains
+            .SelectMany(d => r.Criteria.Where(c => c.RubricDomainId == d.Id).OrderBy(c => c.SortOrder).Select(c => (Domain: d, Criterion: c)))
+            .ToList();
+        return new EvaluationRubricDto(
             r.Id,
             r.Name,
             r.Description,
             r.IsDefault,
             r.IsActive,
-            r.Criteria.Count,
+            ordered.Count,
             r.RoleAppliedOptions?.Count ?? 0,
-            r.Criteria
-                .OrderBy(c => c.SortOrder)
-                .Select(c => new RubricCriterionDto(
-                    c.Id,
-                    c.EvaluationRubricId,
-                    c.SectionName,
-                    c.Key,
-                    c.Label,
-                    c.Hint,
-                    c.Weight,
-                    c.SortOrder))
-                .ToList(),
+            ordered.Select((x, i) => new RubricCriterionDto(
+                x.Criterion.Id, r.Id, x.Domain.Name, x.Criterion.Key, x.Criterion.Label, x.Criterion.Hint, i + 1)).ToList(),
             r.CreatedAt,
-            r.UpdatedAt
-        );
+            r.UpdatedAt,
+            r.HiringBar,
+            r.StrongThreshold,
+            domains.Select(d => new RubricDomainDto(
+                d.Id, d.Name, d.Weight, d.SortOrder, d.GateMinAverage, d.GateLabel,
+                ordered.Where(x => x.Domain == d).Select(x => x.Criterion.Id).ToList())).ToList(),
+            r.Bands.OrderBy(b => b.SortOrder).Select(b => new RubricBandDto(b.Label, b.MinScore, b.IsGateFailureCap)).ToList());
+    }
 }

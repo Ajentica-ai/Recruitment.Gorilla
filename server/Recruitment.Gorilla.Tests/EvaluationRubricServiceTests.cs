@@ -9,15 +9,15 @@ namespace Recruitment.Gorilla.Tests;
 public class EvaluationRubricServiceTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture)
 {
     private static UpsertEvaluationRubricDto ValidRubricDto(string name = "Custom Engineering Scorecard") =>
-        new(
+        Rubrics.Upsert(
             name,
             "Evaluation scorecard for senior software engineers",
             false,
             true,
             [
-                new(null, "Technical", "SystemArchitecture", "System Architecture", "Evaluates design patterns and scalability", 1.5, 1),
-                new(null, "Technical", "CodingStandards", "Coding Standards & Clean Code", "Evaluates maintainability and idiomatic code", 1.0, 2),
-                new(null, "Communication", "TeamCollaboration", "Team Collaboration", "Evaluates communication and empathy", 1.0, 3),
+                ("Technical", "SystemArchitecture", "System Architecture"),
+                ("Technical", "CodingStandards", "Coding Standards & Clean Code"),
+                ("Communication", "TeamCollaboration", "Team Collaboration"),
             ]
         );
 
@@ -71,14 +71,14 @@ public class EvaluationRubricServiceTests(MySqlDatabaseFixture fixture) : DbTest
     public async Task CreateAsync_rejects_duplicate_criterion_keys()
     {
         var admin = Data.AddUser(Roles.Admin);
-        var dto = new UpsertEvaluationRubricDto(
+        var dto = Rubrics.Upsert(
             "Duplicate Keys Rubric",
             null,
             false,
             true,
             [
-                new(null, "Sec1", "Key1", "Label 1", null, 1.0, 1),
-                new(null, "Sec2", "Key1", "Label 2", null, 1.0, 2),
+                ("Sec1", "Key1", "Label 1"),
+                ("Sec2", "Key1", "Label 2"),
             ]
         );
 
@@ -94,13 +94,13 @@ public class EvaluationRubricServiceTests(MySqlDatabaseFixture fixture) : DbTest
         var (rubric, _, _) = await EvaluationRubrics().CreateAsync(ValidRubricDto("Updatable Rubric"), admin.Id);
         Assert.NotNull(rubric);
 
-        var updateDto = new UpsertEvaluationRubricDto(
+        var updateDto = Rubrics.Upsert(
             "Updated Scorecard Title",
             "New description",
             false,
             true,
             [
-                new(null, "Domain", "DomainKnowledge", "Deep Domain Knowledge", null, 2.0, 1),
+                ("Domain", "DomainKnowledge", "Deep Domain Knowledge"),
             ]
         );
 
@@ -189,14 +189,14 @@ public class EvaluationRubricServiceTests(MySqlDatabaseFixture fixture) : DbTest
         var interviewer = Data.AddUser(Roles.Interviewer);
 
         // 1. Create custom rubric with 2 criteria
-        var (rubric, _, _) = await EvaluationRubrics().CreateAsync(new UpsertEvaluationRubricDto(
+        var (rubric, _, _) = await EvaluationRubrics().CreateAsync(Rubrics.Upsert(
             "QA Engineer Rubric",
             "Specialized QA scorecard",
             false,
             true,
             [
-                new(null, "Testing", "AutomationSkills", "Test Automation (Selenium/Playwright)", null, 1.0, 1),
-                new(null, "Testing", "ManualTestStrategy", "Manual Test Planning & Edge Cases", null, 1.0, 2),
+                ("Testing", "AutomationSkills", "Test Automation (Selenium/Playwright)"),
+                ("Testing", "ManualTestStrategy", "Manual Test Planning & Edge Cases"),
             ]
         ), admin.Id);
         Assert.NotNull(rubric);

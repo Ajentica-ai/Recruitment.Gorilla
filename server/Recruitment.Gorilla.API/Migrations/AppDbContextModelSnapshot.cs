@@ -944,6 +944,12 @@ namespace Recruitment.Gorilla.API.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("varchar(1000)");
 
+                    b.Property<decimal>("HiringBar")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(3, 2)
+                        .HasColumnType("decimal(3,2)")
+                        .HasDefaultValue(3.0m);
+
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("tinyint(1)")
@@ -959,6 +965,12 @@ namespace Recruitment.Gorilla.API.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
 
+                    b.Property<decimal>("StrongThreshold")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(3, 2)
+                        .HasColumnType("decimal(3,2)")
+                        .HasDefaultValue(3.75m);
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime(6)");
 
@@ -972,9 +984,11 @@ namespace Recruitment.Gorilla.API.Migrations
                             Id = 1,
                             CreatedAt = new DateTime(2026, 6, 29, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Default general-purpose evaluation rubric across 4 standard sections.",
+                            HiringBar = 3.0m,
                             IsActive = true,
                             IsDefault = true,
                             Name = "Standard 12-Criterion Rubric",
+                            StrongThreshold = 3.75m,
                             UpdatedAt = new DateTime(2026, 6, 29, 0, 0, 0, 0, DateTimeKind.Utc)
                         });
                 });
@@ -1083,8 +1097,26 @@ namespace Recruitment.Gorilla.API.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("ComputedBand")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<decimal?>("ComputedScore")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("decimal(4,1)");
+
+                    b.Property<string>("Concerns")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("EvaluationRubricId")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("GatesPassed")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<string>("GeneralAssessment")
                         .HasColumnType("longtext");
@@ -1098,6 +1130,10 @@ namespace Recruitment.Gorilla.API.Migrations
                     b.Property<bool>("IsSubmitted")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<string>("NextSteps")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
                     b.Property<int?>("OverallRating")
                         .HasColumnType("int");
 
@@ -1109,6 +1145,23 @@ namespace Recruitment.Gorilla.API.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("varchar(1000)");
 
+                    b.Property<string>("RedFlags")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<string>("ScorecardSnapshotJson")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("ScoredAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("SnapshotVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Strengths")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
                     b.Property<DateTime?>("SubmittedAt")
                         .HasColumnType("datetime(6)");
 
@@ -1116,6 +1169,10 @@ namespace Recruitment.Gorilla.API.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ComputedScore");
+
+                    b.HasIndex("EvaluationRubricId");
 
                     b.HasIndex("InterviewerUserId");
 
@@ -1894,6 +1951,39 @@ namespace Recruitment.Gorilla.API.Migrations
                     b.ToTable("RoleRecruiters");
                 });
 
+            modelBuilder.Entity("Recruitment.Gorilla.API.Models.RubricBand", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("EvaluationRubricId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsGateFailureCap")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<decimal>("MinScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EvaluationRubricId");
+
+                    b.ToTable("RubricBands");
+                });
+
             modelBuilder.Entity("Recruitment.Gorilla.API.Models.RubricCriterion", b =>
                 {
                     b.Property<int>("Id")
@@ -1911,15 +2001,50 @@ namespace Recruitment.Gorilla.API.Migrations
 
                     b.Property<string>("Key")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
 
                     b.Property<string>("Label")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
 
-                    b.Property<string>("SectionName")
+                    b.Property<int>("RubricDomainId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RubricDomainId");
+
+                    b.HasIndex("EvaluationRubricId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("RubricCriteria");
+                });
+
+            modelBuilder.Entity("Recruitment.Gorilla.API.Models.RubricDomain", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("EvaluationRubricId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("GateLabel")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<decimal?>("GateMinAverage")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("decimal(3,2)");
+
+                    b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("varchar(150)");
@@ -1927,151 +2052,15 @@ namespace Recruitment.Gorilla.API.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
-                    b.Property<double>("Weight")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("double")
-                        .HasDefaultValue(1.0);
+                    b.Property<decimal>("Weight")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("EvaluationRubricId", "Key")
-                        .IsUnique();
+                    b.HasIndex("EvaluationRubricId");
 
-                    b.ToTable("RubricCriteria");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            EvaluationRubricId = 1,
-                            Hint = "Does work history align with the JD?",
-                            Key = "RelevanceOfExperience",
-                            Label = "Relevance of Experience",
-                            SectionName = "Educational & Professional Background",
-                            SortOrder = 1,
-                            Weight = 1.0
-                        },
-                        new
-                        {
-                            Id = 2,
-                            EvaluationRubricId = 1,
-                            Hint = "History of growth and tenure",
-                            Key = "JobStabilityProgression",
-                            Label = "Job Stability & Progression",
-                            SectionName = "Educational & Professional Background",
-                            SortOrder = 2,
-                            Weight = 1.0
-                        },
-                        new
-                        {
-                            Id = 3,
-                            EvaluationRubricId = 1,
-                            Hint = "Degrees, certifications, training",
-                            Key = "EducationalBackground",
-                            Label = "Educational Background",
-                            SectionName = "Educational & Professional Background",
-                            SortOrder = 3,
-                            Weight = 1.0
-                        },
-                        new
-                        {
-                            Id = 4,
-                            EvaluationRubricId = 1,
-                            Hint = "Subject matter expertise",
-                            Key = "CoreTechnicalCompetency",
-                            Label = "Core Technical Competency",
-                            SectionName = "Technical Skills & Job Knowledge",
-                            SortOrder = 4,
-                            Weight = 1.0
-                        },
-                        new
-                        {
-                            Id = 5,
-                            EvaluationRubricId = 1,
-                            Hint = "Familiarity with the necessary stack",
-                            Key = "ToolsSoftwareProficiency",
-                            Label = "Tools & Software Proficiency",
-                            SectionName = "Technical Skills & Job Knowledge",
-                            SortOrder = 5,
-                            Weight = 1.0
-                        },
-                        new
-                        {
-                            Id = 6,
-                            EvaluationRubricId = 1,
-                            Hint = "Ability to troubleshoot and find solutions",
-                            Key = "ProblemSolvingSkills",
-                            Label = "Problem-Solving Skills",
-                            SectionName = "Technical Skills & Job Knowledge",
-                            SortOrder = 6,
-                            Weight = 1.0
-                        },
-                        new
-                        {
-                            Id = 7,
-                            EvaluationRubricId = 1,
-                            Hint = "Verbal and written articulation",
-                            Key = "CommunicationClarity",
-                            Label = "Communication Clarity",
-                            SectionName = "Soft Skills & Communication",
-                            SortOrder = 7,
-                            Weight = 1.0
-                        },
-                        new
-                        {
-                            Id = 8,
-                            EvaluationRubricId = 1,
-                            Hint = "Understands questions, attentive",
-                            Key = "ListeningSkills",
-                            Label = "Listening Skills",
-                            SectionName = "Soft Skills & Communication",
-                            SortOrder = 8,
-                            Weight = 1.0
-                        },
-                        new
-                        {
-                            Id = 9,
-                            EvaluationRubricId = 1,
-                            Hint = "Handling change or ambiguity",
-                            Key = "AdaptabilityFlexibility",
-                            Label = "Adaptability & Flexibility",
-                            SectionName = "Soft Skills & Communication",
-                            SortOrder = 9,
-                            Weight = 1.0
-                        },
-                        new
-                        {
-                            Id = 10,
-                            EvaluationRubricId = 1,
-                            Hint = "Alignment with core principles",
-                            Key = "AlignmentWithCompanyValues",
-                            Label = "Alignment with Company Values",
-                            SectionName = "Cultural Fit & Motivation",
-                            SortOrder = 10,
-                            Weight = 1.0
-                        },
-                        new
-                        {
-                            Id = 11,
-                            EvaluationRubricId = 1,
-                            Hint = "Interest in the role/company",
-                            Key = "MotivationEnthusiasm",
-                            Label = "Motivation & Enthusiasm",
-                            SectionName = "Cultural Fit & Motivation",
-                            SortOrder = 11,
-                            Weight = 1.0
-                        },
-                        new
-                        {
-                            Id = 12,
-                            EvaluationRubricId = 1,
-                            Hint = "Collaborative vs. independent style",
-                            Key = "TeamDynamics",
-                            Label = "Team Dynamics",
-                            SectionName = "Cultural Fit & Motivation",
-                            SortOrder = 12,
-                            Weight = 1.0
-                        });
+                    b.ToTable("RubricDomains");
                 });
 
             modelBuilder.Entity("Recruitment.Gorilla.API.Models.SkillOption", b =>
@@ -3199,6 +3188,11 @@ namespace Recruitment.Gorilla.API.Migrations
 
             modelBuilder.Entity("Recruitment.Gorilla.API.Models.InterviewEvaluation", b =>
                 {
+                    b.HasOne("Recruitment.Gorilla.API.Models.EvaluationRubric", "EvaluationRubric")
+                        .WithMany()
+                        .HasForeignKey("EvaluationRubricId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Recruitment.Gorilla.API.Models.Interview", "Interview")
                         .WithMany("Evaluations")
                         .HasForeignKey("InterviewId")
@@ -3210,6 +3204,8 @@ namespace Recruitment.Gorilla.API.Migrations
                         .HasForeignKey("InterviewerUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("EvaluationRubric");
 
                     b.Navigation("Interview");
 
@@ -3361,10 +3357,40 @@ namespace Recruitment.Gorilla.API.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Recruitment.Gorilla.API.Models.RubricBand", b =>
+                {
+                    b.HasOne("Recruitment.Gorilla.API.Models.EvaluationRubric", "EvaluationRubric")
+                        .WithMany("Bands")
+                        .HasForeignKey("EvaluationRubricId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("EvaluationRubric");
+                });
+
             modelBuilder.Entity("Recruitment.Gorilla.API.Models.RubricCriterion", b =>
                 {
                     b.HasOne("Recruitment.Gorilla.API.Models.EvaluationRubric", "EvaluationRubric")
                         .WithMany("Criteria")
+                        .HasForeignKey("EvaluationRubricId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Recruitment.Gorilla.API.Models.RubricDomain", "Domain")
+                        .WithMany("Criteria")
+                        .HasForeignKey("RubricDomainId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Domain");
+
+                    b.Navigation("EvaluationRubric");
+                });
+
+            modelBuilder.Entity("Recruitment.Gorilla.API.Models.RubricDomain", b =>
+                {
+                    b.HasOne("Recruitment.Gorilla.API.Models.EvaluationRubric", "EvaluationRubric")
+                        .WithMany("Domains")
                         .HasForeignKey("EvaluationRubricId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -3444,7 +3470,11 @@ namespace Recruitment.Gorilla.API.Migrations
 
             modelBuilder.Entity("Recruitment.Gorilla.API.Models.EvaluationRubric", b =>
                 {
+                    b.Navigation("Bands");
+
                     b.Navigation("Criteria");
+
+                    b.Navigation("Domains");
 
                     b.Navigation("RoleAppliedOptions");
                 });
@@ -3478,6 +3508,11 @@ namespace Recruitment.Gorilla.API.Migrations
             modelBuilder.Entity("Recruitment.Gorilla.API.Models.RoleAppliedOption", b =>
                 {
                     b.Navigation("Recruiters");
+                });
+
+            modelBuilder.Entity("Recruitment.Gorilla.API.Models.RubricDomain", b =>
+                {
+                    b.Navigation("Criteria");
                 });
 
             modelBuilder.Entity("Recruitment.Gorilla.API.Models.SkillOption", b =>

@@ -42,6 +42,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<OfferApproval> OfferApprovals => Set<OfferApproval>();
     public DbSet<EvaluationRubric> EvaluationRubrics => Set<EvaluationRubric>();
     public DbSet<RubricCriterion> RubricCriteria => Set<RubricCriterion>();
+    public DbSet<RubricDomain> RubricDomains => Set<RubricDomain>();
+    public DbSet<RubricBand> RubricBands => Set<RubricBand>();
     public DbSet<CandidateDraft> CandidateDrafts => Set<CandidateDraft>();
     public DbSet<CandidateEducation> CandidateEducations => Set<CandidateEducation>();
     public DbSet<CandidateExperience> CandidateExperiences => Set<CandidateExperience>();
@@ -636,6 +638,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasKey(ev => ev.Id);
             e.Property(ev => ev.Recommendation).HasMaxLength(20);
             e.Property(ev => ev.RecommendationOther).HasMaxLength(1000);
+            foreach (var notes in new[] { "Strengths", "Concerns", "RedFlags", "NextSteps" })
+                e.Property(notes).HasMaxLength(2000);
+            // Text, not MySQL's json type, which reorders keys and drops whitespace: a record has to stay as written (#165).
+            e.Property(ev => ev.ScorecardSnapshotJson).HasColumnType("longtext");
+            e.Property(ev => ev.ComputedScore).HasPrecision(4, 1);
+            e.Property(ev => ev.ComputedBand).HasMaxLength(60);
+            e.HasIndex(ev => ev.ComputedScore);
+            e.HasOne(ev => ev.EvaluationRubric)
+             .WithMany()
+             .HasForeignKey(ev => ev.EvaluationRubricId)
+             .OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(ev => new { ev.InterviewId, ev.InterviewerUserId }).IsUnique();
             e.HasOne(ev => ev.Interview)
              .WithMany(i => i.Evaluations)
@@ -717,6 +730,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(r => r.Description).HasMaxLength(1000);
             e.Property(r => r.IsDefault).HasDefaultValue(false);
             e.Property(r => r.IsActive).HasDefaultValue(true);
+            e.Property(r => r.HiringBar).HasPrecision(3, 2).HasDefaultValue(3.0m);
+            e.Property(r => r.StrongThreshold).HasPrecision(3, 2).HasDefaultValue(3.75m);
+            e.HasMany(r => r.Domains)
+             .WithOne(d => d.EvaluationRubric)
+             .HasForeignKey(d => d.EvaluationRubricId)
+             .OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(r => r.Bands)
+             .WithOne(b => b.EvaluationRubric)
+             .HasForeignKey(b => b.EvaluationRubricId)
+             .OnDelete(DeleteBehavior.Cascade);
             e.HasMany(r => r.Criteria)
              .WithOne(c => c.EvaluationRubric)
              .HasForeignKey(c => c.EvaluationRubricId)
@@ -744,27 +767,33 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<RubricCriterion>(e =>
         {
             e.HasKey(c => c.Id);
-            e.Property(c => c.SectionName).HasMaxLength(150).IsRequired();
-            e.Property(c => c.Key).HasMaxLength(100).IsRequired();
+            // The same length as InterviewEvaluationItem.CriterionKey, which stores it.
+            e.Property(c => c.Key).HasMaxLength(60).IsRequired();
             e.Property(c => c.Label).HasMaxLength(200).IsRequired();
             e.Property(c => c.Hint).HasMaxLength(500);
-            e.Property(c => c.Weight).HasDefaultValue(1.0);
             e.HasIndex(c => new { c.EvaluationRubricId, c.Key }).IsUnique();
+            e.HasOne(c => c.Domain)
+             .WithMany(d => d.Criteria)
+             .HasForeignKey(c => c.RubricDomainId)
+             .OnDelete(DeleteBehavior.Cascade);
+            // No HasData: the default rubric's criteria are inserted by earlier migrations, and admins edit and delete
+            // them. Keeping them in the model made every later migration assume rows that may be long gone (#165).
+        });
 
-            e.HasData(
-                new RubricCriterion { Id = 1, EvaluationRubricId = 1, SectionName = "Educational & Professional Background", Key = "RelevanceOfExperience", Label = "Relevance of Experience", Hint = "Does work history align with the JD?", Weight = 1.0, SortOrder = 1 },
-                new RubricCriterion { Id = 2, EvaluationRubricId = 1, SectionName = "Educational & Professional Background", Key = "JobStabilityProgression", Label = "Job Stability & Progression", Hint = "History of growth and tenure", Weight = 1.0, SortOrder = 2 },
-                new RubricCriterion { Id = 3, EvaluationRubricId = 1, SectionName = "Educational & Professional Background", Key = "EducationalBackground", Label = "Educational Background", Hint = "Degrees, certifications, training", Weight = 1.0, SortOrder = 3 },
-                new RubricCriterion { Id = 4, EvaluationRubricId = 1, SectionName = "Technical Skills & Job Knowledge", Key = "CoreTechnicalCompetency", Label = "Core Technical Competency", Hint = "Subject matter expertise", Weight = 1.0, SortOrder = 4 },
-                new RubricCriterion { Id = 5, EvaluationRubricId = 1, SectionName = "Technical Skills & Job Knowledge", Key = "ToolsSoftwareProficiency", Label = "Tools & Software Proficiency", Hint = "Familiarity with the necessary stack", Weight = 1.0, SortOrder = 5 },
-                new RubricCriterion { Id = 6, EvaluationRubricId = 1, SectionName = "Technical Skills & Job Knowledge", Key = "ProblemSolvingSkills", Label = "Problem-Solving Skills", Hint = "Ability to troubleshoot and find solutions", Weight = 1.0, SortOrder = 6 },
-                new RubricCriterion { Id = 7, EvaluationRubricId = 1, SectionName = "Soft Skills & Communication", Key = "CommunicationClarity", Label = "Communication Clarity", Hint = "Verbal and written articulation", Weight = 1.0, SortOrder = 7 },
-                new RubricCriterion { Id = 8, EvaluationRubricId = 1, SectionName = "Soft Skills & Communication", Key = "ListeningSkills", Label = "Listening Skills", Hint = "Understands questions, attentive", Weight = 1.0, SortOrder = 8 },
-                new RubricCriterion { Id = 9, EvaluationRubricId = 1, SectionName = "Soft Skills & Communication", Key = "AdaptabilityFlexibility", Label = "Adaptability & Flexibility", Hint = "Handling change or ambiguity", Weight = 1.0, SortOrder = 9 },
-                new RubricCriterion { Id = 10, EvaluationRubricId = 1, SectionName = "Cultural Fit & Motivation", Key = "AlignmentWithCompanyValues", Label = "Alignment with Company Values", Hint = "Alignment with core principles", Weight = 1.0, SortOrder = 10 },
-                new RubricCriterion { Id = 11, EvaluationRubricId = 1, SectionName = "Cultural Fit & Motivation", Key = "MotivationEnthusiasm", Label = "Motivation & Enthusiasm", Hint = "Interest in the role/company", Weight = 1.0, SortOrder = 11 },
-                new RubricCriterion { Id = 12, EvaluationRubricId = 1, SectionName = "Cultural Fit & Motivation", Key = "TeamDynamics", Label = "Team Dynamics", Hint = "Collaborative vs. independent style", Weight = 1.0, SortOrder = 12 }
-            );
+        modelBuilder.Entity<RubricDomain>(e =>
+        {
+            e.HasKey(d => d.Id);
+            e.Property(d => d.Name).HasMaxLength(150).IsRequired();
+            e.Property(d => d.Weight).HasPrecision(5, 2);
+            e.Property(d => d.GateMinAverage).HasPrecision(3, 2);
+            e.Property(d => d.GateLabel).HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<RubricBand>(e =>
+        {
+            e.HasKey(b => b.Id);
+            e.Property(b => b.Label).HasMaxLength(60).IsRequired();
+            e.Property(b => b.MinScore).HasPrecision(5, 2);
         });
 
         modelBuilder.Entity<CandidateDraft>(e =>

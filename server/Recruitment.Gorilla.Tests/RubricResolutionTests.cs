@@ -17,9 +17,9 @@ public class RubricResolutionTests(MySqlDatabaseFixture fixture) : DbTestBase(fi
     private async Task<EvaluationRubricDto> NewRubricAsync(string name, string key, bool active = true, bool withCriteria = true)
     {
         var admin = Data.AddUser(Roles.Admin);
-        var (rubric, error, _) = await EvaluationRubrics().CreateAsync(new UpsertEvaluationRubricDto(
+        var (rubric, error, _) = await EvaluationRubrics().CreateAsync(Rubrics.Upsert(
             name, "custom", false, true,
-            [new(null, "Testing", key, $"{key} label", null, 1.0, 1)]), admin.Id);
+            [("Testing", key, $"{key} label")]), admin.Id);
         Assert.NotNull(rubric);
         Assert.Null(error);
         if (!withCriteria)

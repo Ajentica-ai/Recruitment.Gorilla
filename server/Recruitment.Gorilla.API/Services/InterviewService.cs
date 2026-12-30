@@ -4,6 +4,8 @@ using Recruitment.Gorilla.API.Auth;
 using Recruitment.Gorilla.API.Data;
 using Recruitment.Gorilla.API.DTOs;
 using Recruitment.Gorilla.API.Models;
+using Recruitment.Gorilla.API.Models.Scoring;
+using Recruitment.Gorilla.API.Services.Scoring;
 
 namespace Recruitment.Gorilla.API.Services;
 
@@ -222,17 +224,11 @@ public class InterviewService(
             .ToList();
 
         var myEval = interview.Evaluations.FirstOrDefault(e => e.InterviewerUserId == userId);
-        // Admin+ see every evaluation (incl. drafts). A peer interviewer sees the OTHER assigned
-        // interviewers' *submitted* evaluations — but only once they've submitted & locked their
-        // own (so they aren't anchored by a colleague first); never their own, never drafts.
+        // Admin+ see every evaluation (incl. drafts). A peer sees what the shared rule below allows, without their own.
         List<InterviewEvaluationDto>? allEvals =
             isAdmin
                 ? interview.Evaluations.OrderBy(e => e.InterviewerUser.Name).Select(ToDto).ToList()
-                : myEval is { IsSubmitted: true }
-                    ? interview.Evaluations
-                        .Where(e => e.InterviewerUserId != userId && e.IsSubmitted)
-                        .OrderBy(e => e.InterviewerUser.Name).Select(ToDto).ToList()
-                    : null;
+                : PeerEvaluations(interview, userId)?.OrderBy(e => e.InterviewerUser.Name).Select(ToDto).ToList();
 
         var tags = interview.Tags
             .Select(t => t.InterviewTypeOption.Name)
@@ -246,6 +242,114 @@ public class InterviewService(
             myEval is null ? null : ToDto(myEval), allEvals,
             interview.Notes ?? interview.StatusHistory?.Comment, tags, interview.DurationMinutes,
             interview.Status);
+    }
+
+    /// <summary>
+    /// The peer rule (#116): an assigned interviewer sees the OTHER interviewers' submitted evaluations, but only once
+    /// they have submitted and locked their own, so nobody is anchored by a colleague. Never drafts. Null means "not yet".
+    /// </summary>
+    private static IEnumerable<InterviewEvaluation>? PeerEvaluations(Interview interview, int userId) =>
+        interview.Evaluations.Any(e => e.InterviewerUserId == userId && e.IsSubmitted)
+            ? interview.Evaluations.Where(e => e.InterviewerUserId != userId && e.IsSubmitted)
+            : null;
+
+    // ----- Scorecards (#165) -----
+
+    public const string NoRubricError =
+        "No evaluation rubric is set up for this interview. Ask an Admin to add one in Configuration.";
+
+    private const int MaxNotesLength = 2000;
+
+    /// <summary>One point per line: trims each and drops the empty ones.</summary>
+    private static string? CleanLines(string? text)
+    {
+        var lines = (text ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return lines.Length == 0 ? null : string.Join('\n', lines);
+    }
+
+    private Task<Interview?> LoadForScorecardsAsync(int interviewId) =>
+        db.Interviews.AsNoTracking()
+            .Include(i => i.Candidate).ThenInclude(c => c.RoleAppliedOption)
+            .Include(i => i.Interviewers)
+            .Include(i => i.Evaluations).ThenInclude(e => e.InterviewerUser)
+            .Include(i => i.Evaluations).ThenInclude(e => e.Items)
+            // A cancelled interview never happened, so it has no scorecards (#189).
+            .FirstOrDefaultAsync(i => i.Id == interviewId && i.Status != InterviewStatuses.Cancelled);
+
+    /// <summary>The caller's own scorecard for an interview they evaluated, or null while there is none.</summary>
+    public async Task<ScorecardDto?> GetOwnScorecardAsync(int interviewId, int userId)
+    {
+        var interview = await LoadForScorecardsAsync(interviewId);
+        var own = interview?.Evaluations.FirstOrDefault(e => e.InterviewerUserId == userId && e.IsSubmitted);
+        return own is null ? null : ToScorecard(interview!, own);
+    }
+
+    /// <summary>
+    /// Every submitted scorecard of an interview the caller may read, or null when they may read none. It opens nothing
+    /// new: Admin and above see all; a panelist their own and, after submitting, the others'; a Recruiter those of their
+    /// candidates and a grantee those shared with them, as in the evaluation report. The peer rule comes before the last
+    /// two, so a Recruiter who is on the panel is not shown a colleague's verdict before giving their own.
+    /// </summary>
+    public async Task<List<ScorecardDto>?> GetScorecardsAsync(int interviewId, int userId, bool isAdminOrAbove, bool isRecruiter)
+    {
+        var interview = await LoadForScorecardsAsync(interviewId);
+        if (interview is null) return null;
+
+        IEnumerable<InterviewEvaluation>? visible;
+        if (isAdminOrAbove)
+            visible = interview.Evaluations.Where(e => e.IsSubmitted);
+        else if (interview.Interviewers.Any(ii => ii.UserId == userId))
+            visible = PeerEvaluations(interview, userId)?.Concat(interview.Evaluations.Where(e => e.InterviewerUserId == userId));
+        else if ((isRecruiter && await candidateService.GetCurrentStatusIfAccessibleAsync(interview.CandidateId, userId) is not null)
+                 || await evaluationAccess.CanSeeInterviewAsync(userId, interviewId))
+            visible = interview.Evaluations.Where(e => e.IsSubmitted);
+        else
+            visible = null;
+
+        return visible?.OrderBy(e => e.InterviewerUser.Name).Select(e => ToScorecard(interview, e)).ToList();
+    }
+
+    /// <summary>
+    /// What the given ratings would score on the interview's current rubric. Saves nothing. For an assigned interviewer
+    /// only, and incomplete ratings are fine: domains without any are left out of the score.
+    /// </summary>
+    public async Task<(ScoreDto? Score, string? Error, bool NotFound)> PreviewScorecardAsync(
+        int interviewId, int userId, List<EvaluationItemDto>? items)
+    {
+        var interview = await db.Interviews.AsNoTracking()
+            .Where(i => i.Id == interviewId && i.Status != InterviewStatuses.Cancelled && i.Interviewers.Any(ii => ii.UserId == userId))
+            .Select(i => new { i.Candidate.RoleAppliedOptionId, i.Candidate.AppliedRole })
+            .FirstOrDefaultAsync();
+        if (interview is null) return (null, null, true);
+
+        var rubric = await EvaluationRubricService.ResolveAsync(db, interview.RoleAppliedOptionId, interview.AppliedRole);
+        if (rubric is not { Criteria.Count: > 0 }) return (null, NoRubricError, false);
+        if (items?.Any(i => i.Rating is < 1 or > 5) == true) return (null, "Ratings must be between 1 and 5.", false);
+
+        var snapshot = EvaluationRubricService.ToSnapshot(rubric);
+        return (ToScore(snapshot, (items ?? []).Select(i => KeyValuePair.Create(i.CriterionKey, i.Rating))), null, false);
+    }
+
+    private static ScorecardDto ToScorecard(Interview interview, InterviewEvaluation e)
+    {
+        var snapshot = ScorecardSnapshot.FromJson(e.ScorecardSnapshotJson);
+        return new ScorecardDto(
+            interview.Id, interview.CandidateId, interview.Candidate.FullName,
+            interview.Candidate.RoleAppliedOption?.Name ?? interview.Candidate.AppliedRole, interview.ScheduledAt,
+            snapshot?.RubricName, IsLegacy: snapshot is null,
+            snapshot is null ? null : ToScore(snapshot, e.Items.Select(i => KeyValuePair.Create(i.CriterionKey, i.Rating))),
+            ToDto(e));
+    }
+
+    private static ScoreDto ToScore(ScorecardSnapshot snapshot, IEnumerable<KeyValuePair<string, int?>> ratings)
+    {
+        var r = ScorecardCalculator.Calculate(snapshot, ratings);
+        return new ScoreDto(
+            r.Score, r.Band, r.BandBeforeGates, r.GatesPassed, r.AssessedWeight, r.TotalWeight, snapshot.HiringBar, snapshot.StrongThreshold,
+            r.Domains.Select(d => new ScorecardDomainDto(
+                d.Name, d.Weight, d.RatedCount, d.CriteriaCount, d.Average, d.Contribution, d.Status?.ToString(),
+                d.GateMinAverage, d.GateLabel, d.GatePassed)).ToList(),
+            snapshot.Bands.Select(b => new RubricBandDto(b.Label, b.MinScore, b.IsGateFailureCap)).ToList());
     }
 
     /// <summary>
@@ -308,7 +412,7 @@ public class InterviewService(
             ? await new EvaluationRubricService(db, audit).GetForInterviewAsync(interviews[0].Id)
             : null;
         var criteria = (rubric?.Criteria ?? [])
-            .Select(c => new ReportCriterionDto(c.Key, c.Label, string.IsNullOrWhiteSpace(c.SectionName) ? "General" : c.SectionName))
+            .Select(c => new ReportCriterionDto(c.Key, c.Label, c.SectionName))
             .ToList();
 
         // A rated key the rubric does not know (an older rubric, a renamed criterion) must not vanish.
@@ -372,12 +476,13 @@ public class InterviewService(
         if (interview.Status == InterviewStatuses.Cancelled)
             return (null, "This interview was cancelled.", false, true);
 
-        // The same rubric the interview page shows (#188). With no rubric at all, the built-in catalogue.
+        // The same rubric the interview page shows (#188). Without one there is nothing to score against: this used to
+        // fall back to twelve built-in criteria, which the page and the scorecard know nothing about (#165).
         var rubric = await EvaluationRubricService.ResolveAsync(
             db, interview.Candidate?.RoleAppliedOptionId, interview.Candidate?.AppliedRole);
-        HashSet<string> validKeys = rubric is { Criteria.Count: > 0 }
-            ? rubric.Criteria.Select(c => c.Key).ToHashSet()
-            : EvaluationCriteria.Keys.ToHashSet();
+        if (rubric is not { Criteria.Count: > 0 })
+            return (null, NoRubricError, false, false);
+        var validKeys = rubric.Criteria.Select(c => c.Key).ToHashSet();
 
         if (dto.Recommendation is not null && !EvaluationCriteria.Recommendations.Contains(dto.Recommendation))
             return (null, "Invalid recommendation.", false, false);
@@ -395,6 +500,9 @@ public class InterviewService(
                     return (null, "Ratings must be between 1 and 5.", false, false);
             }
         }
+
+        if (new[] { dto.Strengths, dto.Concerns, dto.RedFlags, dto.NextSteps }.Any(n => n?.Length > MaxNotesLength))
+            return (null, $"Strengths, concerns, red flags and next steps cannot exceed {MaxNotesLength} characters each.", false, false);
 
         // Submit is the final, locking action → require a fully-scored rubric. Drafts stay
         // unrestricted so interviewers can save partial progress.
@@ -424,6 +532,10 @@ public class InterviewService(
         }
 
         eval.GeneralAssessment = dto.GeneralAssessment;
+        eval.Strengths = CleanLines(dto.Strengths);
+        eval.Concerns = CleanLines(dto.Concerns);
+        eval.RedFlags = CleanLines(dto.RedFlags);
+        eval.NextSteps = CleanLines(dto.NextSteps);
         eval.Recommendation = dto.Recommendation;
         eval.RecommendationOther = dto.Recommendation == "Other" ? dto.RecommendationOther?.Trim() : null;
         eval.OverallRating = dto.OverallRating;
@@ -444,6 +556,17 @@ public class InterviewService(
         {
             eval.IsSubmitted = true;
             eval.SubmittedAt = DateTime.UtcNow;
+
+            // Frozen together with the ratings, in the same save (#165).
+            var snapshot = EvaluationRubricService.ToSnapshot(rubric);
+            var result = ScorecardCalculator.Calculate(snapshot, eval.Items.Select(i => KeyValuePair.Create(i.CriterionKey, i.Rating)));
+            eval.EvaluationRubricId = rubric.Id;
+            eval.ScorecardSnapshotJson = snapshot.ToJson();
+            eval.SnapshotVersion = snapshot.Version;
+            eval.ComputedScore = result.Score;
+            eval.ComputedBand = result.Band;
+            eval.GatesPassed = result.GatesPassed;
+            eval.ScoredAt = eval.SubmittedAt;
         }
 
         await db.SaveChangesAsync();
@@ -1033,5 +1156,6 @@ public class InterviewService(
         e.OverallRating,
         e.IsSubmitted,
         e.SubmittedAt,
-        e.Items.Select(it => new EvaluationItemDto(it.CriterionKey, it.Rating, it.Comment)).ToList());
+        e.Items.Select(it => new EvaluationItemDto(it.CriterionKey, it.Rating, it.Comment)).ToList(),
+        e.Strengths, e.Concerns, e.RedFlags, e.NextSteps, e.ComputedScore, e.ComputedBand);
 }

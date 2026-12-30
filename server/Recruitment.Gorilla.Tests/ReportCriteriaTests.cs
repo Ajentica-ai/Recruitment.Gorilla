@@ -16,12 +16,12 @@ public class ReportCriteriaTests(MySqlDatabaseFixture fixture) : DbTestBase(fixt
     private async Task<(Candidate Candidate, Interview Interview, User Interviewer, EvaluationRubricDto Rubric)> CustomSetup()
     {
         var admin = Data.AddUser(Roles.Admin);
-        var (rubric, error, _) = await EvaluationRubrics().CreateAsync(new UpsertEvaluationRubricDto(
+        var (rubric, error, _) = await EvaluationRubrics().CreateAsync(Rubrics.Upsert(
             "QA rubric", "custom", false, true,
             [
-                new(null, "Testing", "AutomationSkills", "Test Automation", null, 1.0, 1),
-                new(null, "Testing", "ManualStrategy", "Manual Test Strategy", null, 1.0, 2),
-                new(null, "Process", "Collaboration", "Collaboration", null, 1.0, 3),
+                ("Testing", "AutomationSkills", "Test Automation"),
+                ("Testing", "ManualStrategy", "Manual Test Strategy"),
+                ("Process", "Collaboration", "Collaboration"),
             ]), admin.Id);
         Assert.NotNull(rubric);
         Assert.Null(error);

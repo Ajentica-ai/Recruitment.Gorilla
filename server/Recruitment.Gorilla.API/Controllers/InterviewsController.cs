@@ -13,7 +13,8 @@ public class InterviewsController(
     InterviewService interviews,
     ConfigurationService config,
     AuditService audit,
-    CandidateEmailService candidateEmails, CurrentUser currentUser,
+    CandidateEmailService candidateEmails,
+    CurrentUser currentUser,
     ILogger<InterviewsController> logger) : ControllerBase
 {
     private bool IsAdmin => currentUser.IsInAnyRole(Roles.SuperAdmin, Roles.Admin);
@@ -115,6 +116,35 @@ public class InterviewsController(
         logger.LogInformation("User {UserId} cancelled interview {InterviewId}.", userId, id);
         await candidateEmails.OnInterviewCancelledAsync(result!.CandidateId, id);
         return Ok(result);
+    }
+
+    // ----- Scorecards (#165). Out of reach is a 404, like a missing interview. -----
+
+    /// <summary>The caller's own scorecard.</summary>
+    [HttpGet("{id:int}/scorecard")]
+    public async Task<IActionResult> GetScorecard(int id)
+    {
+        if (currentUser.UserId is not int userId) return Unauthorized();
+        return await interviews.GetOwnScorecardAsync(id, userId) is { } card ? Ok(card) : NotFound();
+    }
+
+    /// <summary>Every submitted scorecard of the interview that the caller may read.</summary>
+    [HttpGet("{id:int}/scorecards")]
+    public async Task<IActionResult> GetScorecards(int id)
+    {
+        if (currentUser.UserId is not int userId) return Unauthorized();
+        var cards = await interviews.GetScorecardsAsync(id, userId, IsAdmin, currentUser.IsInRole(Roles.Recruiter));
+        return cards is null ? NotFound() : Ok(cards);
+    }
+
+    /// <summary>What the ratings so far would score. Assigned interviewers only; saves nothing.</summary>
+    [HttpPost("{id:int}/scorecard/preview")]
+    public async Task<IActionResult> PreviewScorecard(int id, [FromBody] ScorecardPreviewRequestDto dto)
+    {
+        if (currentUser.UserId is not int userId) return Unauthorized();
+        var (score, error, notFound) = await interviews.PreviewScorecardAsync(id, userId, dto.Items);
+        if (notFound) return NotFound();
+        return error is null ? Ok(score) : BadRequest(new { message = error });
     }
 
     [HttpPut("{id:int}/evaluation")]
