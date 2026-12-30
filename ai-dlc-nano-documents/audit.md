@@ -858,3 +858,9 @@
 - 2026-12-30T11:24Z [claude] RG-275 PHASE PLAN→CONSTRUCT @db4e3f3: plan approved
 - 2026-12-30T11:24Z [claude] RG-275 DONE @db4e3f3: approved draft goes too, drafts keep their file; dotnet 1404
 - 2026-12-30T11:24Z [claude] RG-275 SIDE-EFFECT @db4e3f3: pushed the branch and opened a PR onto fix/RG-274/Upload-progress-leak
+- 2026-12-30T11:26Z [claude] RG-276 CREATED @9f5c230: assigned to FHShubho, set to In Development
+- 2026-12-30T11:26Z [claude] RG-276 DECISION @9f5c230: Conditional update like #268, not a concurrency token: a token would fail unrelated profile edits
+- 2026-12-30T11:26Z [claude] RG-276 BRANCH @9f5c230: fix/RG-276/Concurrent-status-change off fix/RG-275/Delete-candidate-files (user confirmed)
+- 2026-12-30T11:26Z [claude] RG-276 PHASE PLAN→CONSTRUCT @9f5c230: plan approved
+- 2026-12-30T11:26Z [claude] RG-276 DONE @9f5c230: claim on checked status, atomic cancel; dotnet 1407, vitest 575
+- 2026-12-30T11:26Z [claude] RG-276 SIDE-EFFECT @9f5c230: pushed the branch and opened a PR onto fix/RG-275/Delete-candidate-files

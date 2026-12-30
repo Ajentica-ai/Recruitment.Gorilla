@@ -1,6 +1,7 @@
 import { FIELD_LIMITS } from '@/utils/candidateFieldLimits';
 import { serverErrorMessage } from '@/lib/evaluationShares';
 import { useEffect, useState } from 'react';
+import { isAxiosError } from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import ShareEarlierRoundsField from './ShareEarlierRoundsField';
 import { SearchableMultiSelect } from './SearchableSelect';
@@ -178,7 +179,15 @@ export default function AddStatusModal({
       addToast(`Status updated to '${status}'.`);
       onAdded();
     },
-    onError: (err) => addToast(serverErrorMessage(err, 'Failed to add status.'), 'danger'),
+    onError: (err) => {
+      addToast(serverErrorMessage(err, 'Failed to add status.'), 'danger');
+      // Someone else moved the candidate first (#276): show where they are now and what can follow.
+      if (isAxiosError(err) && err.response?.status === 409) {
+        void queryClient.invalidateQueries({ queryKey: ['candidates'] });
+        void queryClient.invalidateQueries({ queryKey: ['candidate', candidateId] });
+        void queryClient.invalidateQueries({ queryKey: ['status-options', 'next', candidateId] });
+      }
+    },
   });
 
   const handleSubmit = (e: React.FormEvent) => {

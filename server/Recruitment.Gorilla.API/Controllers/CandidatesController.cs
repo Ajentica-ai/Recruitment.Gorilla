@@ -293,7 +293,15 @@ public class CandidatesController(
         if (validationError is not null)
             return BadRequest(validationError);
 
-        var entry = await candidateService.AddStatusAsync(id, dto, currentUser.Name, currentUser.UserId);
+        StatusHistoryDto? entry;
+        try
+        {
+            entry = await candidateService.AddStatusAsync(id, dto, currentUser.Name, currentUser.UserId);
+        }
+        catch (StatusConflictException ex)
+        {
+            return Conflict(ex.Message);
+        }
         if (entry is null) return NotFound();
 
         logger.LogInformation("Candidate {Id} status changed to '{Status}' by {ChangedBy}.",

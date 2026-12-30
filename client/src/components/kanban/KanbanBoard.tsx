@@ -5,6 +5,7 @@ import KanbanColumn from './KanbanColumn';
 import KanbanMinimap from './KanbanMinimap';
 import AddStatusModal from '../AddStatusModal';
 import { useToast } from '../ToastStack';
+import { serverErrorMessage } from '@/lib/evaluationShares';
 import { addStatus, getNextStatusOptions, getStatusOptions } from '../../services/api';
 import { isStageStagnant } from '../../utils/stagnantStage';
 import { Spinner } from '@/components/ui/spinner';
@@ -89,9 +90,10 @@ export default function KanbanBoard({ candidates, isLoading, canWrite }: KanbanB
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       addToast(`Candidate moved to '${variables.targetStatus}'.`);
     },
-    onError: (err: any) => {
-      const msg = err?.response?.data?.message || 'Status transition failed. Check stage prerequisites.';
-      addToast(msg, 'danger');
+    onError: (err) => {
+      addToast(serverErrorMessage(err, 'Status transition failed. Check stage prerequisites.'), 'danger');
+      // The card may be in the wrong column by now (#276).
+      void queryClient.invalidateQueries({ queryKey: ['candidates'] });
     },
   });
 
