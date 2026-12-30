@@ -852,3 +852,9 @@
 - 2026-12-30T11:22Z [claude] RG-274 PHASE PLAN→CONSTRUCT @53a50e6: plan approved
 - 2026-12-30T11:22Z [claude] RG-274 DONE @53a50e6: progress to the uploader only, status only; dotnet 1399, vitest 574
 - 2026-12-30T11:22Z [claude] RG-274 SIDE-EFFECT @53a50e6: pushed the branch and opened a PR onto fix/RG-273/Upload-orphaned-files
+- 2026-12-30T11:24Z [claude] RG-275 CREATED @db4e3f3: assigned to FHShubho, set to In Development
+- 2026-12-30T11:24Z [claude] RG-275 DECISION @db4e3f3: Source draft? -> delete the approved draft with the candidate (user confirmed)
+- 2026-12-30T11:24Z [claude] RG-275 BRANCH @db4e3f3: fix/RG-275/Delete-candidate-files off fix/RG-274/Upload-progress-leak (user confirmed)
+- 2026-12-30T11:24Z [claude] RG-275 PHASE PLAN→CONSTRUCT @db4e3f3: plan approved
+- 2026-12-30T11:24Z [claude] RG-275 DONE @db4e3f3: approved draft goes too, drafts keep their file; dotnet 1404
+- 2026-12-30T11:24Z [claude] RG-275 SIDE-EFFECT @db4e3f3: pushed the branch and opened a PR onto fix/RG-274/Upload-progress-leak
