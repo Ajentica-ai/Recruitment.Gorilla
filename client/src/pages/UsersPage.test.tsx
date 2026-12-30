@@ -86,3 +86,37 @@ describe('UsersPage when the list cannot be loaded (#287)', () => {
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument();
   });
 });
+
+describe('UsersPage deactivation (#294)', () => {
+  const choose = async (shown: UserListItem, action: string) => {
+    vi.clearAllMocks();
+    vi.mocked(getUsers).mockResolvedValue([shown]);
+    renderWithProviders(<UsersPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Ada Lovelace' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: action }));
+  };
+
+  it('asks first, shows a refusal in the dialog, and deactivates only after a yes', async () => {
+    vi.mocked(updateUser).mockReset();
+    await choose(user, 'Deactivate');
+    const dialog = await screen.findByRole('dialog', { name: 'Deactivate user?' });
+    expect(dialog).toHaveTextContent('Ada Lovelace is signed out on every device');
+    expect(updateUser).not.toHaveBeenCalled();
+
+    vi.mocked(updateUser).mockRejectedValueOnce({ isAxiosError: true, response: { status: 400, data: { message: 'The last Super Admin.' } } });
+    await userEvent.click(screen.getByRole('button', { name: 'Deactivate' }));
+    expect(await screen.findByText('The last Super Admin.')).toBeInTheDocument();
+
+    vi.mocked(updateUser).mockResolvedValue({ ...user, isActive: false });
+    await userEvent.click(screen.getByRole('button', { name: 'Deactivate' }));
+    expect(await screen.findByText('User deactivated.')).toBeInTheDocument();
+    expect(updateUser).toHaveBeenLastCalledWith(1, { name: 'Ada Lovelace', roles: ['Admin'], isActive: false });
+  });
+
+  it('does not ask before activating someone again', async () => {
+    vi.mocked(updateUser).mockResolvedValue(user);
+    await choose({ ...user, isActive: false }, 'Activate');
+    expect(await screen.findByText('User activated.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});

@@ -10,6 +10,7 @@ import {
 } from '../services/api';
 import { useToast } from '../components/ToastStack';
 import Avatar from '../components/common/Avatar';
+import ConfirmModal from '../components/common/ConfirmModal';
 import EmptyState from '../components/common/EmptyState';
 import LoadError from '../components/common/LoadError';
 import Page from '../components/common/Page';
@@ -74,6 +75,7 @@ export default function UsersPage() {
   const [temporaryPassword, setTemporaryPassword] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
+  const [deactivating, setDeactivating] = useState<UserListItem | null>(null);
   const [resetTarget, setResetTarget] = useState<UserListItem | null>(null);
   const [resetPassword, setResetPassword] = useState('');
   const [resetError, setResetError] = useState<string | null>(null);
@@ -121,9 +123,13 @@ export default function UsersPage() {
       updateUser(u.id, { name: u.name, roles: u.roles, isActive: !u.isActive }),
     onSuccess: (_data, u) => {
       void invalidate();
+      setDeactivating(null);
       addToast(u.isActive ? 'User deactivated.' : 'User activated.');
     },
-    onError: (err) => addToast(errorMessage(err, 'Could not update user.'), 'danger'),
+    // Deactivating is asked about first, and that dialog shows its own failure.
+    onError: (err, u) => {
+      if (!u.isActive) addToast(errorMessage(err, 'Could not update user.'), 'danger');
+    },
   });
 
   const openAdd = () => {
@@ -291,7 +297,7 @@ export default function UsersPage() {
                         }
                         tone={u.isActive ? 'danger' : 'default'}
                         disabled={toggleActiveMutation.isPending}
-                        onClick={() => toggleActiveMutation.mutate(u)}
+                        onClick={() => (u.isActive ? setDeactivating(u) : toggleActiveMutation.mutate(u))}
                       >
                         {u.isActive ? 'Deactivate' : 'Activate'}
                       </RowAction>
@@ -371,6 +377,23 @@ export default function UsersPage() {
         </form>
       </DialogContent>
 </Dialog>
+
+      <ConfirmModal
+        show={deactivating !== null}
+        title="Deactivate user?"
+        confirmLabel="Deactivate"
+        pendingLabel="Deactivating…"
+        pending={toggleActiveMutation.isPending}
+        error={toggleActiveMutation.isError ? errorMessage(toggleActiveMutation.error, 'Could not deactivate the user.') : undefined}
+        onCancel={() => {
+          setDeactivating(null);
+          toggleActiveMutation.reset();
+        }}
+        onConfirm={() => toggleActiveMutation.mutate(deactivating!)}
+      >
+        <strong>{deactivating?.name}</strong> is signed out on every device right away, losing any unsaved work, and cannot
+        sign in until the account is activated again.
+      </ConfirmModal>
 
       {/* Reset password modal */}
       <Dialog open={resetTarget !== null} onOpenChange={(open) => { if (!open) { (() => setResetTarget(null))(); } }}>

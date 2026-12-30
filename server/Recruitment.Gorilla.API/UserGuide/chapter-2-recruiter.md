@@ -78,7 +78,8 @@ marked **Duplicate**.
 - Opening another draft with unsaved changes asks first: **Keep editing** or **Discard changes**.
 - If a candidate with the same email already exists, you are warned first. Open the existing
   candidate to compare, or choose **Approve anyway** to create a second one.
-- Tick several drafts to **Approve Selected** or **Discard Selected** at once. Drafts that could not
+- Tick several drafts to **Approve Selected** or **Discard Selected** at once. Both ask first and say how
+  many drafts they affect, and so does **Discard Draft**. Drafts that could not
   be approved, for example because the email is already used, stay in the queue and are listed with
   the reason.
 - On the **Discarded** tab, **Delete Draft** (or **Delete Selected**) removes discarded CVs for good, after

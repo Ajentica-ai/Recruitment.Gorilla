@@ -7,6 +7,7 @@ import { getActiveRoleOptions, uploadCV } from '../services/api';
 import type { RoleAppliedOption } from '../types';
 import { readScanText } from '../lib/cvOcr/scanText';
 import { startCVUploadHub } from '../services/signalr';
+import { endSession } from '@/services/session';
 import { atRisk } from '@/lib/unsavedWork';
 import BulkUploader from './BulkUploader';
 
@@ -240,5 +241,25 @@ describe('BulkUploader', () => {
     await waitFor(() => expect(finish).toHaveLength(2));
     await act(async () => finish[1]());
     await waitFor(() => expect(atRisk.size).toBe(0));
+  });
+
+  it('uploads nothing more once the session has ended, even after leaving the page (#284)', async () => {
+    vi.mocked(getActiveRoleOptions).mockResolvedValueOnce([openRole]);
+    let finish!: () => void;
+    vi.mocked(uploadCV).mockReset().mockImplementation(() => new Promise((resolve) => { finish = () => resolve({} as never); }));
+    const onDraftsParsed = vi.fn();
+    const { container, unmount } = renderWithProviders(<BulkUploader onDraftsParsed={onDraftsParsed} />);
+    await screen.findByRole('option', { name: 'Backend Engineer' });
+    await userEvent.selectOptions(screen.getByLabelText(/Target Job Opening/i), 'Backend Engineer');
+    const pdf = (name: string) => new File(['%PDF'], name, { type: 'application/pdf' });
+    await userEvent.upload(container.querySelector('input[type=file]') as HTMLInputElement, [pdf('a.pdf'), pdf('b.pdf')]);
+    await waitFor(() => expect(uploadCV).toHaveBeenCalledTimes(1));
+
+    unmount();
+    endSession();
+    finish();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(uploadCV).toHaveBeenCalledTimes(1);
+    expect(onDraftsParsed).not.toHaveBeenCalled();
   });
 });

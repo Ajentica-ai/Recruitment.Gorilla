@@ -28,6 +28,8 @@ import {
   deleteCandidateDraft,
   bulkApproveCandidateDrafts,
   bulkDeleteCandidateDrafts,
+  bulkDiscardCandidateDrafts,
+  discardCandidateDraft,
   approveCandidateDraft,
   updateCandidateDraft,
   estimateDraftExperience,
@@ -539,6 +541,7 @@ describe('DraftReviewWorkspace: duplicates and skipped drafts (#269)', () => {
     await open();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Person 2' }));
     await userEvent.click(await screen.findByRole('button', { name: /Approve Selected/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Approve \d+ drafts?$/ }));
 
     const panel = await screen.findByRole('region', { name: 'Drafts that were not approved' });
     expect(within(panel).getByText('2 drafts were not approved')).toBeInTheDocument();
@@ -679,7 +682,65 @@ it.each(['one', 'several'])('DraftReviewWorkspace refreshes the dashboard and an
   if (many === 'several') {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Person 1' }));
     await userEvent.click(await screen.findByRole('button', { name: /Approve Selected/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Approve \d+ drafts?$/ }));
   } else await userEvent.click(screen.getByTitle(/Approve and create candidate/));
 
   await waitFor(() => expect(stale()).toEqual(['kpis', 'analytics', 'candidates']));
+});
+
+describe('DraftReviewWorkspace asks before approving or discarding (#294)', () => {
+  const open = async () => {
+    vi.clearAllMocks();
+    vi.mocked(estimateDraftExperience).mockResolvedValue({ relevantExperience: null });
+    vi.mocked(getActiveRoleOptions).mockResolvedValue([{ id: 4, name: 'Backend', sortOrder: 1, isActive: true, endDate: '2099-01-01T00:00:00Z' }] as never);
+    vi.mocked(getCandidateDrafts).mockImplementation(async () => page([item(1, 'Pending'), item(2, 'Pending'), item(3, 'Approved')]));
+    vi.mocked(getCandidateDraft).mockImplementation(async (id) => ({ ...detail(item(id, 'Pending')), roleAppliedOptionId: 4 }) as CandidateDraft);
+    vi.mocked(bulkApproveCandidateDrafts).mockResolvedValue({ approvedCount: 2, candidateIds: [8, 9], skipped: [] });
+    vi.mocked(bulkDiscardCandidateDrafts).mockResolvedValue({ discardedCount: 2 });
+    vi.mocked(discardCandidateDraft).mockResolvedValue(undefined as never);
+    renderWithProviders(<DraftReviewWorkspace />);
+    await screen.findByDisplayValue('Person 1');
+  };
+  const selectAll = async () => userEvent.click(screen.getByRole('button', { name: 'Select all' }));
+  const click = async (name: string | RegExp) => userEvent.click(await screen.findByRole('button', { name }));
+  const gone = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+  it('Approve Selected: counts only the pending ones and warns about unsaved changes', async () => {
+    await open();
+    await userEvent.type(screen.getByDisplayValue('Person 1'), ' Jr');
+    await selectAll();
+    await click(/Approve Selected/);
+    const dialog = screen.getByRole('dialog', { name: 'Approve 2 drafts?' });
+    expect(dialog).toHaveTextContent('2 candidates will be created.');
+    expect(dialog).toHaveTextContent('Your unsaved changes to Person 1 Jr are not included.');
+    await click('Cancel');
+    await gone();
+    expect(bulkApproveCandidateDrafts).not.toHaveBeenCalled();
+
+    await click(/Approve Selected/);
+    await click('Approve 2 drafts');
+    expect(bulkApproveCandidateDrafts).toHaveBeenCalledTimes(1);
+    await gone();
+  });
+
+  it('Discard Selected', async () => {
+    await open();
+    await selectAll();
+    await click('Discard Selected');
+    expect(screen.getByRole('dialog', { name: 'Discard 2 drafts?' })).toBeInTheDocument();
+    expect(bulkDiscardCandidateDrafts).not.toHaveBeenCalled();
+    await click('Discard');
+    expect(bulkDiscardCandidateDrafts).toHaveBeenCalledTimes(1);
+    await gone();
+  });
+
+  it('Discard Draft: names the person', async () => {
+    await open();
+    await userEvent.click(screen.getByTitle('Discard Draft'));
+    expect(screen.getByRole('dialog', { name: 'Discard this draft?' })).toHaveTextContent('The draft for Person 1 moves to the Discarded tab');
+    expect(discardCandidateDraft).not.toHaveBeenCalled();
+    await click('Discard');
+    expect(discardCandidateDraft).toHaveBeenCalledWith(1);
+    await gone();
+  });
 });

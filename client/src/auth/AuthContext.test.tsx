@@ -189,13 +189,25 @@ describe('AuthContext: one person never sees what another left behind (#281)', (
       expect(heard).toEqual([]); // following is not news: tabs would echo each other for ever
     });
 
-    it('becomes whoever signed in on another tab, with nothing left of the person before', async () => {
+    it('starts over when someone else signed in on another tab, with nothing left of the person before', async () => {
+      const ended = vi.fn();
+      const stop = onSessionEnd(ended);
       await open(1);
-      vi.mocked(refreshSession).mockResolvedValue(session(2));
       otherTab.postMessage({ type: 'signed-in', userId: 2 });
 
-      await screen.findByText('User 2');
-      expect(seen).toHaveProperty('2', undefined);
+      await screen.findByText('nobody');
+      expect(ended).toHaveBeenCalled(); // which stops uploads
+      expect(refreshSession).toHaveBeenCalledTimes(1); // the new page asks, not this one
+      stop();
+    });
+
+    it('signs in a tab that was waiting at the login page', async () => {
+      vi.mocked(refreshSession).mockResolvedValueOnce(null);
+      render(<AuthProvider><Page /></AuthProvider>);
+      await waitFor(() => expect(refreshSession).toHaveBeenCalledTimes(1));
+      vi.mocked(refreshSession).mockResolvedValue(session(2));
+      otherTab.postMessage({ type: 'signed-in', userId: 2 });
+      expect(await screen.findByText('User 2')).toBeInTheDocument();
     });
 
     it('is left alone when the same person signs in again elsewhere', async () => {

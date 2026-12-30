@@ -131,6 +131,7 @@ test.describe('Bulk Upload 10 CVs & Staging Review Workspace Test', () => {
     // 12. Test "Discard Draft" on candidate #2
     const discardBtn = page.getByRole('button', { name: /Discard Draft/i });
     await discardBtn.click();
+    await page.getByRole('dialog', { name: 'Discard this draft?' }).getByRole('button', { name: 'Discard' }).click();
     await expect(page.getByText(/marked as discarded/i)).toBeVisible({ timeout: 10000 });
 
     // 13. Navigate to Candidates page to confirm candidate is persisted

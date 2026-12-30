@@ -7,6 +7,7 @@ import BrandLogo from '../BrandLogo';
 import { canSeeRoute, groupedRoutes, isRouteActive, NAV_ROUTES } from '../../navRoutes';
 import { getCandidateDrafts } from '../../services/api';
 import { queryKeys } from '@/queryKeys';
+import { atRisk } from '@/lib/unsavedWork';
 import { preloadPage } from '@/pages/lazyPages';
 
 type SidebarNavProps = {
@@ -63,7 +64,8 @@ export default function SidebarNav({
   }, [location.pathname]);
 
   const handleNavClick = (path: string) => {
-    if (!isRouteActive(location.pathname, path)) setPendingPath(path);
+    // Not when leaving is asked about first (#292): choosing to stay would leave the spinner turning.
+    if (!isRouteActive(location.pathname, path) && atRisk.size === 0) setPendingPath(path);
     // On mobile the sidebar is a drawer over the content — close it on pick.
     if (typeof window !== 'undefined' && window.innerWidth < 768) onHide();
   };

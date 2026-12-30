@@ -142,7 +142,7 @@ test.describe('an Interviewer reads evaluations shared with them', () => {
     // The notification opens the shared report.
     await page.getByRole('button', { name: /^Notifications/ }).click();
     await page
-      .getByRole('button', { name: /Interview evaluations shared with you/ })
+      .getByRole('menuitem', { name: /Interview evaluations shared with you/ })
       .filter({ hasText: candidateName })
       .first()
       .click();

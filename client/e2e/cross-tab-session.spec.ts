@@ -33,3 +33,22 @@ test('tabs that open together all stay signed in, with and without browser locks
     await Promise.all(tabs.map((tab) => tab.close()));
   }
 });
+
+test('when someone else signs in, the other tab starts over as them', async ({ context, page }) => {
+  const other = { email: process.env.E2E_INTERVIEWER_EMAIL!, password: process.env.E2E_INTERVIEWER_PASSWORD! };
+  test.skip(!other.email || !other.password, 'Set E2E_INTERVIEWER_* to run this.');
+  await signIn(page, ADMIN);
+  const login = await context.newPage();
+  await login.goto('/');
+  await expect(login.getByRole('button', { name: /^Account:/ })).toBeVisible(); // its own renewal is done
+  const before = await page.evaluate(() => performance.timeOrigin);
+  // As from a login page left open while the other tab was signed in: the news comes without a sign-out first.
+  await login.evaluate(async (who) => {
+    const { userId } = await (await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(who) })).json();
+    new BroadcastChannel('rg-session').postMessage({ type: 'signed-in', userId });
+  }, other);
+
+  await expect(page.getByRole('button', { name: /^Account: .*Interviewer/i })).toBeVisible();
+  expect(await page.evaluate(() => performance.timeOrigin)).not.toBe(before);
+  await expect(page.getByRole('link', { name: 'Candidates' })).toHaveCount(0);
+});
