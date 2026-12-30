@@ -183,4 +183,30 @@ describe('EmailSettingsTab', () => {
       expect(screen.getAllByText(/Enter the API key again/).length).toBeGreaterThan(0);
     });
   });
+
+  it('shows an error with a retry, and nothing to save, when the settings cannot be loaded (#282)', async () => {
+    vi.mocked(getEmailSettings).mockRejectedValueOnce(new Error('Network Error'));
+    renderWithProviders(<EmailSettingsTab />);
+
+    expect(await screen.findByText("Couldn't load the email settings")).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /save/i })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('button', { name: /save settings/i })).toBeEnabled();
+    expect(saveEmailSettings).not.toHaveBeenCalled();
+  });
+
+  it('keeps the form and what was typed when a later refresh fails (#282)', async () => {
+    const { queryClient } = renderWithProviders(<EmailSettingsTab />);
+    await screen.findByRole('button', { name: /save settings/i });
+    const recipient = screen.getByDisplayValue('admin@recruitmentgorilla.com');
+    await userEvent.type(recipient, '.bd');
+
+    vi.mocked(getEmailSettings).mockRejectedValue(new Error('Network Error'));
+    await queryClient.refetchQueries({ queryKey: ['config', 'email'] });
+
+    expect(queryClient.getQueryState(['config', 'email'])?.status).toBe('error');
+    expect(screen.getByDisplayValue('admin@recruitmentgorilla.com.bd')).toBeInTheDocument();
+  });
 });

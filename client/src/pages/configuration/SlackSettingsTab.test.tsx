@@ -108,4 +108,39 @@ describe('SlackSettingsTab', () => {
       expect(screen.getByText('users_not_found')).toBeInTheDocument();
     });
   });
+
+  it('shows an error with a retry, and nothing to save, when the settings cannot be loaded (#282)', async () => {
+    vi.mocked(getSlackSettings).mockRejectedValueOnce(new Error('Network Error'));
+    renderWithProviders(<SlackSettingsTab />);
+
+    expect(await screen.findByText("Couldn't load the Slack settings")).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /save/i })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('button', { name: /save settings/i })).toBeEnabled();
+    expect(saveSlackSettings).not.toHaveBeenCalled();
+  });
+
+  it('keeps the form and what was typed when a later refresh fails (#282)', async () => {
+    const { queryClient } = renderWithProviders(<SlackSettingsTab />);
+    await screen.findByRole('button', { name: /save settings/i });
+    const recipient = screen.getByDisplayValue('admin@recruitmentgorilla.com');
+    await userEvent.type(recipient, '.bd');
+
+    vi.mocked(getSlackSettings).mockRejectedValue(new Error('Network Error'));
+    await queryClient.refetchQueries({ queryKey: ['config', 'slack'] });
+
+    expect(queryClient.getQueryState(['config', 'slack'])?.status).toBe('error');
+    expect(screen.getByDisplayValue('admin@recruitmentgorilla.com.bd')).toBeInTheDocument();
+  });
+
+  it("shows the server's reason when a save is refused (#282)", async () => {
+    vi.mocked(saveSlackSettings).mockRejectedValue({ response: { status: 400, data: 'A bot token is required to turn Slack on.' } });
+    renderWithProviders(<SlackSettingsTab />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /save settings/i }));
+
+    expect(await screen.findByText('A bot token is required to turn Slack on.')).toBeInTheDocument();
+  });
 });

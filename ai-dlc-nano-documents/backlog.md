@@ -1,5 +1,9 @@
 # Backlog
 <!-- Out-of-scope findings, newest first. Delete a line when it is resolved. -->
+- [2026-12-30] client/HrDirectorySettingsTab - a failed background refresh replaces the form and loses edits (found: RG-282)
+- [2026-12-30] client/JobOpeningsTab, OptionChipsTab - a failed load looks like an empty list (found: RG-282)
+- [2026-12-30] backend/OfferService - offer moves write no Candidate.StatusChanged audit row (found: RG-279)
+- [2026-12-30] backend/Uploads - no sweep for files orphaned before #273 (found: RG-273)
 - [2026-12-30] e2e/bulk-upload-10-cvs - the discard after an approve hung once in 23 runs, cause unknown (found: RG-269)
 - [2026-12-30] client/ReadOnlyCandidateProfile - CATEGORY_LABEL has `:s*` for `:\s*`, so "Tools:selenium" shows "elenium" (found: RG-157)
 - [2026-11-23] ci/deploy - recruitment-deploy.sh admin_state guard is obsolete after #265, remove it (found: RG-265)

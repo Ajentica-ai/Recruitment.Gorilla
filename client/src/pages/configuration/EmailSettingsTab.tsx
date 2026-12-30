@@ -19,6 +19,7 @@ import { getEmailSettings, saveEmailSettings, sendTestEmail } from '../../servic
 import { useAuth } from '../../auth/AuthContext';
 import { useToast } from '../../components/ToastStack';
 import PasswordInput from '../../components/common/PasswordInput';
+import EmptyState from '../../components/common/EmptyState';
 import { SkeletonRows } from '../../components/common/Loading';
 import type { EmailProvider } from '../../types';
 import { Input } from '@/components/ui/input';
@@ -75,7 +76,7 @@ export default function EmailSettingsTab() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({ queryKey: ['config', 'email'], queryFn: getEmailSettings });
+  const { data, isError, refetch } = useQuery({ queryKey: ['config', 'email'], queryFn: getEmailSettings });
 
   const [provider, setProvider] = useState<EmailProvider>('Smtp');
   const [host, setHost] = useState('');
@@ -172,7 +173,19 @@ export default function EmailSettingsTab() {
     },
   });
 
-  if (isLoading) return <SkeletonRows rows={4} label="Loading email settings" />;
+  // Never the form without the saved settings: it would show its defaults, and one click on Save would store them over the
+  // real ones (#282). A refresh that fails later keeps the form, which already has them.
+  if (!data)
+    return isError ? (
+      <EmptyState
+        variant="error"
+        title="Couldn't load the email settings"
+        description="Nothing has been changed."
+        action={<Button variant="outline" onClick={() => void refetch()}>Try again</Button>}
+      />
+    ) : (
+      <SkeletonRows rows={4} label="Loading email settings" />
+    );
 
   const isSmtp = provider === 'Smtp';
 

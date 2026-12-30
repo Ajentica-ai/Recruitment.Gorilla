@@ -1,9 +1,9 @@
 # AI-DLC Nano State
-- Active work item: work-items/RG-282
-- Phase: CONSTRUCT
-- Branch: fix/RG-281/Clear-cache-on-logout
-- Base SHA: 5488e81
-- Next step: build #282 on a branch stacked on this one (plan for #270 to #282 approved 2026-12-30)
+- Active work item: none
+- Phase: none
+- Branch: fix/RG-282/Settings-load-failure
+- Base SHA: 66ee6e5
+- Next step: review and merge the stack in order, #270 to #282
 - Paused work items: none
 - Uncommitted code: no
-- Last updated: 2026-12-30T11:35Z by claude
+- Last updated: 2026-12-30T11:36Z by claude

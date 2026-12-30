@@ -898,3 +898,9 @@
 - 2026-12-30T11:35Z [claude] RG-281 PHASE PLAN→CONSTRUCT @5488e81: plan approved
 - 2026-12-30T11:35Z [claude] RG-281 DONE @5488e81: cache and hub cleared whenever a session ends; vitest 580, e2e spec fails without the fix
 - 2026-12-30T11:35Z [claude] RG-281 SIDE-EFFECT @5488e81: pushed the branch and opened a PR onto fix/RG-280/Personal-data-in-logs
+- 2026-12-30T11:36Z [claude] RG-282 CREATED @66ee6e5: assigned to FHShubho, set to In Development
+- 2026-12-30T11:36Z [claude] RG-282 DECISION @66ee6e5: The form needs loaded settings to render at all, so Save cannot exist without them
+- 2026-12-30T11:36Z [claude] RG-282 BRANCH @66ee6e5: fix/RG-282/Settings-load-failure off fix/RG-281/Clear-cache-on-logout (user confirmed)
+- 2026-12-30T11:36Z [claude] RG-282 PHASE PLAN→CONSTRUCT @66ee6e5: plan approved
+- 2026-12-30T11:36Z [claude] RG-282 DONE @66ee6e5: error and retry instead of defaults, Slack reasons; vitest 585
+- 2026-12-30T11:36Z [claude] RG-282 SIDE-EFFECT @66ee6e5: pushed the branch and opened a PR onto fix/RG-281/Clear-cache-on-logout
