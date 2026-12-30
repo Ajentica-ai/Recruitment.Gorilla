@@ -12,6 +12,14 @@ public class CvFileIntake(CandidateDraftService draftService, IWebHostEnvironmen
 {
     private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase) { ".pdf", ".docx" };
     public const long MaxFileSizeBytes = 10 * 1024 * 1024; // 10 MB
+    // The draft's OriginalFileName, BatchId and BatchName columns; longer would be a database failure, not a readable 400 (#273).
+    private const int MaxFileNameLength = 255;
+    private const int MaxBatchIdLength = 100;
+    private const int MaxBatchNameLength = 200;
+
+    /// <summary>Why this batch can't be used (a 400), or null when its id and label fit.</summary>
+    public static string? ValidateBatch(string batchId, string? batchName) =>
+        batchId.Length > MaxBatchIdLength || batchName?.Length > MaxBatchNameLength ? "The batch id or batch label is too long." : null;
 
     /// <summary>Why this file can't be accepted (a 400), or null when its type and size are fine.</summary>
     public static string? Validate(IFormFile? file)
@@ -20,6 +28,7 @@ public class CvFileIntake(CandidateDraftService draftService, IWebHostEnvironmen
         if (!AllowedExtensions.Contains(Path.GetExtension(file.FileName)))
             return "Only PDF and Word (.docx) files are accepted.";
         if (file.Length > MaxFileSizeBytes) return "File exceeds the 10 MB size limit.";
+        if (file.FileName.Length > MaxFileNameLength) return $"The file name cannot be longer than {MaxFileNameLength} characters.";
         if (!HasExpectedSignature(file)) return "The file's content is not a PDF or Word (.docx) document.";
         return null;
     }

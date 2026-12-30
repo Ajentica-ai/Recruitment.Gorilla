@@ -202,6 +202,7 @@ export default function JsonImporter({ onDraftsParsed }: Props) {
             id="json-batch-name-input"
             className="h-[var(--control-h-sm)] text-[length:var(--text-sm)]"
             placeholder="e.g. Q3 Senior Engineering Intake"
+            maxLength={200}
             value={batchName}
             disabled={busy}
             onChange={(e) => setBatchName(e.target.value)}
