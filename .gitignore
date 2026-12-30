@@ -32,3 +32,6 @@ client/*.tmp.mjs
 
 # Playwright MCP output (logs, snapshots)
 .playwright-mcp/
+
+# Claude Code skills are installed per machine
+/.claude/skills/
