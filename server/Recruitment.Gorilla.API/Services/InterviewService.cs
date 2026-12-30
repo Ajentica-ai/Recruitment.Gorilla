@@ -259,6 +259,7 @@ public class InterviewService(
         "No evaluation rubric is set up for this interview. Ask an Admin to add one in Configuration.";
 
     private const int MaxNotesLength = 2000;
+    private const int MaxCommentLength = 1000;
 
     /// <summary>One point per line: trims each and drops the empty ones.</summary>
     private static string? CleanLines(string? text)
@@ -461,6 +462,11 @@ public class InterviewService(
     public async Task<(InterviewEvaluationDto? Dto, string? Error, bool NotFound, bool Conflict)>
         UpsertEvaluationAsync(int interviewId, int userId, UpsertEvaluationDto dto)
     {
+        // One save at a time per interview (#271). The lock comes before anything is read, so a second first save finds the
+        // row the first one made and updates it, and a second submit finds the evaluation already submitted.
+        await using var tx = await BeginIfNoneAsync();
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM Interviews WHERE Id = {interviewId} FOR UPDATE");
+
         var interview = await db.Interviews
             .Include(i => i.Candidate)
             .Include(i => i.Interviewers)
@@ -488,14 +494,22 @@ public class InterviewService(
             return (null, "Invalid recommendation.", false, false);
         if (dto.Recommendation == "Other" && string.IsNullOrWhiteSpace(dto.RecommendationOther))
             return (null, "Please specify the recommendation.", false, false);
+        if (dto.Recommendation == "Other" && dto.RecommendationOther!.Trim().Length > MaxCommentLength)
+            return (null, $"The recommendation text cannot exceed {MaxCommentLength} characters.", false, false);
         if (dto.OverallRating is int orr && orr is < 1 or > 5)
             return (null, "Overall rating must be between 1 and 5.", false, false);
         if (dto.Items is not null)
         {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var it in dto.Items)
             {
                 if (!validKeys.Contains(it.CriterionKey))
                     return (null, $"Unknown criterion '{it.CriterionKey}'.", false, false);
+                var label = rubric.Criteria.First(c => c.Key == it.CriterionKey).Label;
+                if (!seen.Add(it.CriterionKey))
+                    return (null, $"'{label}' is in the evaluation more than once.", false, false);
+                if (it.Comment?.Trim().Length > MaxCommentLength)
+                    return (null, $"The comment on '{label}' cannot exceed {MaxCommentLength} characters.", false, false);
                 if (it.Rating is int r && r is < 1 or > 5)
                     return (null, "Ratings must be between 1 and 5.", false, false);
             }
@@ -571,6 +585,10 @@ public class InterviewService(
 
         await db.SaveChangesAsync();
 
+        // Asked while the lock is held: of two panelists submitting at once, only the second sees a complete round.
+        var completedRound = dto.Submit ? await CompletedRoundAsync(interviewId) : null;
+        if (tx is not null) await tx.CommitAsync();
+
         var name = eval.InterviewerUser?.Name
                    ?? await db.Users.Where(u => u.Id == userId).Select(u => u.Name).FirstOrDefaultAsync()
                    ?? "Unknown";
@@ -580,20 +598,16 @@ public class InterviewService(
         if (dto.Submit && interview.Candidate is { } candidate)
         {
             await NotifyEvaluationSubmittedAsync(candidate, interview.Id, userId, name);
-            await NotifyAllEvaluationsInAsync(candidate, interview.Id);
+            if (completedRound is not null) await NotifyAllEvaluationsInAsync(candidate, completedRound);
         }
 
         return (ToDto(eval, name), null, false, false);
     }
 
-    /// <summary>
-    /// When the submit that just landed was the last one outstanding (#202), tells the booker and the recruiters who can
-    /// see this candidate that the round is fully evaluated, so they can move the candidate to Interview Completed.
-    /// A submitted evaluation is locked, so a panelist can only fire this once; a draft never reaches here. Admins are
-    /// not told: they already hear about every evaluation. The recruiter scope mirrors
-    /// <c>CandidateService.ApplyAccess</c>, as <see cref="NotifyEvaluationSubmittedAsync"/> does.
-    /// </summary>
-    private async Task NotifyAllEvaluationsInAsync(Candidate candidate, int interviewId)
+    private sealed record CompletedRound(int? CreatedByUserId, List<int> Panel, List<string> Tags);
+
+    /// <summary>The interview when every active panelist has submitted, otherwise null.</summary>
+    private async Task<CompletedRound?> CompletedRoundAsync(int interviewId)
     {
         var interview = await db.Interviews
             .AsNoTracking()
@@ -610,9 +624,20 @@ public class InterviewService(
             })
             .AsSplitQuery()
             .FirstOrDefaultAsync();
-        if (interview is null || interview.Status == InterviewStatuses.Cancelled) return;
-        if (interview.Panel.Count == 0 || interview.Panel.Except(interview.Submitted).Any()) return;
+        if (interview is null || interview.Status == InterviewStatuses.Cancelled) return null;
+        if (interview.Panel.Count == 0 || interview.Panel.Except(interview.Submitted).Any()) return null;
+        return new CompletedRound(interview.CreatedByUserId, interview.Panel, interview.Tags);
+    }
 
+    /// <summary>
+    /// When the submit that just landed was the last one outstanding (#202), tells the booker and the recruiters who can
+    /// see this candidate that the round is fully evaluated, so they can move the candidate to Interview Completed.
+    /// A submitted evaluation is locked, so a panelist can only fire this once; a draft never reaches here. Admins are
+    /// not told: they already hear about every evaluation. The recruiter scope mirrors
+    /// <c>CandidateService.ApplyAccess</c>, as <see cref="NotifyEvaluationSubmittedAsync"/> does.
+    /// </summary>
+    private async Task NotifyAllEvaluationsInAsync(Candidate candidate, CompletedRound interview)
+    {
         var assignedRecruiterIds = candidate.RoleAppliedOptionId is int roleOptionId
             ? await db.RoleAppliedOptions
                 .Where(o => o.Id == roleOptionId)

@@ -222,6 +222,19 @@ export function EvaluationReadOnly({
   );
 }
 
+/** What the server stores for a criterion comment and for the "Other" recommendation. */
+const MAX_COMMENT = 1000;
+
+/** Counts down once a field is nearly full, so a long comment is never cut off without a word. */
+function CharacterCount({ value, max }: { value: string; max: number }) {
+  if (value.length < max * 0.8) return null;
+  return (
+    <p className="mt-1 text-right text-[length:var(--text-xs)] text-muted-foreground" role="status">
+      {value.length} / {max}
+    </p>
+  );
+}
+
 /** Editable evaluation form for the assigned interviewer; locks once submitted. */
 export default function EvaluationForm({
   interviewId,
@@ -511,8 +524,9 @@ export default function EvaluationForm({
                             placeholder="Optional notes or examples…"
                             value={v?.comment ?? ''}
                             onChange={(e) => setItem(c.key, { comment: e.target.value })}
-                            maxLength={500}
+                            maxLength={MAX_COMMENT}
                           />
+                          <CharacterCount value={v?.comment ?? ''} max={MAX_COMMENT} />
                         </div>
                       );
                     })}
@@ -610,8 +624,9 @@ export default function EvaluationForm({
                   onChange={(e) => setRecommendationOther(e.target.value)}
                   placeholder="e.g., Hold for senior position, Consider for different team…"
                   aria-invalid={showErrors && otherMissing || undefined}
-                  maxLength={100}
+                  maxLength={MAX_COMMENT}
                 />
+                <CharacterCount value={recommendationOther} max={MAX_COMMENT} />
                 {showErrors && otherMissing && (
                   <p className="text-[length:var(--text-sm)] text-[var(--danger-text)]">Please specify the recommendation.</p>
                 )}
