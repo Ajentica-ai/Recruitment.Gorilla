@@ -137,6 +137,7 @@ builder.Services.Configure<EvaluationReminderOptions>(builder.Configuration.GetS
 builder.Services.AddScoped<EvaluationReminderService>();
 builder.Services.AddHostedService<EvaluationReminderWorker>();
 builder.Services.AddScoped<RefreshTokenPurge>();
+builder.Services.AddScoped<LogFilePurge>();
 builder.Services.AddHostedService<HousekeepingWorker>();
 builder.Services.AddSingleton<IAuthorizationHandler, PasswordChangedHandler>();
 

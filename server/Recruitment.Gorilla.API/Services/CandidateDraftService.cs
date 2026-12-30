@@ -382,8 +382,7 @@ public class CandidateDraftService(
         await db.SaveChangesAsync();
 
         logger.LogInformation(
-            "Created CandidateDraft {DraftId} for file '{OriginalFileName}' in batch '{BatchId}'.",
-            draft.Id, draft.OriginalFileName, draft.BatchId);
+            "Created CandidateDraft {DraftId} in batch '{BatchId}'.", draft.Id, draft.BatchId);
 
         return draft;
     }

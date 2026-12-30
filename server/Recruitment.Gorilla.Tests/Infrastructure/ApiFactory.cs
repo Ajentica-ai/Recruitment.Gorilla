@@ -19,6 +19,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("Jwt__Issuer", "rg-test-issuer");
         Environment.SetEnvironmentVariable("Jwt__Audience", "rg-test-audience");
         Environment.SetEnvironmentVariable("Encryption__Key", "rg-integration-test-encryption-key-32bytes!!");
+        // The content root is the real API project, so the old log files in its Logs/ are the developer's. Leave them alone.
+        Environment.SetEnvironmentVariable("Logs__RetentionDays", "0");
         Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Testing");
     }
 

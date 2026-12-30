@@ -14,7 +14,7 @@ Match these patterns. Consistency is the point — prefer the existing approach 
 - **DTOs are `record` types** in `DTOs/` — never expose EF entities directly. Separate DTOs per use: e.g. `CreateCandidateDto`, `UpdateCandidateDto`, `CandidateListItemDto`, `CandidateDetailDto`, `CVDraftDto`, `StatusChangeDto`, `AuthResultDto`.
 - **Async all the way**: `await ...Async()` EF methods; controllers return `async Task<IActionResult>`.
 - **Service return signals** instead of throwing for expected cases: return `null` for not-found, tuples/records for richer outcomes. Examples: `CreateAsync` returns `(CandidateDetailDto? Created, CandidateListItemDto? Duplicate)`; `DeleteAsync` returns `bool`. Controllers translate these to `NotFound()`, `Conflict(...)`, etc.
-- **Logging**: inject `ILogger<T>`; log meaningful audit events on writes (create, duplicate, status change, delete, login). Use structured templates: `logger.LogInformation("Created candidate {Id} ('{Name}') by {ChangedBy}.", ...)`. Framework noise is quieted in `log4net.config`.
+- **Logging**: inject `ILogger<T>`; log meaningful audit events on writes (create, duplicate, status change, delete, login). Use structured templates: `logger.LogInformation("Created candidate {Id} by user {UserId}.", ...)`. **No personal data in log files (#280):** log ids, never names, emails or CV file names; where only an address identifies the event, log `LogPrivacy.MaskEmail(...)`. Framework noise is quieted in `log4net.config`.
 - **Auth**: data controllers carry `[Authorize]`; auth endpoints carry `[AllowAnonymous]`. There is also a **default-deny fallback policy** (see [auth.md](auth.md)), so new controllers are protected unless you opt out.
 
 ### HTTP result conventions

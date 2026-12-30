@@ -32,7 +32,7 @@ public class CVUploadProgressNotifier(IHubContext<CVUploadHub> hubContext, ILogg
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Failed to broadcast upload progress via SignalR for file {FileName}.", progress.FileName);
+            logger.LogWarning(ex, "Failed to broadcast upload progress via SignalR for file {FileIndex} of batch {BatchId}.", progress.FileIndex, progress.BatchId);
         }
     }
 }

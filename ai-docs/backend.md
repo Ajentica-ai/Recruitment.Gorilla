@@ -129,6 +129,10 @@ manifest `MinRank` is at or below that edition's rank. Results are cached per ed
 ## Logging
 log4net (`log4net.config`): console + daily rolling file under `Logs/`. App categories log at INFO; framework noise at WARN. Log audit events on writes (and persist them via `AuditService` — see above).
 
+**Personal data (#280):** log calls carry ids, or a masked address (`j***@example.com`) where there is no id. `MaskedPatternLayout` also masks any address in the finished line, exception text included, because a mail server's refusal quotes the recipient. It does not catch names. The audit log keeps names and emails on purpose: it is access-controlled.
+
+**Retention:** a new file starts each day and at 10 MB. `HousekeepingWorker` deletes rolled files not written to for `Logs:RetentionDays` days (30 by default, 0 keeps everything), at startup and then daily. log4net's own `maxSizeRollBackups` only limits the files of one day. In the container `Logs/` is the `api-logs` volume, so the same cleanup applies there; what Docker keeps of the console output is set by its own logging driver.
+
 ## API surface (current)
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
