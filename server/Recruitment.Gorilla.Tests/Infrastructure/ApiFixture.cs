@@ -430,6 +430,20 @@ public sealed class ApiFixture : IAsyncLifetime
         return null;
     }
 
+    /// <summary>The newest audit row for an action on an entity, waiting up to ~5 s for the background queue. Null if none lands.</summary>
+    public async Task<AuditLog?> AuditRowAsync(string action, int? entityId)
+    {
+        for (var attempt = 0; attempt < 50; attempt++)
+        {
+            AuditLog? row = null;
+            await WithDbAsync(async db => row = await db.AuditLogs.AsNoTracking()
+                .Where(a => a.Action == action && a.EntityId == entityId).OrderByDescending(a => a.Id).FirstOrDefaultAsync());
+            if (row is not null) return row;
+            await Task.Delay(100);
+        }
+        return null;
+    }
+
     /// <summary>
     /// True when an audit row for <paramref name="action"/> on this entity has a summary containing <paramref name="text"/>.
     /// Audit rows are written through a background queue, so this waits a few seconds for one to land.

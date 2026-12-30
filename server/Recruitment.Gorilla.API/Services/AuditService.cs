@@ -17,6 +17,22 @@ public class AuditService(
     ILogger<AuditService> logger,
     IAuditLogQueue? queue = null)
 {
+    // The AuditLogs column lengths in AppDbContext.
+    private const int MaxActorName = 200;
+    private const int MaxAction = 80;
+    private const int MaxEntityType = 50;
+    private const int MaxSummary = 400;
+    private const int MaxDetails = 1000;
+
+    /// <summary>Shortens a value to its column, marked with an ellipsis: a cut entry is worth more than none (#272).</summary>
+    private static string? Fit(string? value, int max)
+    {
+        if (value is null || value.Length <= max) return value;
+        // Not between the two halves of an emoji, which MySQL would refuse.
+        var end = char.IsHighSurrogate(value[max - 2]) ? max - 2 : max - 1;
+        return value[..end] + "\u2026";
+    }
+
     /// <summary>Records an action attributed to the current authenticated user.</summary>
     public Task RecordAsync(
         string action, string? entityType = null, int? entityId = null, string? summary = null, string? details = null) =>
@@ -33,12 +49,12 @@ public class AuditService(
             {
                 Timestamp = DateTime.UtcNow,
                 ActorUserId = actorUserId,
-                ActorName = string.IsNullOrWhiteSpace(actorName) ? "Unknown" : actorName,
-                Action = action,
-                EntityType = entityType,
+                ActorName = Fit(string.IsNullOrWhiteSpace(actorName) ? "Unknown" : actorName, MaxActorName)!,
+                Action = Fit(action, MaxAction)!,
+                EntityType = Fit(entityType, MaxEntityType),
                 EntityId = entityId,
-                Summary = summary,
-                Details = details,
+                Summary = Fit(summary, MaxSummary),
+                Details = Fit(details, MaxDetails),
             };
 
             if (queue != null)

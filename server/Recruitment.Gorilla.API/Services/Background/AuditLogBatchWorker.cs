@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Recruitment.Gorilla.API.Data;
 using Recruitment.Gorilla.API.Models;
 
@@ -92,9 +93,33 @@ public class AuditLogBatchWorker(
 
             logger.LogDebug("Flushed batch of {Count} audit log entries.", itemsToFlush.Count);
         }
+        catch (DbUpdateException ex) when (itemsToFlush.Count > 1)
+        {
+            // The database refused a row, which undoes the whole batch. Saved one by one, only that row is lost (#272).
+            logger.LogWarning(ex, "A batch of {Count} audit log entries was refused; saving them one by one.", itemsToFlush.Count);
+            foreach (var item in itemsToFlush) await SaveOneAsync(item);
+        }
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to persist batch of {Count} audit log entries.", itemsToFlush.Count);
+        }
+    }
+
+    private async Task SaveOneAsync(AuditLog entry)
+    {
+        try
+        {
+            using var scope = scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            entry.Id = 0; // The refused batch may have given it one.
+            db.AuditLogs.Add(entry);
+            await db.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            // It never got a row id, so this is what identifies it.
+            logger.LogError(ex, "Lost audit log entry {Action} on {EntityType} {EntityId} by user {ActorUserId} at {Timestamp:O}.",
+                entry.Action, entry.EntityType, entry.EntityId, entry.ActorUserId, entry.Timestamp);
         }
     }
 }
