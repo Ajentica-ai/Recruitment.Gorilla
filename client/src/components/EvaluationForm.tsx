@@ -422,6 +422,12 @@ export default function EvaluationForm({
   // The server refuses "Other" without the text, so wait for that instead of failing every ten seconds.
   const waitingForText = recommendation === 'Other' && !recommendationOther.trim();
 
+  const onScreen = useRef(false);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => { onScreen.current = false; };
+  }, []);
+
   const autosave = useMutation({
     scope: oneAtATime,
     mutationFn: (draft: { payload: typeof payload; sent: Entered }) => saveEvaluation(interviewId, { ...draft.payload, submit: false }),
@@ -429,7 +435,10 @@ export default function EvaluationForm({
       setSaved(sent);
       setSavedAt(Date.now());
       // Put the draft in the cached page instead of loading it again every ten seconds. Coming back must show it.
-      queryClient.setQueryData<InterviewDetail>(queryKeys.interviews.detail(interviewId), (page) => page && { ...page, myEvaluation: result });
+      const page = queryKeys.interviews.detail(interviewId);
+      if (onScreen.current) queryClient.setQueryData<InterviewDetail>(page, (cached) => cached && { ...cached, myEvaluation: result });
+      // The form is gone, and perhaps its owner too: whoever opens the interview next loads their own.
+      else queryClient.removeQueries({ queryKey: page, type: 'inactive' });
       void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.mine });
       void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.myHistory });
     },

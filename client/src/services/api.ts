@@ -189,7 +189,9 @@ api.interceptors.response.use(
       original._retry = true;
       const result = await refreshSession();
 
-      if (result && original._askedBy != null && result.userId !== original._askedBy) {
+      // Sent while nobody was signed in, between two people. Nobody may have it repeated.
+      if (result && original._askedBy == null) return Promise.reject(err);
+      if (result && result.userId !== original._askedBy) {
         // This page belongs to the person before. Start over as the new one, and never send the old one's request as them.
         endSession();
         window.location.assign(import.meta.env.BASE_URL);
@@ -206,7 +208,7 @@ api.interceptors.response.use(
 );
 
 export const login = async (payload: LoginPayload): Promise<LoginResult> => {
-  const { data } = await api.post<LoginResult>('/auth/login', payload);
+  const { data } = await oneTabAtATime(() => api.post<LoginResult>('/auth/login', payload));
   accessToken = data.token;
   sessionUserId = data.userId;
   return data;
@@ -222,7 +224,7 @@ export const logout = async (): Promise<void> => {
 };
 
 export const changePassword = async (payload: ChangePasswordPayload): Promise<LoginResult> => {
-  const { data } = await api.post<LoginResult>('/auth/change-password', payload);
+  const { data } = await oneTabAtATime(() => api.post<LoginResult>('/auth/change-password', payload));
   return data;
 };
 

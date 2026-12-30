@@ -40,7 +40,7 @@ describe('when a request has to renew the session (#281)', () => {
   const session = (userId: number) => ({ data: { token: `token-${userId}`, userId } });
 
   /** Every request is refused with a 401 until the token of user `accepts` is sent. */
-  async function requestAfterRefreshAs(userId: number) {
+  async function requestAfterRefreshAs(userId: number, sentBy: 'user 1' | 'nobody' = 'user 1') {
     vi.spyOn(console, 'error').mockImplementation(() => {}); // jsdom cannot navigate, and says so
     const sent: unknown[] = [];
     const adapter: AxiosAdapter = async (config) => {
@@ -58,6 +58,7 @@ describe('when a request has to renew the session (#281)', () => {
 
     const post = vi.spyOn(axios, 'post').mockResolvedValueOnce(session(1));
     await api.refreshSession();
+    if (sentBy === 'nobody') api.forgetSession();
     post.mockResolvedValueOnce(session(userId));
     const ended = vi.fn();
     const stop = onSessionEnd(ended);
@@ -73,6 +74,12 @@ describe('when a request has to renew the session (#281)', () => {
     expect(outcome).toBe('ok');
     expect(sent).toHaveLength(2);
     expect(ended).not.toHaveBeenCalled();
+  });
+
+  it('never repeats a request that was sent between two people (#284)', async () => {
+    const { sent, outcome } = await requestAfterRefreshAs(2, 'nobody');
+    expect(outcome).toBe('refused');
+    expect(sent).toHaveLength(1);
   });
 
   it('forgets everything and does not repeat it when another tab signed in as someone else', async () => {

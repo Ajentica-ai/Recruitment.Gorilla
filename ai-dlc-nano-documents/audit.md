@@ -1005,3 +1005,6 @@
 - 2026-12-30T12:40Z [claude] RG-294 PHASE PLAN→CONSTRUCT @80ccc7e: plan approved
 - 2026-12-30T12:40Z [claude] RG-294 DONE @80ccc7e: four actions ask first; vitest 663, e2e all green
 - 2026-12-30T12:40Z [claude] RG-294 SIDE-EFFECT @80ccc7e: pushed the branch and opened a PR onto feature/RG-293/Route-code-splitting
+- 2026-12-30T12:44Z [claude] RG-284 REVISED @b00bbf0: security review: another person's sign-in reloads the tab, uploads stop with the session
+- 2026-12-30T12:44Z [claude] RG-284 REVISED @b00bbf0: security review: no replay of unowned requests, sign-in takes the tab lock; vitest 667, e2e 3
+- 2026-12-30T12:44Z [claude] RG-292 REVISED @b00bbf0: security review: a late autosave no longer writes into the next person's cached page

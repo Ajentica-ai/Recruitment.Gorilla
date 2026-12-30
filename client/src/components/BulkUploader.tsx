@@ -5,6 +5,7 @@ import { CheckCircle2, Copy, FileText, UploadCloud, XCircle } from 'lucide-react
 import { getActiveRoleOptions, uploadCV } from '../services/api';
 import { readScanText } from '../lib/cvOcr/scanText';
 import { startCVUploadHub, type CVUploadProgressEvent } from '../services/signalr';
+import { onSessionEnd } from '../services/session';
 import { offerableJobOpenings } from '../utils/jobOpenings';
 import NoJobOpeningNotice from './common/NoJobOpeningNotice';
 import UnsavedChangesGuard from './common/UnsavedChangesGuard';
@@ -132,6 +133,9 @@ export default function BulkUploader({ onDraftsParsed }: Props) {
 
       // The next file's scan check (and OCR, for a scan) runs while the current file uploads.
       let nextScan: Promise<string | null> | null = files.length > 0 ? scanText(0) : null;
+      // Leaving the page does not stop this loop, so the end of the session has to: the rest is not the next person's.
+      let sessionOver = false;
+      const forget = onSessionEnd(() => { sessionOver = true; });
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         const scan = nextScan!;
@@ -139,6 +143,7 @@ export default function BulkUploader({ onDraftsParsed }: Props) {
 
         try {
           const ocrText = await scan;
+          if (sessionOver) break;
           setStatus(i, 'parsing');
           const draft = await uploadCV(
             file,
@@ -169,6 +174,9 @@ export default function BulkUploader({ onDraftsParsed }: Props) {
           setDone((d) => d + 1);
         }
       }
+
+      forget();
+      if (sessionOver) return;
 
       setErrors(failures);
       setDuplicates(skipped);

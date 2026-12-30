@@ -7,6 +7,7 @@ import type { CVDraft } from '../types';
 import { parseImportManifest, type ImportManifest } from '../utils/importManifest';
 import { offerableJobOpenings } from '../utils/jobOpenings';
 import NoJobOpeningNotice from './common/NoJobOpeningNotice';
+import { onSessionEnd } from '../services/session';
 import UnsavedChangesGuard from './common/UnsavedChangesGuard';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -142,7 +143,10 @@ export default function JsonImporter({ onDraftsParsed }: Props) {
     setProgress(Object.fromEntries(validRows.map((r) => [r.index, { status: 'queued' } as RowProgress])));
 
     const drafts: CVDraft[] = [];
-    for (let i = 0; i < validRows.length; i++) {
+    // As in BulkUploader: the rest is not the next person's.
+    let sessionOver = false;
+    const forget = onSessionEnd(() => { sessionOver = true; });
+    for (let i = 0; i < validRows.length && !sessionOver; i++) {
       const row = validRows[i];
       setProgress((prev) => ({ ...prev, [row.index]: { status: 'importing' } }));
       try {
@@ -165,6 +169,8 @@ export default function JsonImporter({ onDraftsParsed }: Props) {
       }
     }
 
+    forget();
+    if (sessionOver) return;
     setBusy(false);
     setFinished(true);
     if (drafts.length > 0) onDraftsParsed(drafts, batchId);

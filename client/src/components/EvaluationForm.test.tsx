@@ -286,6 +286,19 @@ describe('EvaluationForm saves by itself (#292)', () => {
     expect(saveEvaluation).toHaveBeenCalledTimes(4);
   });
 
+  it('does not put a late answer into the page someone else may have loaded since', async () => {
+    let finish!: () => void;
+    vi.mocked(saveEvaluation).mockImplementationOnce(() => new Promise((resolve) => { finish = () => resolve({ generalAssessment: 'One' } as never); }));
+    const { queryClient, unmount } = await open();
+    write('One');
+    await wait(10_000);
+    unmount();
+    queryClient.setQueryData(page, { id: 1, myEvaluation: null });
+    await act(async () => finish());
+    await wait(100);
+    expect(queryClient.getQueryData(page)).toBeUndefined();
+  });
+
   it('waits while "Other" has no text, which the server refuses', async () => {
     await open();
     fireEvent.change(screen.getByLabelText(/Final recommendation/i), { target: { value: 'Other' } });

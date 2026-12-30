@@ -99,6 +99,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoggedOut(true); // Whoever comes next starts on their own first page, not on this one.
         setUser(null);
         if (news.type === 'signed-out') return;
+        if (signedInId !== null) {
+          // Someone else. Load the app again: work still running here, such as an upload, must not go on in their name.
+          endSession();
+          window.location.assign(import.meta.env.BASE_URL);
+          return;
+        }
         void refreshSession().then((res) => {
           if (!res) return;
           endSession(); // As in login: before the new user's pages open and start asking.
