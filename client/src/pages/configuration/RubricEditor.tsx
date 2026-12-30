@@ -410,7 +410,7 @@ export default function RubricEditor({
             {/* In the footer, not at the top: that is off screen by the time a long rubric is saved. */}
             {error && <p role="alert" className="mr-auto min-w-0 text-[length:var(--text-sm)] text-[var(--danger-text)]">{error}</p>}
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save rubric'}</Button>
+            <Button write type="submit" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save rubric'}</Button>
           </SheetFooter>
         </form>
       </SheetContent>

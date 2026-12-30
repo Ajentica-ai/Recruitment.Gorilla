@@ -138,7 +138,7 @@ function ShareRow({ share, onRevoke }: { share: EvaluationShare; onRevoke?: () =
         </p>
       )}
       {onRevoke && share.source !== 'PanelAutoShare' && (
-        <Button
+        <Button write
           type="button"
           variant="ghost"
           size="sm"

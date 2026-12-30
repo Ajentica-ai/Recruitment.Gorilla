@@ -207,7 +207,7 @@ export default function CandidateForm({ draft, onSaved, onCancel }: Props) {
             )}
           </div>
           <div className="mt-4">
-            <Button
+            <Button write
               size="sm"
               variant="outline"
               disabled={saving}
@@ -352,7 +352,7 @@ export default function CandidateForm({ draft, onSaved, onCancel }: Props) {
       </div>
 
       <div className="form-actions">
-        <Button type="submit" disabled={saving}>
+        <Button write type="submit" disabled={saving}>
           {saving ? 'Saving…' : 'Save candidate'}
         </Button>
         <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>

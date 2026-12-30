@@ -14,6 +14,7 @@ import {
 import { getNotifications, markAllNotificationsRead, markNotificationRead } from '@/services/api';
 import { cn } from '@/lib/utils';
 import { useOptionalAuth } from '../auth/AuthContext';
+import { useReadOnly } from '@/maintenance/readOnly';
 import type { AppNotification } from '@/types';
 import { queryKeys } from '@/queryKeys';
 
@@ -36,6 +37,7 @@ export default function NotificationBell() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const readOnly = useReadOnly();
   // The API refuses everything but change-password while a temporary password is pending (#264), so do not ask.
   const mustChangePassword = useOptionalAuth()?.mustChangePassword ?? false;
 
@@ -60,7 +62,7 @@ export default function NotificationBell() {
 
   const openItem = (n: AppNotification) => {
     setOpen(false);
-    if (!n.isRead) readOne.mutate(n.id);
+    if (!n.isRead && !readOnly) readOne.mutate(n.id);
     if (n.linkUrl) navigate(n.linkUrl);
   };
 
@@ -98,6 +100,7 @@ export default function NotificationBell() {
           <span className="text-[length:var(--text-md)] font-semibold">Notifications</span>
           {unread > 0 && (
             <DropdownMenuItem
+              disabled={readOnly}
               className="cursor-pointer px-1.5 py-0.5 text-[length:var(--text-sm)] font-semibold text-[var(--primary-hover)] focus:text-accent-foreground"
               onSelect={(e) => {
                 e.preventDefault(); // The panel stays open to show the result.

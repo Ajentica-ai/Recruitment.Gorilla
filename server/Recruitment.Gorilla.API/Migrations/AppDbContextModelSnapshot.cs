@@ -1532,6 +1532,28 @@ namespace Recruitment.Gorilla.API.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Recruitment.Gorilla.API.Models.MaintenanceSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("UpdatedByUserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("MaintenanceSettings");
+                });
+
             modelBuilder.Entity("Recruitment.Gorilla.API.Models.Notification", b =>
                 {
                     b.Property<int>("Id")

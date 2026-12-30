@@ -9,6 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useReadOnly } from '@/maintenance/readOnly';
 
 /**
  * The overflow menu at the end of a table row.
@@ -66,18 +67,22 @@ export function RowAction({
   onClick,
   tone = 'default',
   disabled,
+  write = false,
 }: {
   icon?: ReactNode;
   children: ReactNode;
   onClick: () => void;
   tone?: 'default' | 'danger';
   disabled?: boolean;
+  /** Changes data, so it is disabled in maintenance mode. */
+  write?: boolean;
 }) {
+  const readOnly = useReadOnly();
   return (
     <DropdownMenuItem
       variant={tone === 'danger' ? 'destructive' : 'default'}
       onSelect={onClick}
-      disabled={disabled}
+      disabled={disabled || (write && readOnly)}
     >
       {icon}
       {children}

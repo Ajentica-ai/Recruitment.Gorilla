@@ -429,7 +429,7 @@ export default function ReadOnlyCandidateProfile({
             <div className="flex items-center justify-between gap-2">
               <div className="profile-field-label">Current position &amp; Role</div>
               {canEdit && editingSection !== 'position' && (
-                <Button
+                <Button write
                   variant="ghost"
                   size="sm"
                   onClick={() => startEdit('position')}
@@ -496,7 +496,7 @@ export default function ReadOnlyCandidateProfile({
                   <Button variant="ghost" size="sm" onClick={cancelEdit} disabled={isSaving} className="h-7 text-xs">
                     Cancel
                   </Button>
-                  <Button size="sm" onClick={handleSaveSection} disabled={isSaving} className="h-7 text-xs">
+                  <Button write size="sm" onClick={handleSaveSection} disabled={isSaving} className="h-7 text-xs">
                     {isSaving ? 'Saving…' : 'Save position'}
                   </Button>
                 </div>
@@ -515,7 +515,7 @@ export default function ReadOnlyCandidateProfile({
               Social &amp; Coding Profiles
             </span>
             {canEdit && editingSection !== 'links' && (
-              <Button
+              <Button write
                 variant="ghost"
                 size="sm"
                 onClick={() => startEdit('links')}
@@ -597,7 +597,7 @@ export default function ReadOnlyCandidateProfile({
                 <Button variant="ghost" size="sm" onClick={cancelEdit} disabled={isSaving} className="h-7 text-xs">
                   Cancel
                 </Button>
-                <Button size="sm" onClick={handleSaveSection} disabled={isSaving} className="h-7 text-xs">
+                <Button write size="sm" onClick={handleSaveSection} disabled={isSaving} className="h-7 text-xs">
                   {isSaving ? 'Saving…' : 'Save links'}
                 </Button>
               </div>
@@ -668,7 +668,7 @@ export default function ReadOnlyCandidateProfile({
               Contact &amp; Sourcing Details
             </span>
             {canEdit && editingSection !== 'contact' && (
-              <Button
+              <Button write
                 variant="ghost"
                 size="sm"
                 onClick={() => startEdit('contact')}
@@ -765,7 +765,7 @@ export default function ReadOnlyCandidateProfile({
                 <Button variant="ghost" size="sm" onClick={cancelEdit} disabled={isSaving} className="h-7 text-xs">
                   Cancel
                 </Button>
-                <Button size="sm" onClick={handleSaveSection} disabled={isSaving} className="h-7 text-xs">
+                <Button write size="sm" onClick={handleSaveSection} disabled={isSaving} className="h-7 text-xs">
                   {isSaving ? 'Saving…' : 'Save contact details'}
                 </Button>
               </div>
@@ -832,7 +832,7 @@ export default function ReadOnlyCandidateProfile({
               )}
             </div>
             {canEdit && editingSection !== 'skills' && (
-              <Button
+              <Button write
                 variant="ghost"
                 size="sm"
                 onClick={() => startEdit('skills')}
@@ -872,7 +872,7 @@ export default function ReadOnlyCandidateProfile({
                 <Button variant="ghost" size="sm" onClick={cancelEdit} disabled={isSaving} className="h-7 text-xs">
                   Cancel
                 </Button>
-                <Button size="sm" onClick={handleSaveSection} disabled={isSaving} className="h-7 text-xs">
+                <Button write size="sm" onClick={handleSaveSection} disabled={isSaving} className="h-7 text-xs">
                   {isSaving ? 'Saving…' : 'Save skills'}
                 </Button>
               </div>
@@ -898,7 +898,7 @@ export default function ReadOnlyCandidateProfile({
               <span>Professional Summary</span>
             </div>
             {canEdit && editingSection !== 'summary' && (
-              <Button
+              <Button write
                 variant="ghost"
                 size="sm"
                 onClick={() => startEdit('summary')}
@@ -927,7 +927,7 @@ export default function ReadOnlyCandidateProfile({
                 <Button variant="ghost" size="sm" onClick={cancelEdit} disabled={isSaving} className="h-7 text-xs">
                   Cancel
                 </Button>
-                <Button size="sm" onClick={handleSaveSection} disabled={isSaving} className="h-7 text-xs">
+                <Button write size="sm" onClick={handleSaveSection} disabled={isSaving} className="h-7 text-xs">
                   {isSaving ? 'Saving…' : 'Save summary'}
                 </Button>
               </div>

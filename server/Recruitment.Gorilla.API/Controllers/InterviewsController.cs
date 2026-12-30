@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Recruitment.Gorilla.API.Auth;
+using Recruitment.Gorilla.API.Authorization;
 using Recruitment.Gorilla.API.DTOs;
 using Recruitment.Gorilla.API.Services;
 
@@ -142,6 +143,7 @@ public class InterviewsController(
     }
 
     /// <summary>What the ratings so far would score. Assigned interviewers only; saves nothing.</summary>
+    [AllowDuringMaintenance]
     [HttpPost("{id:int}/scorecard/preview")]
     public async Task<IActionResult> PreviewScorecard(int id, [FromBody] ScorecardPreviewRequestDto dto)
     {

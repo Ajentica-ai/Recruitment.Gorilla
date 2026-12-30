@@ -342,6 +342,9 @@ One queued transactional email, the durable outbox `EmailService.SendAsync` writ
 ### SlackSetting (`SlackSettings`)
 Single-row (`Id = 1`) Slack bot configuration, managed at Configuration → Slack (SuperAdmin). `BotTokenEncrypted` varchar(1000)? (base64(nonce|tag|ciphertext) via `SecretProtector`, never plaintext), `Enabled` bool, `UpdatedAt`, `UpdatedByUserId` int?. No row, or `Enabled=false`, means "not configured here" — falls back to the `Slack:BotToken` config/user-secret.
 
+### MaintenanceSetting (`MaintenanceSettings`)
+Single-row (`Id = 1`) switch that makes the platform read-only: `Enabled` bool, `UpdatedAt`, `UpdatedByUserId` int?. No row means off. See [backend.md](backend.md#maintenance-mode).
+
 ### NotificationChannelSetting (`NotificationChannelSettings`)
 Per-category routing for notification channels beyond in-app/email. `Category` varchar(64) (PK — one of `NotificationCategories`: `InterviewAssigned`, `EvaluationSubmitted`, `RecruiterAssigned`), `SlackEnabled` bool. A missing row means every extra channel is off for that category. Named generically so a future channel (e.g. Teams) can be added as another column rather than a parallel table.
 

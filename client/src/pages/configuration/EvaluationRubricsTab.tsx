@@ -112,7 +112,7 @@ export default function EvaluationRubricsTab() {
             ))}
           </div>
           <div className="toolbar-divider hidden sm:block" />
-          <Button size="sm" onClick={() => setEditing('new')} className="shrink-0 gap-1.5">
+          <Button write size="sm" onClick={() => setEditing('new')} className="shrink-0 gap-1.5">
             <Plus size={15} strokeWidth={2} aria-hidden="true" />
             <span>Add rubric scorecard</span>
           </Button>
@@ -133,7 +133,7 @@ export default function EvaluationRubricsTab() {
           title="No evaluation rubrics yet"
           description="Create custom rubric scorecards to evaluate candidates with role-specific criteria."
           action={
-            <Button onClick={() => setEditing('new')}>
+            <Button write onClick={() => setEditing('new')}>
               Create your first rubric
             </Button>
           }
@@ -214,7 +214,7 @@ export default function EvaluationRubricsTab() {
                       >
                         <Pencil size={14} />
                       </Button>
-                      <Button
+                      <Button write
                         variant="ghost"
                         size="sm"
                         className="btn-icon"
@@ -226,7 +226,7 @@ export default function EvaluationRubricsTab() {
                         <Copy size={14} />
                       </Button>
                       {!r.isDefault && (
-                        <Button
+                        <Button write
                           variant="ghost"
                           size="sm"
                           className="btn-icon text-warning-foreground"
@@ -239,7 +239,7 @@ export default function EvaluationRubricsTab() {
                         </Button>
                       )}
                       {!r.isDefault && (
-                        <Button
+                        <Button write
                           variant="ghost"
                           size="sm"
                           className="btn-icon text-[var(--danger-text)]"

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../test/renderWithProviders';
 import EvaluationForm from './EvaluationForm';
 import { queryKeys } from '@/queryKeys';
+import { ReadOnlyContext } from '@/maintenance/readOnly';
 import { watchKeys } from '../test/staleKeys';
 
 vi.mock('../services/api', () => ({
@@ -234,6 +235,23 @@ describe('EvaluationForm saves by itself (#292)', () => {
     vi.mocked(saveEvaluation).mockReset().mockImplementation(async (_id, payload) => ({ ...payload, id: 5 }) as never);
   });
   afterEach(() => vi.useRealTimers());
+
+  it('waits out maintenance mode without trying, then saves what was typed', async () => {
+    const form = (readOnly: boolean) => (
+      <ReadOnlyContext.Provider value={readOnly}><EvaluationForm interviewId={1} evaluation={null} /></ReadOnlyContext.Provider>
+    );
+    const { rerender } = renderWithProviders(form(true));
+    await wait(100);
+    write('Good');
+    await wait(60_000);
+    expect(saveEvaluation).not.toHaveBeenCalled();
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+
+    rerender(form(false));
+    await wait(11_000);
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0].generalAssessment).toBe('Good');
+  });
 
   it('saves a draft ten seconds after the first change, however much is typed meanwhile, and says so', async () => {
     const { queryClient } = await open();

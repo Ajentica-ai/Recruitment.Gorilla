@@ -12,6 +12,7 @@ Four roles in a strict hierarchy **SuperAdmin → Admin → Recruiter → Interv
 | **Email / SMTP settings** (`/api/config/email*`) | ✅ | – | – | – |
 | **Slack settings** (`/api/config/slack*`) | ✅ | – | – | – |
 | Audit trail (`/api/audit`, `/audit` page) | ✅ | ✅ | – | – |
+| Switch **maintenance mode** (`PUT /api/maintenance`); everyone signed in can read its state | ✅ | ✅ | – | – |
 | **Delete** a job-opening role | ✅ | – | – | – |
 | View / browse candidates | all | all | **own OR assigned-role** | – |
 | Create / upload candidate | ✅ | ✅ | ✅ (becomes owner, assigned roles only) | – |

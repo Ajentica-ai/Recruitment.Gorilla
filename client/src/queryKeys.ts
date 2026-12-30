@@ -106,6 +106,7 @@ export const queryKeys = {
     slack: ['config', 'slack'],
   },
 
+  maintenance: ['maintenance'],
   notifications: ['notifications'],
   users: ['users'],
   userGuide: ['user-guide'],

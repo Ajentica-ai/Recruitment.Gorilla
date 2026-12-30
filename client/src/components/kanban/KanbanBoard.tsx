@@ -8,6 +8,7 @@ import { useToast } from '../ToastStack';
 import { serverErrorMessage } from '@/lib/evaluationShares';
 import { addStatus, getNextStatusOptions, getStatusOptions } from '../../services/api';
 import { isStageStagnant } from '../../utils/stagnantStage';
+import { useReadOnly } from '@/maintenance/readOnly';
 import { Spinner } from '@/components/ui/spinner';
 import type { CandidateListItem, StatusOption } from '../../types';
 import { queryKeys } from '@/queryKeys';
@@ -31,6 +32,7 @@ const STAGES_REQUIRING_MODAL = new Set([
 
 export default function KanbanBoard({ candidates, isLoading, canWrite }: KanbanBoardProps) {
   const { addToast } = useToast();
+  const readOnly = useReadOnly();
   const queryClient = useQueryClient();
 
   const [activeModalCandidate, setActiveModalCandidate] = useState<{
@@ -190,7 +192,7 @@ export default function KanbanBoard({ candidates, isLoading, canWrite }: KanbanB
             candidates={candidatesByStatus.get(opt.name) || []}
             onAdvanceCandidate={handleAdvanceClick}
             onDropCandidate={handleDropCandidate}
-            canWrite={canWrite}
+            canWrite={canWrite && !readOnly}
           />
         ))}
       </div>

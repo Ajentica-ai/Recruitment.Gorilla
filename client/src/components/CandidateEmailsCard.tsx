@@ -49,7 +49,7 @@ export default function CandidateEmailsCard({ candidateId, email }: { candidateI
       title="Emails"
       description={`Messages sent to ${email}. Replies go to the sender's mailbox, not here.`}
       actions={
-        <Button size="sm" variant="outline" onClick={() => setComposing(true)}>
+        <Button write size="sm" variant="outline" onClick={() => setComposing(true)}>
           <Mail size={14} aria-hidden="true" />
           Write email
         </Button>
@@ -107,7 +107,7 @@ function EmailRow({ candidateId, email }: { candidateId: number; email: Candidat
         </button>
         <Badge variant={status.variant}>{status.label}</Badge>
         {email.canResend && (
-          <Button size="sm" variant="ghost" disabled={resend.isPending} onClick={() => resend.mutate()}>
+          <Button write size="sm" variant="ghost" disabled={resend.isPending} onClick={() => resend.mutate()}>
             Send again
           </Button>
         )}
@@ -207,7 +207,7 @@ function ComposeEmail({ candidateId, email, onClose }: { candidateId: number; em
           </SheetBody>
           <SheetFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={send.isPending || draft.isPending || !subject.trim() || !body.trim()}>
+            <Button write type="submit" disabled={send.isPending || draft.isPending || !subject.trim() || !body.trim()}>
               <Send size={14} aria-hidden="true" />
               {send.isPending ? 'Sending…' : 'Send email'}
             </Button>

@@ -62,6 +62,10 @@ Admin.
 Check for the "Job opening closed" banner. Once the opening's Closes date passes, it locks for
 everyone until an Admin extends it.
 
+**All the buttons are disabled and there is a maintenance warning.**
+An Admin has put the platform in maintenance mode. You can view everything; changes work again when
+they turn it off. Keep a page with unsaved work open and save it then.
+
 **Why can't I move the candidate to Interview Completed?**
 At least one assigned interviewer must **submit** (not just save a draft) their evaluation first.
 Their Dashboard shows it as *Pending* or *Draft*.

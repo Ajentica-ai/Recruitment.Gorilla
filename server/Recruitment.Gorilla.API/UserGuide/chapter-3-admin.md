@@ -43,6 +43,7 @@ filters.
 | **Interview types** | Tags recruiters attach when scheduling (Technical, HR, 1st Level...). |
 | **Candidate emails** | The wording of emails candidates receive, with a live preview. All start **off**. On means **Email the candidate** starts ticked in Add status, and **Application received** is sent to every new candidate by itself. |
 | **Job openings** | Each opening's name, **Closes** date (required), priority, location, department, **rubric**, **recruiters** and Active flag. |
+| **Maintenance** | Turns maintenance mode on and off for the whole platform. See [3.7](#37-maintenance-mode). |
 
 For skills, sources and interview types, deleting an item that is already in use deactivates it
 instead, so history is kept.
@@ -112,3 +113,18 @@ Select **Import N candidates**. Each entry becomes a **Pending** draft with its 
 in from the JSON. Then select **Open Review Workspace** and approve the drafts as in
 [2.3](#23-adding-candidates-upload-cvs). A CV the system already holds is marked **Duplicate** and
 not imported.
+
+## 3.7 Maintenance mode
+
+Maintenance mode makes the whole platform **read-only**. Everyone can still sign in, look around
+and download CVs, but nobody, including Admins, can add, edit or delete anything.
+
+1. Open **Configuration > Maintenance** and select **Turn on maintenance mode**.
+2. Confirm with **Turn on**. A warning appears at the top of every page, within about 30 seconds
+   for people who are already signed in, and the buttons that change data are disabled.
+3. When you are done, go back to the same tab and select **Turn off maintenance mode**. The
+   warning gives Admins a link to it.
+
+Tell people before you turn it on: work they have open and not saved cannot be saved until you
+turn it off. Emails already waiting and evaluation reminders are still sent. Each switch is
+recorded in the audit trail.

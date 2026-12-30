@@ -123,6 +123,13 @@ takes the highest role present (no roles falls back to `interviewer`); a chapter
 manifest `MinRank` is at or below that edition's rank. Results are cached per edition. See
 [specs/in-app-user-guide.md](specs/in-app-user-guide.md).
 
+## Maintenance mode
+A platform-wide read-only switch (`MaintenanceSetting`, one row; no row means off). While it is on, `Authorization/MaintenanceFilter.cs`, a **global MVC resource filter**, answers every request that is not GET, HEAD or OPTIONS with **503** `{ code: "maintenance", message }`, for every role including SuperAdmin. New endpoints are covered without doing anything.
+
+- It runs after authorization, so 401 and 403 still win, and before the body is read. The state is read from the database on each write, so a switch applies at once and survives a restart.
+- **`[AllowDuringMaintenance]`** exempts an action: login, refresh, logout, the switch itself, and the two POSTs that calculate and save nothing (`estimate-experience`, `scorecard/preview`). Use it only for those kinds of endpoint. A user with a pending forced password change may also still complete it, since they can reach nothing else.
+- It covers **requests only**. Background workers (email outbox, Slack queue, evaluation reminders, housekeeping, audit log) keep running, and reads that are audited still write their audit row. To change the database schema or restore a backup, stop the API.
+
 ## Audit trail
 `AuditService` (scoped) writes an append-only `AuditLog` row at each write point (right beside the existing `LogInformation` audit line — logging stays): **Auth** (`Login`, `LoginFailed`, `Logout`, `PasswordChanged`), **Candidate** (`Created`/`Updated`/`Deleted`/`StatusChanged`), **Interview** (`EvaluationSubmitted`), **Config** (`Role`/`Skill`/`InterviewType` `.Created`/`.Updated`/`.Deleted`), **User** (`Created`/`Updated`/`PasswordReset`). `RecordAsync` derives the actor from `CurrentUser`, with an explicit-actor overload for auth events (anonymous request). Recording is **best-effort** — a write failure is logged and swallowed, never breaking the underlying operation. `QueryAsync` (newest-first, filters by actor/entity/action/date + paging) backs `GET /api/audit` (**Admin+**; the log holds PII). Never store secrets/passwords in `Details`. Values longer than their column are shortened with an ellipsis, and when the database refuses a batch the worker saves its rows one by one, so one bad row cannot drop the others (#272). **Draft and CV actions (#279):** `CandidateDraft.Updated` (names of the changed fields, never values; nothing when nothing changed), `CandidateDraft.Discarded` (one row per draft, bulk included), `Candidate.CvPreviewed` / `Candidate.CvDownloaded` (the file endpoints take `?preview=true`; anything else counts as a download; the text view counts as a preview), and `Candidate.StatusChanged` when cancelling an interview moves the candidate back.
 
@@ -140,6 +147,8 @@ log4net (`log4net.config`): console + daily rolling file under `Logs/`. App cate
 | GET | `/api/dashboard` | required | **Owner-scoped** remainder: by-role/top-skill counts, upcoming interviews, recent activity |
 | GET | `/api/analytics` | CanWriteCandidate | Executive **operational analytics** (time-to-hire, stage velocity, funnel drop-off conversion, sourcing channel ROI, recruiter workload). Non-Admins are scoped to their assigned roles plus candidates they own; `roleId` narrows that scope (never widens it), and workload transition/interview counts only include candidates in scope. Filters `preset, from, to, roleId` |
 | GET | `/api/audit` | **Admin+** | Audit trail (newest-first), filters `actorUserId,entityType,entityId,action,from,to` + paging |
+| GET | `/api/maintenance` | required | Maintenance mode state `{ enabled, updatedAt }` |
+| PUT | `/api/maintenance` | **Admin+** | Switch it with `{ enabled }` (400 without it); works during maintenance; audited as `System.MaintenanceOn` / `System.MaintenanceOff` |
 | GET | `/api/user-guide` | required (any role) | User guide, cut to the caller's edition (`{edition, label, chapters}`) |
 | GET | `/api/interviews/assignable-users` | **CanWriteCandidate** | Active users assignable as interviewers (name and email, so not for Interviewers, #278) |
 | GET | `/api/interviews/mine` | required | Interviews the caller is assigned to (+ their eval state) |

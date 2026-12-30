@@ -9,6 +9,7 @@ import { offerableJobOpenings } from '../utils/jobOpenings';
 import NoJobOpeningNotice from './common/NoJobOpeningNotice';
 import { onSessionEnd } from '../services/session';
 import UnsavedChangesGuard from './common/UnsavedChangesGuard';
+import { serverErrorMessage } from '@/lib/evaluationShares';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -164,7 +165,7 @@ export default function JsonImporter({ onDraftsParsed }: Props) {
       } catch (err: any) {
         // 409 = the server already holds a CV with identical content.
         const isDuplicate = err?.response?.status === 409;
-        const message = typeof err?.response?.data === 'string' ? err.response.data : 'Import failed.';
+        const message = serverErrorMessage(err, 'Import failed.');
         setProgress((prev) => ({ ...prev, [row.index]: { status: isDuplicate ? 'duplicate' : 'error', message } }));
       }
     }
@@ -375,7 +376,7 @@ export default function JsonImporter({ onDraftsParsed }: Props) {
               errors will be skipped.
             </span>
           )}
-          <Button onClick={handleImport} disabled={busy || validRows.length === 0 || selectedRoleId == null}>
+          <Button write onClick={handleImport} disabled={busy || validRows.length === 0 || selectedRoleId == null}>
             Import {validRows.length} candidate{validRows.length === 1 ? '' : 's'}
           </Button>
         </div>

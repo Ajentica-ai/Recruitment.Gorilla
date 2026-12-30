@@ -10,6 +10,7 @@ import { Skeleton } from '../../components/common/Loading';
 import { skillColorModifier } from '../../utils/skillColors';
 import type { DeleteRoleResult, UpsertOptionPayload } from '../../types';
 import type { Opt } from './types';
+import { useReadOnly } from '@/maintenance/readOnly';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -52,6 +53,8 @@ export default function OptionChipsTab({
 }) {
   const { addToast } = useToast();
   const queryClient = useQueryClient();
+
+  const readOnly = useReadOnly();
 
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState<Opt | null>(null);
@@ -168,7 +171,7 @@ export default function OptionChipsTab({
               aria-label={`Add a ${noun}`}
               className="grow"
             />
-            <Button
+            <Button write
               type="submit"
               disabled={!draft.trim() || createMutation.isPending}
               className="gap-1.5 shrink-0"
@@ -197,6 +200,7 @@ export default function OptionChipsTab({
                       type="button"
                       className="option-chip__name"
                       onClick={() => openEdit(o)}
+                      disabled={readOnly}
                       aria-label={`Edit ${o.name}`}
                     >
                       {o.name}
@@ -205,7 +209,7 @@ export default function OptionChipsTab({
                       type="button"
                       className="option-chip__remove"
                       onClick={() => setToDelete(o)}
-                      disabled={removeMutation.isPending}
+                      disabled={readOnly || removeMutation.isPending}
                       aria-label={`Delete ${o.name}`}
                       title={`Delete ${o.name}`}
                     >
@@ -295,7 +299,7 @@ export default function OptionChipsTab({
               <Button type="button" variant="outline" onClick={() => setEditing(null)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={updateMutation.isPending}>
+              <Button write type="submit" disabled={updateMutation.isPending}>
                 {updateMutation.isPending ? 'Saving…' : 'Save changes'}
               </Button>
             </DialogFooter>

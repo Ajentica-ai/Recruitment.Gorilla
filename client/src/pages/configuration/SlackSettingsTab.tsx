@@ -202,7 +202,7 @@ export default function SlackSettingsTab() {
                   <span>Save changes to update configuration.</span>
                 )}
               </div>
-              <Button type="submit" disabled={saveMutation.isPending} className="gap-2">
+              <Button write type="submit" disabled={saveMutation.isPending} className="gap-2">
                 <Save className="size-4" />
                 {saveMutation.isPending ? 'Saving settings…' : 'Save settings'}
               </Button>
@@ -287,7 +287,7 @@ export default function SlackSettingsTab() {
               )}
             </Field>
 
-            <Button
+            <Button write
               type="button"
               variant="outline"
               disabled={testMutation.isPending || !testTo.trim()}

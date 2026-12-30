@@ -202,7 +202,7 @@ export default function UsersPage() {
           bar for the action to share a row with, so it keeps a header. */}
       <PageHeader
         actions={
-          <Button onClick={openAdd}>
+          <Button write onClick={openAdd}>
             <UserPlus size={15} strokeWidth={1.75} aria-hidden="true" />
             <span className="ml-1">Add user</span>
           </Button>
@@ -218,7 +218,7 @@ export default function UsersPage() {
           icon={<UserCog size={20} strokeWidth={1.75} aria-hidden="true" />}
           title="No users yet"
           description="Add an account to give someone access to the portal."
-          action={<Button onClick={openAdd}>Add user</Button>}
+          action={<Button write onClick={openAdd}>Add user</Button>}
         />
       ) : (
         <div className="table-wrap">
@@ -276,20 +276,20 @@ export default function UsersPage() {
                   <td data-label="Last login" className="table-muted">{formatDate(u.lastLoginAt)}</td>
                   <td className="col-actions">
                     <RowActions label={`Actions for ${u.name}`}>
-                      <RowAction
+                      <RowAction write
                         icon={<Pencil size={15} strokeWidth={1.75} aria-hidden="true" />}
                         onClick={() => openEdit(u)}
                       >
                         Edit user
                       </RowAction>
-                      <RowAction
+                      <RowAction write
                         icon={<KeyRound size={15} strokeWidth={1.75} aria-hidden="true" />}
                         onClick={() => openReset(u)}
                       >
                         Reset password
                       </RowAction>
                       <div className="menu-panel__divider" />
-                      <RowAction
+                      <RowAction write
                         icon={
                           u.isActive
                             ? <UserX size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -370,7 +370,7 @@ export default function UsersPage() {
             <Button type="button" variant="outline" onClick={() => setShowEdit(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={saveMutation.isPending}>
+            <Button write type="submit" disabled={saveMutation.isPending}>
               {saveMutation.isPending ? 'Saving…' : 'Save'}
             </Button>
           </DialogFooter>
@@ -429,7 +429,7 @@ export default function UsersPage() {
             <Button type="button" variant="outline" onClick={() => setResetTarget(null)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={resetMutation.isPending}>
+            <Button write type="submit" disabled={resetMutation.isPending}>
               {resetMutation.isPending ? 'Saving…' : 'Reset password'}
             </Button>
           </DialogFooter>

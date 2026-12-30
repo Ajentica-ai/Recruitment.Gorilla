@@ -243,7 +243,7 @@ export default function ShareEvaluationsDrawer({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Done
             </Button>
-            <Button type="submit" disabled={mutation.isPending}>
+            <Button write type="submit" disabled={mutation.isPending}>
               {mutation.isPending ? (
                 <>
                   <Spinner aria-hidden="true" /> Sharing…

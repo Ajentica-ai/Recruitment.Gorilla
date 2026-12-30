@@ -158,10 +158,10 @@ export default function InterviewPage() {
 
               {isAdminOrAbove && !data.candidate.roleClosed && data.status === 'Scheduled' && (
                 <>
-                  <Button variant="outline" size="sm" onClick={() => setRescheduling(true)}>
+                  <Button write variant="outline" size="sm" onClick={() => setRescheduling(true)}>
                     <CalendarClock size={14} aria-hidden="true" /> Reschedule
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => setCancelling(true)}>
+                  <Button write variant="ghost" size="sm" onClick={() => setCancelling(true)}>
                     <CalendarX size={14} aria-hidden="true" /> Cancel
                   </Button>
                 </>
