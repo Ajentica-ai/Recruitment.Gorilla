@@ -13,6 +13,7 @@ import { SearchableSelect, SearchableMultiSelect } from './SearchableSelect';
 import NoJobOpeningNotice from './common/NoJobOpeningNotice';
 import { offerableJobOpenings } from '../utils/jobOpenings';
 import { useToast } from './ToastStack';
+import { FIELD_LIMITS } from '@/utils/candidateFieldLimits';
 import type { CVDraft, DuplicateCandidate } from '../types';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -221,6 +222,7 @@ export default function CandidateForm({ draft, onSaved, onCancel }: Props) {
         <div className="col-span-12 md:col-span-6">
           <Label>Full name <Req /></Label>
           <Input
+            maxLength={FIELD_LIMITS.fullName}
             value={fullName}
             onChange={(e) => { setFullName(e.target.value); clearFE('fullName'); }}
             aria-invalid={!!fieldErrors.fullName || undefined}
@@ -231,6 +233,7 @@ export default function CandidateForm({ draft, onSaved, onCancel }: Props) {
           <Label>Email <Req /></Label>
           <Input
             type="email"
+            maxLength={FIELD_LIMITS.email}
             value={email}
             onChange={(e) => { setEmail(e.target.value); clearFE('email'); }}
             aria-invalid={!!fieldErrors.email || undefined}
@@ -239,15 +242,16 @@ export default function CandidateForm({ draft, onSaved, onCancel }: Props) {
         </div>
         <div className="col-span-12 md:col-span-6">
           <Label>Phone</Label>
-          <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <Input maxLength={FIELD_LIMITS.phone} value={phone} onChange={(e) => setPhone(e.target.value)} />
         </div>
         <div className="col-span-12 md:col-span-6">
           <Label>Current title</Label>
-          <Input value={currentTitle} onChange={(e) => setCurrentTitle(e.target.value)} />
+          <Input maxLength={FIELD_LIMITS.currentTitle} value={currentTitle} onChange={(e) => setCurrentTitle(e.target.value)} />
         </div>
         <div className="col-span-12 md:col-span-6">
           <Label>Relevant Experience <Req /></Label>
           <Input
+            maxLength={FIELD_LIMITS.relevantExperience}
             value={relevantExperience}
             placeholder="e.g. 3 Years"
             onChange={(e) => { setRelevantExperience(e.target.value); clearFE('relevantExperience'); }}
@@ -257,15 +261,15 @@ export default function CandidateForm({ draft, onSaved, onCancel }: Props) {
         </div>
         <div className="col-span-12 md:col-span-6">
           <Label>LinkedIn URL</Label>
-          <Input value={linkedInUrl} onChange={(e) => setLinkedInUrl(e.target.value)} />
+          <Input maxLength={FIELD_LIMITS.url} value={linkedInUrl} onChange={(e) => setLinkedInUrl(e.target.value)} />
         </div>
         <div className="col-span-12 md:col-span-6">
           <Label>GitHub URL</Label>
-          <Input value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} />
+          <Input maxLength={FIELD_LIMITS.url} value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} />
         </div>
         <div className="col-span-12 md:col-span-6">
           <Label>Portfolio website</Label>
-          <Input value={portfolioUrl} onChange={(e) => setPortfolioUrl(e.target.value)} />
+          <Input maxLength={FIELD_LIMITS.url} value={portfolioUrl} onChange={(e) => setPortfolioUrl(e.target.value)} />
         </div>
         <div className="col-span-12 md:col-span-6">
           <Label>Role applied for <Req /></Label>
@@ -302,6 +306,7 @@ export default function CandidateForm({ draft, onSaved, onCancel }: Props) {
         <div className="col-span-12 md:col-span-6">
           <Label>Source detail</Label>
           <Input
+            maxLength={FIELD_LIMITS.sourceDetail}
             value={sourceDetail}
             onChange={(e) => setSourceDetail(e.target.value)}
             placeholder="Agency, campaign or board name"

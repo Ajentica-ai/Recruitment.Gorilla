@@ -91,6 +91,16 @@ describe('AddStatusModal', () => {
     });
   });
 
+  it("shows the server's reason when a status change is refused (#270)", async () => {
+    vi.mocked(addStatus).mockRejectedValue({ response: { status: 400, data: 'Task details cannot be longer than 1000 characters.' } });
+    renderWithProviders(<AddStatusModal candidateId={42} initialStatus="Recommended" show onHide={vi.fn()} onAdded={vi.fn()} />);
+
+    await screen.findByDisplayValue('Recommended');
+    await userEvent.click(screen.getByRole('button', { name: /save status/i }));
+
+    expect(await screen.findByText('Task details cannot be longer than 1000 characters.')).toBeInTheDocument();
+  });
+
   describe('emailing the candidate (#15)', () => {
     const options = (enabled: boolean) => [
       { key: 'StatusUpdate', name: 'Status update', enabled: false, statuses: [] },

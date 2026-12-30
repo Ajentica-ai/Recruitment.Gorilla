@@ -1,3 +1,5 @@
+import { FIELD_LIMITS } from '@/utils/candidateFieldLimits';
+import { serverErrorMessage } from '@/lib/evaluationShares';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import ShareEarlierRoundsField from './ShareEarlierRoundsField';
@@ -176,10 +178,7 @@ export default function AddStatusModal({
       addToast(`Status updated to '${status}'.`);
       onAdded();
     },
-    onError: (err: any) => {
-      const msg = err?.response?.data?.message || 'Failed to add status.';
-      addToast(msg, 'danger');
-    },
+    onError: (err) => addToast(serverErrorMessage(err, 'Failed to add status.'), 'danger'),
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -256,6 +255,7 @@ export default function AddStatusModal({
                 </Label>
                 <Textarea
                   rows={2}
+                  maxLength={FIELD_LIMITS.statusText}
                   value={taskDetails}
                   onChange={(e) => {
                     setTaskDetails(e.target.value);
@@ -274,6 +274,7 @@ export default function AddStatusModal({
                 </Label>
                 <Input
                   type="url"
+                  maxLength={FIELD_LIMITS.statusText}
                   value={submissionUrl}
                   onChange={(e) => {
                     setSubmissionUrl(e.target.value);
@@ -384,6 +385,7 @@ export default function AddStatusModal({
                       ? ''
                       : 'Comment (optional)'
                 }
+                maxLength={backdating ? FIELD_LIMITS.statusText : undefined}
                 value={comment}
                 onChange={(e) => {
                   setComment(e.target.value);

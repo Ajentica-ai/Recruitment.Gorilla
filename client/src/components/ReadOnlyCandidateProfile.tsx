@@ -31,6 +31,7 @@ import { externalUrl } from '../utils/externalUrl';
 import CvPreviewDialog, { type CvPreview } from './CvPreviewDialog';
 import ReferrerLookupField, { useReferrer } from './ReferrerLookupField';
 import SearchableDropdown, { SearchableMultiSelect } from './SearchableSelect';
+import { FIELD_LIMITS } from '@/utils/candidateFieldLimits';
 import type { CandidateDetail, UpdateCandidatePayload } from '../types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -445,6 +446,7 @@ export default function ReadOnlyCandidateProfile({
                     <Label className="text-xs font-semibold">Current Title</Label>
                     <Input
                       className="h-8 text-xs bg-card"
+                      maxLength={FIELD_LIMITS.currentTitle}
                       value={form.currentTitle}
                       onChange={(e) => setForm((f) => ({ ...f, currentTitle: e.target.value }))}
                       placeholder="e.g. Senior Backend Engineer"
@@ -466,6 +468,7 @@ export default function ReadOnlyCandidateProfile({
                     <Label className="text-xs font-semibold">Relevant Experience *</Label>
                     <Input
                       className="h-8 text-xs bg-card"
+                      maxLength={FIELD_LIMITS.relevantExperience}
                       value={form.relevantExperience}
                       onChange={(e) => setForm((f) => ({ ...f, relevantExperience: e.target.value }))}
                       placeholder="e.g. 4 Years"
@@ -478,6 +481,7 @@ export default function ReadOnlyCandidateProfile({
                     <Label className="text-xs font-semibold">Location</Label>
                     <Input
                       className="h-8 text-xs bg-card"
+                      maxLength={FIELD_LIMITS.location}
                       value={form.location}
                       onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
                       placeholder="e.g. Dhaka, Bangladesh"
@@ -528,6 +532,7 @@ export default function ReadOnlyCandidateProfile({
                   <Label className="text-[11px] font-medium">LinkedIn URL</Label>
                   <Input
                     className="h-7 text-xs bg-card"
+                    maxLength={FIELD_LIMITS.url}
                     value={form.linkedInUrl}
                     onChange={(e) => setForm((f) => ({ ...f, linkedInUrl: e.target.value }))}
                     placeholder="https://linkedin.com/in/…"
@@ -537,6 +542,7 @@ export default function ReadOnlyCandidateProfile({
                   <Label className="text-[11px] font-medium">GitHub URL</Label>
                   <Input
                     className="h-7 text-xs bg-card"
+                    maxLength={FIELD_LIMITS.url}
                     value={form.githubUrl}
                     onChange={(e) => setForm((f) => ({ ...f, githubUrl: e.target.value }))}
                     placeholder="https://github.com/…"
@@ -546,6 +552,7 @@ export default function ReadOnlyCandidateProfile({
                   <Label className="text-[11px] font-medium">Portfolio / Website</Label>
                   <Input
                     className="h-7 text-xs bg-card"
+                    maxLength={FIELD_LIMITS.url}
                     value={form.portfolioUrl}
                     onChange={(e) => setForm((f) => ({ ...f, portfolioUrl: e.target.value }))}
                     placeholder="https://…"
@@ -555,6 +562,7 @@ export default function ReadOnlyCandidateProfile({
                   <Label className="text-[11px] font-medium">LeetCode URL</Label>
                   <Input
                     className="h-7 text-xs bg-card"
+                    maxLength={FIELD_LIMITS.url}
                     value={form.leetCodeUrl}
                     onChange={(e) => setForm((f) => ({ ...f, leetCodeUrl: e.target.value }))}
                     placeholder="https://leetcode.com/…"
@@ -564,6 +572,7 @@ export default function ReadOnlyCandidateProfile({
                   <Label className="text-[11px] font-medium">Codeforces URL</Label>
                   <Input
                     className="h-7 text-xs bg-card"
+                    maxLength={FIELD_LIMITS.url}
                     value={form.codeforcesUrl}
                     onChange={(e) => setForm((f) => ({ ...f, codeforcesUrl: e.target.value }))}
                     placeholder="https://codeforces.com/…"
@@ -573,6 +582,7 @@ export default function ReadOnlyCandidateProfile({
                   <Label className="text-[11px] font-medium">HackerRank URL</Label>
                   <Input
                     className="h-7 text-xs bg-card"
+                    maxLength={FIELD_LIMITS.url}
                     value={form.hackerRankUrl}
                     onChange={(e) => setForm((f) => ({ ...f, hackerRankUrl: e.target.value }))}
                     placeholder="https://hackerrank.com/…"
@@ -675,6 +685,7 @@ export default function ReadOnlyCandidateProfile({
                   <Label className="text-xs font-semibold">Full Name *</Label>
                   <Input
                     className="h-8 text-xs bg-card"
+                    maxLength={FIELD_LIMITS.fullName}
                     value={form.fullName}
                     onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))}
                   />
@@ -684,6 +695,7 @@ export default function ReadOnlyCandidateProfile({
                   <Label className="text-xs font-semibold">Email *</Label>
                   <Input
                     className="h-8 text-xs bg-card"
+                    maxLength={FIELD_LIMITS.email}
                     value={form.email}
                     onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                   />
@@ -693,6 +705,7 @@ export default function ReadOnlyCandidateProfile({
                   <Label className="text-xs font-semibold">Phone</Label>
                   <Input
                     className="h-8 text-xs bg-card"
+                    maxLength={FIELD_LIMITS.phone}
                     value={form.phone}
                     onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
                   />
@@ -714,6 +727,7 @@ export default function ReadOnlyCandidateProfile({
                   <Label className="text-xs font-semibold">Source Detail / Link</Label>
                   <Input
                     className="h-8 text-xs bg-card"
+                    maxLength={FIELD_LIMITS.sourceDetail}
                     value={form.sourceDetail}
                     onChange={(e) => setForm((f) => ({ ...f, sourceDetail: e.target.value }))}
                     placeholder="e.g. BDJobs / Event name"
