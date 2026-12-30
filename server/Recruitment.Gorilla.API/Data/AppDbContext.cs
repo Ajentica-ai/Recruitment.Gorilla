@@ -83,6 +83,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(c => c.ReferenceEmployeeId).HasMaxLength(100);
             e.Property(c => c.ReferenceSource).HasMaxLength(20);
             e.HasIndex(c => c.ReferenceEmployeeId);
+            // Duplicate check, list filter and KPIs, default sort (#277).
+            e.HasIndex(c => c.Email);
+            e.HasIndex(c => c.CurrentStatus);
+            e.HasIndex(c => c.CreatedAt);
             e.Property(c => c.CurrentStatus).HasMaxLength(100).IsRequired();
             e.Property(c => c.BatchId).HasMaxLength(100);
             e.Property(c => c.BatchName).HasMaxLength(255);
@@ -122,6 +126,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(f => f.FileType).HasMaxLength(10).IsRequired();
             e.Property(f => f.FileHash).HasMaxLength(64);
             e.HasIndex(f => f.FileHash);
+            e.HasIndex(f => f.StoredFileName);
             e.Property(f => f.RawText).HasColumnType("longtext");
             e.HasIndex(f => f.RawText).IsFullText();
             e.HasOne(f => f.Candidate)
@@ -254,6 +259,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(t => t.ReplacedByTokenHash).HasMaxLength(100);
             e.Ignore(t => t.IsActive);
             e.HasIndex(t => t.TokenHash).IsUnique();
+            e.HasIndex(t => t.Username); // revoking all of a user's tokens
         });
 
         modelBuilder.Entity<StatusOption>(e =>
@@ -826,6 +832,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(d => d.UploadedByUserId);
             e.HasIndex(d => d.CreatedAt);
             e.HasIndex(d => d.FileHash);
+            e.HasIndex(d => d.StoredFileName);
 
             e.HasOne(d => d.RoleAppliedOption)
              .WithMany()

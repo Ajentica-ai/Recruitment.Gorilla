@@ -864,3 +864,10 @@
 - 2026-12-30T11:26Z [claude] RG-276 PHASE PLAN→CONSTRUCT @9f5c230: plan approved
 - 2026-12-30T11:26Z [claude] RG-276 DONE @9f5c230: claim on checked status, atomic cancel; dotnet 1407, vitest 575
 - 2026-12-30T11:26Z [claude] RG-276 SIDE-EFFECT @9f5c230: pushed the branch and opened a PR onto fix/RG-275/Delete-candidate-files
+- 2026-12-30T11:27Z [claude] RG-277 CREATED @4fb86b4: assigned to FHShubho, set to In Development
+- 2026-12-30T11:27Z [claude] RG-277 DECISION @4fb86b4: Keep them 30 days, configurable, never less than one
+- 2026-12-30T11:27Z [claude] RG-277 DECISION @4fb86b4: A new daily HousekeepingWorker, which #280 also uses for log files
+- 2026-12-30T11:27Z [claude] RG-277 BRANCH @4fb86b4: feature/RG-277/Token-purge-and-indexes off fix/RG-276/Concurrent-status-change (user confirmed)
+- 2026-12-30T11:27Z [claude] RG-277 PHASE PLAN→CONSTRUCT @4fb86b4: plan approved
+- 2026-12-30T11:27Z [claude] RG-277 DONE @4fb86b4: daily purge, six indexes, 2 s on 200k rows; dotnet 1410
+- 2026-12-30T11:27Z [claude] RG-277 SIDE-EFFECT @4fb86b4: pushed the branch and opened a PR onto fix/RG-276/Concurrent-status-change
