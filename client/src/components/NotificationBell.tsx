@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { getNotifications, markAllNotificationsRead, markNotificationRead } from '@/services/api';
@@ -25,6 +27,9 @@ const relativeTime = (iso: string): string => {
   if (days < 30) return `${days}d ago`;
   return new Date(iso).toLocaleDateString();
 };
+
+/** Text in the menu that is there to be read, not chosen. */
+const NOTE = 'text-[length:var(--text-sm)] font-normal text-muted-foreground data-[disabled]:opacity-100';
 
 /** Topbar notification bell: unread dot + a panel of recent notifications. */
 export default function NotificationBell() {
@@ -87,55 +92,63 @@ export default function NotificationBell() {
         </Button>
       </DropdownMenuTrigger>
 
+      {/* Radix menus skip anything that is not a menu item when the arrow keys move, so everything here is one (#289). */}
       <DropdownMenuContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
           <span className="text-[length:var(--text-md)] font-semibold">Notifications</span>
           {unread > 0 && (
-            <Button
-              variant="link"
-              size="sm"
-              className="h-auto p-0"
-              onClick={() => readAll.mutate()}
-              disabled={readAll.isPending}
+            <DropdownMenuItem
+              className="cursor-pointer px-1.5 py-0.5 text-[length:var(--text-sm)] font-semibold text-[var(--primary-hover)] focus:text-accent-foreground"
+              onSelect={(e) => {
+                e.preventDefault(); // The panel stays open to show the result.
+                if (!readAll.isPending) readAll.mutate();
+              }}
             >
               Mark all read
-            </Button>
+            </DropdownMenuItem>
           )}
         </div>
 
         {isLoadingError ? (
-          <div className="flex flex-col items-center gap-2 px-4 py-6 text-center" role="alert">
-            <p className="text-[length:var(--text-sm)] text-muted-foreground">Couldn't load your notifications.</p>
-            <Button variant="outline" size="sm" onClick={() => void refetch()}>
+          <div className="flex flex-col items-center gap-1 px-4 py-4">
+            <DropdownMenuItem disabled className={NOTE}>
+              Couldn't load your notifications.
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="cursor-pointer border border-border"
+              onSelect={(e) => {
+                e.preventDefault();
+                void refetch();
+              }}
+            >
               Try again
-            </Button>
+            </DropdownMenuItem>
           </div>
         ) : items.length === 0 ? (
-          <p className="px-4 py-6 text-center text-[length:var(--text-sm)] text-muted-foreground">
+          <DropdownMenuItem disabled className={cn(NOTE, 'justify-center px-4 py-6')}>
             No notifications.
-          </p>
+          </DropdownMenuItem>
         ) : (
-          <div className="max-h-80 overflow-y-auto p-1">
+          <DropdownMenuGroup className="max-h-80 overflow-y-auto p-1">
             {items.map((n) => (
-              <button
+              <DropdownMenuItem
                 key={n.id}
-                type="button"
+                textValue={n.title}
                 className={cn(
-                  'flex w-full flex-col gap-0.5 rounded-[var(--radius-md)] px-2 py-2 text-left',
-                  'transition-colors duration-[var(--dur-fast)] hover:bg-accent',
-                  'focus-visible:ring-[3px] focus-visible:ring-[var(--focus-ring)] outline-none',
+                  'w-full cursor-pointer flex-col items-stretch gap-0.5 py-2 text-left',
                   // Unread is carried by weight and a dot, not by a tinted
-                  // row — a list where half the rows are tinted reads as a
+                  // row: a list where half the rows are tinted reads as a
                   // selection, not as a read state.
-                  !n.isRead && 'font-medium',
+                  n.isRead && 'font-normal',
                 )}
-                onClick={() => openItem(n)}
+                onSelect={() => openItem(n)}
               >
                 <span className="flex items-center gap-2">
                   {!n.isRead && (
                     <span className="size-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />
                   )}
                   <span className="min-w-0 flex-1 truncate text-[length:var(--text-md)] text-foreground">
+                    {!n.isRead && <span className="sr-only">Unread: </span>}
                     {n.title}
                   </span>
                   <span className="shrink-0 text-[length:var(--text-2xs)] text-muted-foreground">
@@ -150,9 +163,9 @@ export default function NotificationBell() {
                 >
                   {n.message}
                 </span>
-              </button>
+              </DropdownMenuItem>
             ))}
-          </div>
+          </DropdownMenuGroup>
         )}
       </DropdownMenuContent>
     </DropdownMenu>
