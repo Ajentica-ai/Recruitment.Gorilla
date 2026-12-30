@@ -68,9 +68,10 @@ public class CVUploadController(
 
         ParsedCVResult parsed;
         bool readFromScan;
+        string rawText;
         try
         {
-            (parsed, readFromScan) = parser.ParseDetailed(fullPath, fileType, UsableOcrText(ocrText, file.FileName));
+            (parsed, readFromScan, rawText) = parser.ParseDetailed(fullPath, fileType, UsableOcrText(ocrText, file.FileName));
         }
         catch (Exception ex)
         {
@@ -102,7 +103,8 @@ public class CVUploadController(
             roleAppliedOptionId: roleAppliedOptionId,
             fileHash: fileHash,
             relevantExperience: CVParserService.EstimateRelevantExperience(parsed.Experiences, DateTime.UtcNow),
-            readFromScan: readFromScan);
+            readFromScan: readFromScan,
+            rawText: rawText);
 
         var eduDtos = parsed.Educations.Select((e, i) => new CandidateEducationDto(i + 1, e.Degree, e.Institution, e.GraduationYear, e.Cgpa)).ToList();
         var expDtos = parsed.Experiences.Select((e, i) => new CandidateExperienceDto(i + 1, e.JobTitle, e.Company, e.Duration, e.Description)).ToList();

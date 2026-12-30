@@ -694,6 +694,12 @@ export const previewCvFile = async (
   return { url: URL.createObjectURL(blob), contentType };
 };
 
+/** The text read from a CV: null when it has not been read yet, empty when the file has none (#14). */
+export const getCvText = async (candidateId: number, fileId: number): Promise<{ text: string | null }> => {
+  const { data } = await api.get<{ text: string | null }>(`${cvPath(candidateId, fileId, false)}/text`);
+  return data;
+};
+
 // ----- Interviews & evaluations -----
 export const getAssignableUsers = async (): Promise<AssignableUser[]> => {
   const { data } = await api.get<AssignableUser[]>('/interviews/assignable-users');

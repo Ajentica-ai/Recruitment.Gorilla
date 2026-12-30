@@ -29,8 +29,8 @@ The core profile. Holds a **denormalized `CurrentStatus`** for fast list queries
 | Phone | varchar(50) | nullable |
 | CurrentTitle | varchar(200) | nullable |
 | RelevantExperience | varchar(100) | **required** free text (e.g. "3 Years"); existing rows backfilled to "0 Years" by migration `AddCandidateRelevantExperience` |
-| Skills | text | nullable |
-| Summary | text | nullable |
+| Skills | longtext | nullable; FULLTEXT index with Summary (#14) |
+| Summary | longtext | nullable |
 | LinkedInUrl | varchar(500) | nullable |
 | GithubUrl | varchar(500) | nullable; auto-parsed from CV when present |
 | PortfolioUrl | varchar(500) | nullable |
@@ -63,6 +63,7 @@ One row per uploaded file. The physical file is on disk under `Uploads/` as `{GU
 | FileSizeBytes | bigint | |
 | ReadFromScan | bool | True when the file had no text layer and its fields were read from browser OCR text (#260). Default false. |
 | FileHash | varchar(64)? | SHA-256 of the content (hex), indexed. Copied from the draft on approval. Null on rows stored before hashing existed until a same-size upload backfills it. |
+| RawText | longtext? | The text read from the CV, for search (#14). FULLTEXT index. Null = not read yet, empty = nothing readable. `CandidateDrafts.RawText` holds it until approval. See [full-text-cv-search.md](specs/full-text-cv-search.md). |
 | UploadedAt | datetime | |
 
 **Duplicate CVs are blocked.** `CandidateDrafts.FileHash` holds the same hash. `POST /api/cvupload` returns **409** when an identical file is in a `Pending` draft or attached to a candidate (`CandidateDraftService.FindDuplicateUploadAsync`). Discarded drafts and deleted candidates do not block. The check is global, not owner-scoped, and its message names no candidate.

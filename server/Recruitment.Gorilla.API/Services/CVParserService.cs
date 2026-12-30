@@ -115,6 +115,37 @@ public class CVParserService
 
     public ParsedCVResult Parse(string filePath, string fileType) => ParseDetailed(filePath, fileType, null).Result;
 
+    /// <summary>The most text kept per CV. Far above any real CV; it stops a pathological file bloating the table.</summary>
+    public const int MaxStoredTextChars = 500_000;
+
+    /// <summary>The file's own text for search (#14), or an empty string when it has none or cannot be opened.</summary>
+    public string ReadTextOrEmpty(string filePath, string fileType)
+    {
+        try
+        {
+            return ForStorage(ReadText(filePath, fileType, []));
+        }
+        catch (Exception)
+        {
+            // PdfPig and Open XML throw their own unrelated types for a damaged or protected file (#236).
+            return string.Empty;
+        }
+    }
+
+    private static string ForStorage(string text)
+    {
+        text = text.Trim();
+        return text.Length > MaxStoredTextChars ? text[..MaxStoredTextChars] : text;
+    }
+
+    private static string ReadText(string filePath, string fileType, List<string> hyperlinks) =>
+        fileType.ToUpperInvariant() switch
+        {
+            "PDF" => ExtractPdfText(filePath, hyperlinks),
+            "TXT" => File.ReadAllText(filePath),
+            _ => ExtractWordText(filePath)
+        };
+
     /// <summary>Fewer characters than this in a file's own text means it has no usable text layer (a scan).</summary>
     public const int MinTextLayerChars = 40;
 
@@ -122,25 +153,21 @@ public class CVParserService
     /// Parses a CV. When the file has no text layer of its own (a scanned PDF) and the browser supplied OCR text,
     /// that text is repaired and parsed instead, and <c>ReadFromScan</c> is true so the reviewer can be told. OCR text
     /// is only used for such files: a file with real text is always read from the file itself.
+    /// <c>Text</c> is the text the fields came from, kept for search (#14).
     /// </summary>
-    public (ParsedCVResult Result, bool ReadFromScan) ParseDetailed(string filePath, string fileType, string? ocrText)
+    public (ParsedCVResult Result, bool ReadFromScan, string Text) ParseDetailed(string filePath, string fileType, string? ocrText)
     {
         var hyperlinks = new List<string>();
-        var text = fileType.ToUpperInvariant() switch
-        {
-            "PDF" => ExtractPdfText(filePath, hyperlinks),
-            "TXT" => File.ReadAllText(filePath),
-            _ => ExtractWordText(filePath)
-        };
+        var text = ReadText(filePath, fileType, hyperlinks);
 
         var hasTextLayer = text.Count(c => !char.IsWhiteSpace(c)) >= MinTextLayerChars;
         if (!hasTextLayer && !string.IsNullOrWhiteSpace(ocrText))
         {
             var repaired = OcrTextRepair.Repair(ocrText);
             if (repaired.Count(c => !char.IsWhiteSpace(c)) >= MinTextLayerChars)
-                return (ExtractFields(repaired, hyperlinks), true);
+                return (ExtractFields(repaired, hyperlinks), true, ForStorage(repaired));
         }
-        return (ExtractFields(text, hyperlinks), false);
+        return (ExtractFields(text, hyperlinks), false, ForStorage(text));
     }
 
     private static string ExtractPdfText(string filePath, List<string> hyperlinks)

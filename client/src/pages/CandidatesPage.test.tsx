@@ -71,6 +71,12 @@ describe('CandidatesPage URL filters (#195)', () => {
     expect(getCandidates).toHaveBeenCalledWith(expect.objectContaining({ bucket }));
   });
 
+  it('carries the search to the candidate, so their CV can open with it marked (#14)', async () => {
+    renderAt('/candidates?q=C%23');
+
+    expect(await screen.findByRole('link', { name: 'Ada Lovelace' })).toHaveAttribute('href', '/candidates/1?q=C%23');
+  });
+
   it('sends the batch filter to the API', async () => {
     renderAt('/candidates?batch=Spring%20intake');
 

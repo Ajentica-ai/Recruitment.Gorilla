@@ -236,7 +236,8 @@ public class CandidateImportService(
 
     /// <summary>Saves a validated entry and its stored CV as a Pending draft owned by the caller.</summary>
     public async Task<CVDraftDto> CreateDraftAsync(
-        ImportCandidateEntryDto entry, ImportValidation validation, StoredCvFile file, string? batchId, string? batchName)
+        ImportCandidateEntryDto entry, ImportValidation validation, StoredCvFile file, string? batchId, string? batchName,
+        string? rawText = null)
     {
         var educations = entry.Educations?
             .Select((e, i) => new CandidateEducationDto(i + 1, e.Degree!, e.Institution!, e.GraduationYear, e.Cgpa))
@@ -252,6 +253,7 @@ public class CandidateImportService(
             FileType = file.FileType,
             FileSizeBytes = file.FileSizeBytes,
             FileHash = file.FileHash,
+            RawText = rawText,
             BatchId = batchId,
             BatchName = batchName,
             FullName = entry.FullName,

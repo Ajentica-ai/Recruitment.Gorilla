@@ -129,17 +129,29 @@ public class CandidatesController(
     [HttpGet("{id}/cv/{fileId}")]
     public async Task<IActionResult> GetCvFile(int id, int fileId)
     {
-        // Enforce read scope before serving the file. Assigned interviewers get access to
-        // the candidate's CV too (parallels the interview page bypassing owner-scope).
-        if (await candidateService.GetCurrentStatusIfAccessibleAsync(id, ReadOwnerScope) is null &&
-            !await interviewService.IsAssignedInterviewerForCandidateAsync(id, currentUser.UserId ?? 0))
-            return NotFound();
+        if (!await CanReadCvAsync(id)) return NotFound();
 
         var file = await candidateService.GetCvFileAsync(id, fileId);
         return file is null
             ? NotFound()
             : PhysicalFile(file.PhysicalPath, file.ContentType, file.OriginalFileName);
     }
+
+    /// <summary>The CV's text, for the viewer's Text tab (#14). Same access rule as the file itself.</summary>
+    [HttpGet("{id}/cv/{fileId}/text")]
+    public async Task<IActionResult> GetCvText(int id, int fileId)
+    {
+        if (!await CanReadCvAsync(id)) return NotFound();
+
+        var text = await candidateService.GetCvTextAsync(id, fileId);
+        return text is null ? NotFound() : Ok(text);
+    }
+
+    // Read scope for a CV. Assigned interviewers get access to the candidate's CV too
+    // (parallels the interview page bypassing owner-scope).
+    private async Task<bool> CanReadCvAsync(int candidateId) =>
+        await candidateService.GetCurrentStatusIfAccessibleAsync(candidateId, ReadOwnerScope) is not null ||
+        await interviewService.IsAssignedInterviewerForCandidateAsync(candidateId, currentUser.UserId ?? 0);
 
     // Deleting a candidate (and its CV files) is restricted to Admin+ — Recruiters can't delete,
     // not even candidates they own.

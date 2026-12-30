@@ -1,9 +1,10 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ChevronRight } from 'lucide-react';
 
 import Avatar from '@/components/common/Avatar';
 import { calculateDaysInStage, formatStageAge, isStageStagnant } from '@/utils/stagnantStage';
+import { candidateHref } from '@/utils/searchTerms';
 import { cn } from '@/lib/utils';
 import type { CandidateListItem } from '@/types';
 
@@ -28,6 +29,7 @@ export interface KanbanCardProps {
  * on a board where the primary interaction is dragging.
  */
 export default function KanbanCard({ candidate, onAdvanceClick, canWrite }: KanbanCardProps) {
+  const search = useSearchParams()[0].get('q');
   const stageDate = candidate.updatedAt || candidate.createdAt;
   const daysInStage = calculateDaysInStage(stageDate);
   const isStagnant = isStageStagnant(stageDate, candidate.currentStatus);
@@ -59,7 +61,7 @@ export default function KanbanCard({ candidate, onAdvanceClick, canWrite }: Kanb
         <Avatar name={candidate.fullName} email={candidate.email} size="sm" className="mt-px" />
         <div className="flex min-w-0 flex-1 flex-col">
           <Link
-            to={`/candidates/${candidate.id}`}
+            to={candidateHref(candidate.id, search)}
             className="kanban-card__name truncate"
             title={candidate.fullName}
           >

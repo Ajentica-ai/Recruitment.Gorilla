@@ -127,6 +127,29 @@ public sealed class ApiFixture : IAsyncLifetime
         return candidate.Id;
     }
 
+    /// <summary>Inserts a candidate with one CV file holding <paramref name="cvText"/> as its extracted text (#14).</summary>
+    public async Task<int> NewCandidateWithCvAsync(int ownerUserId, string? cvText, string? skills = null, string? summary = null)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var candidate = new Candidate
+        {
+            FullName = "Search Person", Email = $"{Guid.NewGuid():N}@test.local", OwnerUserId = ownerUserId,
+            Skills = skills, Summary = summary,
+            CVFiles = [new CVFile { OriginalFileName = "cv.pdf", StoredFileName = $"{Guid.NewGuid()}.pdf", FileType = "PDF", RawText = cvText }],
+        };
+        db.Candidates.Add(candidate);
+        await db.SaveChangesAsync();
+        return candidate.Id;
+    }
+
+    public async Task<int> CvFileIdAsync(int candidateId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.CVFiles.Where(f => f.CandidateId == candidateId).Select(f => f.Id).SingleAsync();
+    }
+
     /// <summary>
     /// Inserts a pending CV draft uploaded by <paramref name="uploaderUserId"/> under a server-style
     /// stored name, and returns that name. No file is written; nothing here reads it from disk.

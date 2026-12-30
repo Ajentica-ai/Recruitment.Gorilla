@@ -100,6 +100,9 @@ namespace Recruitment.Gorilla.API.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("varchar(500)");
 
+                    b.Property<string>("RawText")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("StoredFileName")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -113,6 +116,9 @@ namespace Recruitment.Gorilla.API.Migrations
                     b.HasIndex("CandidateId");
 
                     b.HasIndex("FileHash");
+
+                    b.HasIndex("RawText")
+                        .HasAnnotation("MySql:FullTextIndex", true);
 
                     b.ToTable("CVFiles");
                 });
@@ -245,6 +251,9 @@ namespace Recruitment.Gorilla.API.Migrations
 
                     b.HasIndex("SourceOptionId");
 
+                    b.HasIndex("Skills", "Summary")
+                        .HasAnnotation("MySql:FullTextIndex", true);
+
                     b.ToTable("Candidates");
                 });
 
@@ -339,6 +348,9 @@ namespace Recruitment.Gorilla.API.Migrations
                     b.Property<string>("PortfolioUrl")
                         .HasMaxLength(500)
                         .HasColumnType("varchar(500)");
+
+                    b.Property<string>("RawText")
+                        .HasColumnType("longtext");
 
                     b.Property<bool>("ReadFromScan")
                         .HasColumnType("tinyint(1)");

@@ -322,7 +322,8 @@ public class CandidateDraftService(
         int? roleAppliedOptionId = null,
         string? fileHash = null,
         string? relevantExperience = null,
-        bool readFromScan = false)
+        bool readFromScan = false,
+        string? rawText = null)
     {
         var eduDtos = educations?.Select((e, idx) => new CandidateEducationDto(idx + 1, e.Degree, e.Institution, e.GraduationYear, e.Cgpa)).ToList();
         var expDtos = experiences?.Select((e, idx) => new CandidateExperienceDto(idx + 1, e.JobTitle, e.Company, e.Duration, e.Description, e.StartMonth, e.EndMonth)).ToList();
@@ -335,6 +336,7 @@ public class CandidateDraftService(
             FileSizeBytes = fileSizeBytes,
             FileHash = fileHash,
             ReadFromScan = readFromScan,
+            RawText = rawText,
             BatchId = batchId,
             BatchName = batchName,
             FullName = fullName,
@@ -525,6 +527,7 @@ public class CandidateDraftService(
             FileType = draft.FileType,
             FileSizeBytes = draft.FileSizeBytes,
             FileHash = draft.FileHash,
+            RawText = draft.RawText,
             UploadedAt = DateTime.UtcNow
         };
         db.CVFiles.Add(cvFile);
@@ -560,6 +563,7 @@ public class CandidateDraftService(
 
         // Mark draft as approved
         draft.Status = "Approved";
+        draft.RawText = null; // The candidate's CV holds it now; one copy is enough.
         draft.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync();

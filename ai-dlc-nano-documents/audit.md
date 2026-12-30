@@ -780,3 +780,9 @@
 - 2026-11-23T08:34Z [claude] RG-264 PHASE CONSTRUCT→WRAP-UP @82f9f86: dotnet 1057 + vitest 472 pass; scratch browser check ok (DB dropped)
 - 2026-11-23T08:34Z [claude] RG-264 DONE @82f9f86: forced password change enforced on API; uncommitted
 - 2026-11-23T09:32Z [claude] RG-264 REVISED @82f9f86: extra browser checks: pending Admin + CV upload hub (12 passed); scratch DB dropped
+- 2026-12-30T08:18Z [claude] RG-14 CREATED @b610d9b: full-text CV search; stack order 14, 15, 157, 165, 267, 268, 269
+- 2026-12-30T08:18Z [claude] RG-14 SIDE-EFFECT @b610d9b: assigned FHShubho to the 7 issues (others kept); #14 set to In Development
+- 2026-12-30T08:18Z [claude] RG-14 DECISION @b610d9b: text in a DB column only; Text tab in the CV viewer; push + stacked PR per issue (user confirmed)
+- 2026-12-30T08:18Z [claude] RG-14 BRANCH @b610d9b: feature/RG-14/Full-text-CV-search off origin/develop (user confirmed)
+- 2026-12-30T08:18Z [claude] RG-14 PHASE PLAN→CONSTRUCT @b610d9b: plan approved
+- 2026-12-30T08:24Z [claude] RG-14 DONE @8e63ca1: CV text column + FULLTEXT, boolean search, Text view, backfill; dotnet 1167 and vitest 498 ok

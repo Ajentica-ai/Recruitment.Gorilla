@@ -236,6 +236,9 @@ public record CVFileDto(
     DateTime UploadedAt
 );
 
+/// <summary>The text read from a CV. Null = not read yet, empty = the file has no readable text.</summary>
+public record CvTextDto(string? Text);
+
 public record StatusHistoryDto(
     int Id,
     string Status,

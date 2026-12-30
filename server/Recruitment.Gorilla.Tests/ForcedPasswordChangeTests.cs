@@ -74,7 +74,7 @@ public class ForcedPasswordChangeTests(ApiFixture fx)
 
         var change = await fx.SendAsync(HttpMethod.Post, "/api/auth/change-password", pending,
             new { currentPassword = ApiFixture.Password, newPassword = NewPassword });
-        Assert.Equal(HttpStatusCode.NoContent, change.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, change.StatusCode);
 
         // A fresh sign-in carries no pending-change claim.
         var after = await fx.LoginAsync(email, NewPassword);

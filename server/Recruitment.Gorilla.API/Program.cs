@@ -71,6 +71,8 @@ builder.Services.AddScoped<EvaluationRubricService>();
 builder.Services.AddScoped<AnalyticsService>();
 builder.Services.AddScoped<CandidateDraftService>();
 builder.Services.AddScoped<CvFileIntake>();
+builder.Services.AddScoped<CvTextBackfillService>();
+builder.Services.AddHostedService<CvTextBackfillWorker>();
 builder.Services.AddScoped<CandidateImportService>();
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddSingleton<UserGuideService>();

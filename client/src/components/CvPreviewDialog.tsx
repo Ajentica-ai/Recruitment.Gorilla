@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { Download, FileText } from 'lucide-react';
 import { downloadCvFile } from '../services/api';
+import { wantedTerms } from '../utils/searchTerms';
+import CvTextView from './CvTextView';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -8,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Segmented, SegmentedItem } from '@/components/ui/segmented';
 
 export interface CvPreview {
   url: string;
@@ -22,14 +26,25 @@ interface CvPreviewDialogProps {
   onClose: () => void;
   /** Download through the grant-checked shared endpoint (a grantee has no candidate access). */
   shared?: boolean;
+  /** The candidates search the viewer was opened from: the Text view opens first with its terms marked (#14). */
+  search?: string;
 }
 
 /* The CV viewer, shared by the Candidate Detail page and the profile drawer.
 
    A CV is a full page of dense text, and the point of previewing it in the
    app rather than downloading it is to read it, so the viewer takes almost
-   the whole window. The caller owns the blob URL and revokes it on close. */
-export default function CvPreviewDialog({ candidateId, preview, onClose, shared = false }: CvPreviewDialogProps) {
+   the whole window. The caller owns the blob URL and revokes it on close.
+
+   The browser's own PDF viewer draws the document and cannot be told what to
+   highlight, so the searched terms are marked in a second view that shows the
+   text the search reads. It also gives Word files something to show in the
+   app. A shared view has neither the search nor access to the text endpoint. */
+export default function CvPreviewDialog({ candidateId, preview, onClose, shared = false, search = '' }: CvPreviewDialogProps) {
+  const [view, setView] = useState<'document' | 'text'>(
+    !shared && wantedTerms(search).length > 0 ? 'text' : 'document',
+  );
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:h-[92dvh] sm:max-h-[92dvh] sm:max-w-[min(76rem,95vw)]">
@@ -38,6 +53,18 @@ export default function CvPreviewDialog({ candidateId, preview, onClose, shared 
             <FileText size={15} className="shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="truncate">{preview.fileName}</span>
           </DialogTitle>
+          {!shared && (
+            <Segmented
+              type="single"
+              value={view}
+              onValueChange={(v) => v && setView(v as 'document' | 'text')}
+              aria-label="CV view"
+              className="ml-auto shrink-0"
+            >
+              <SegmentedItem value="document">Document</SegmentedItem>
+              <SegmentedItem value="text">Text</SegmentedItem>
+            </Segmented>
+          )}
           <Button
             size="sm"
             variant="outline"
@@ -45,13 +72,15 @@ export default function CvPreviewDialog({ candidateId, preview, onClose, shared 
             onClick={() => void downloadCvFile(candidateId, preview.fileId, shared)}
           >
             <Download size={14} strokeWidth={1.75} aria-hidden="true" />
-            Download
+            <span className="max-sm:sr-only">Download</span>
           </Button>
         </DialogHeader>
         {/* p-0 so the document meets the dialog's edges: padding around a
             page of A4 is wasted reading width. */}
         <DialogBody className="flex flex-col p-0">
-          {preview.contentType.includes('pdf') ? (
+          {view === 'text' ? (
+            <CvTextView candidateId={candidateId} fileId={preview.fileId} search={search} />
+          ) : preview.contentType.includes('pdf') ? (
             <iframe
               title={`Preview of ${preview.fileName}`}
               src={preview.url}
