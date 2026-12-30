@@ -35,6 +35,8 @@ public class CandidateDraft
     public long FileSizeBytes { get; set; }
     /// <summary>SHA-256 of the file content (hex). Used to block re-uploading the same CV.</summary>
     public string? FileHash { get; set; }
+    /// <summary>The text read from the CV, for search (#14). It moves to the CVFile on approval. Null = not read yet, empty = the file has no readable text.</summary>
+    public string? RawText { get; set; }
 
     /// <summary>True when the file had no text layer and the fields were read from browser OCR text (#260).</summary>
     public bool ReadFromScan { get; set; }

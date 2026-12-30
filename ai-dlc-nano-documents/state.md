@@ -1,9 +1,9 @@
 # AI-DLC Nano State
-- Active work item: none
-- Phase: -
-- Branch: fix/RG-264/Enforce-forced-password-change
-- Base SHA: 82f9f86
-- Next step: user reviews RG-264 (fix/RG-264/Enforce-forced-password-change), then commit + push + PR.
+- Active work item: work-items/RG-14
+- Phase: CONSTRUCT
+- Branch: feature/RG-14/Full-text-CV-search
+- Base SHA: b610d9b
+- Next step: build #14, then stack #15, #157, #165, #267, #268, #269 in that order
 - Paused work items: none
 - Uncommitted code: yes
-- Last updated: 2026-11-23T08:17Z by claude
+- Last updated: 2026-12-30T08:30Z by claude

@@ -86,7 +86,12 @@ active, not past its end date, and (for you) one you're assigned to.
 
 ![Candidate list](images/02-candidates-list.png)
 
-- Search by name, email or phone. Filter by status, role, batch, skills, or **Referred only**.
+- Search by name, email, phone, or anything written in the CV, skills or summary. All words must
+  match. Use `OR` for either word, `NOT` or `-word` to leave a word out, and quotes for an
+  "exact phrase", for example `(React OR Vue) "team lead" -intern`.
+- Open a CV from a search and the matching words are marked. Switch to **Document** to see the
+  original file.
+- Filter by status, role, batch, skills, or **Referred only**.
   **Clear filters** resets them.
 - Sort by **Name**, **Status** or **Added** (newest first by default). Choose 10 to 100 rows per
   page.

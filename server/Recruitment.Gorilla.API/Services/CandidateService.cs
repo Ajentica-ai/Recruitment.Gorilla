@@ -53,11 +53,8 @@ public class CandidateService(
     {
         var query = ApplyAccess(db.Candidates.AsQueryable(), ownerUserId);
 
-        if (!string.IsNullOrWhiteSpace(q.Search))
-            query = query.Where(c =>
-                c.FullName.Contains(q.Search) ||
-                c.Email.Contains(q.Search) ||
-                (c.Phone != null && c.Phone.Contains(q.Search)));
+        if (CandidateSearch.Parse(q.Search) is SearchNode search)
+            query = query.Where(CandidateSearch.ToPredicate(search));
 
         if (!string.IsNullOrWhiteSpace(q.Status))
             query = query.Where(c => c.CurrentStatus == q.Status);
@@ -552,7 +549,7 @@ public class CandidateService(
         var upload = await db.CandidateDrafts
             .Where(d => d.StoredFileName == dto.StoredFileName)
             .OrderBy(d => d.Id)
-            .Select(d => new { d.OriginalFileName, d.FileType, d.FileSizeBytes, d.FileHash })
+            .Select(d => new { d.OriginalFileName, d.FileType, d.FileSizeBytes, d.FileHash, d.RawText })
             .FirstOrDefaultAsync();
 
         candidate.CVFiles.Add(new CVFile
@@ -562,6 +559,7 @@ public class CandidateService(
             FileType = upload?.FileType ?? dto.FileType,
             FileSizeBytes = upload?.FileSizeBytes ?? dto.FileSizeBytes,
             FileHash = upload?.FileHash,
+            RawText = upload?.RawText,
         });
 
         candidate.StatusHistories.Add(new StatusHistory
@@ -595,6 +593,13 @@ public class CandidateService(
 
         return new CvFileResult(path, file.OriginalFileName, contentType);
     }
+
+    /// <summary>The text read from a candidate's CV (#14), or null when the candidate has no such file.</summary>
+    public async Task<CvTextDto?> GetCvTextAsync(int candidateId, int fileId) =>
+        await db.CVFiles
+            .Where(f => f.Id == fileId && f.CandidateId == candidateId)
+            .Select(f => new CvTextDto(f.RawText))
+            .FirstOrDefaultAsync();
 
     /// <summary>
     /// Deletes a candidate and its related rows (CVFiles and StatusHistories cascade),

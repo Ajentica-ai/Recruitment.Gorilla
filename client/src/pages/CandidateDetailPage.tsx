@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { ChevronLeft, ClipboardList, FileText, History, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -50,6 +50,8 @@ function Req() {
 export default function CandidateDetailPage() {
   const { id } = useParams<{ id: string }>();
   const candidateId = Number(id);
+  // The candidates search that led here, marked in the CV viewer (#14).
+  const cvSearch = useSearchParams()[0].get('q') ?? '';
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { user, canWriteCandidates, isAdminOrAbove } = useAuth();
@@ -322,7 +324,12 @@ export default function CandidateDetailPage() {
       )}
 
       {cvPreview && (
-        <CvPreviewDialog candidateId={candidateId} preview={cvPreview} onClose={() => setCvPreview(null)} />
+        <CvPreviewDialog
+          candidateId={candidateId}
+          preview={cvPreview}
+          onClose={() => setCvPreview(null)}
+          search={cvSearch}
+        />
       )}
 
       <EvaluationReportDrawer

@@ -26,6 +26,7 @@ import type { CandidateListItem } from '../types';
 import { Button } from '@/components/ui/button';
 import { CheckboxField } from '@/components/ui/field';
 import { SearchInput } from '@/components/ui/search-input';
+import { candidateHref } from '../utils/searchTerms';
 import { NativeSelect } from '@/components/ui/native-select';
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -242,7 +243,8 @@ export default function CandidatesPage() {
               because the form is still a form. */}
           <form onSubmit={applySearch} className="data-toolbar__search" role="search">
             <SearchInput
-              placeholder="Search by name, email or phone"
+              placeholder="Search name, email, phone or CV text"
+              title={'Words must all match. Use OR, NOT and "exact phrase" to refine.'}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               aria-label="Search candidates"
@@ -461,7 +463,7 @@ export default function CandidatesPage() {
                       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
                       if ((e.target as HTMLElement).closest('a, button, input, [role="menu"]')) return;
                       if (window.getSelection()?.toString()) return;
-                      navigate(`/candidates/${c.id}`);
+                      navigate(candidateHref(c.id, search));
                     }}
                   >
                     {/* Avatar + name, with the location and experience the row
@@ -473,7 +475,7 @@ export default function CandidatesPage() {
                       <div className="cell-identity">
                         <Avatar name={c.fullName} email={c.email} />
                         <span className="cell-identity__text">
-                          <Link to={`/candidates/${c.id}`} className="cell-identity__name">
+                          <Link to={candidateHref(c.id, search)} className="cell-identity__name">
                             {c.fullName}
                           </Link>
                           {(c.appliedRole || c.source || c.batchName) && (

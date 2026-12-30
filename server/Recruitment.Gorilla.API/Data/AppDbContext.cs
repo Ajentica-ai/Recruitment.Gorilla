@@ -80,6 +80,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(c => c.BatchId).HasMaxLength(100);
             e.Property(c => c.BatchName).HasMaxLength(255);
             e.Property(c => c.SourceDetail).HasMaxLength(300);
+            // Named explicitly: once a string is indexed, EF would otherwise shrink it to varchar(255).
+            e.Property(c => c.Skills).HasColumnType("longtext");
+            e.Property(c => c.Summary).HasColumnType("longtext");
+            e.HasIndex(c => new { c.Skills, c.Summary }).IsFullText();
             e.HasOne(c => c.RoleAppliedOption)
              .WithMany()
              .HasForeignKey(c => c.RoleAppliedOptionId)
@@ -111,6 +115,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(f => f.FileType).HasMaxLength(10).IsRequired();
             e.Property(f => f.FileHash).HasMaxLength(64);
             e.HasIndex(f => f.FileHash);
+            e.Property(f => f.RawText).HasColumnType("longtext");
+            e.HasIndex(f => f.RawText).IsFullText();
             e.HasOne(f => f.Candidate)
              .WithMany(c => c.CVFiles)
              .HasForeignKey(f => f.CandidateId)
@@ -737,6 +743,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(d => d.StoredFileName).HasMaxLength(255).IsRequired();
             e.Property(d => d.FileType).HasMaxLength(20).HasDefaultValue("PDF");
             e.Property(d => d.FileHash).HasMaxLength(64);
+            e.Property(d => d.RawText).HasColumnType("longtext");
             e.Property(d => d.Status).HasMaxLength(50).HasDefaultValue("Pending");
             e.Property(d => d.BatchId).HasMaxLength(100);
             e.Property(d => d.BatchName).HasMaxLength(200);

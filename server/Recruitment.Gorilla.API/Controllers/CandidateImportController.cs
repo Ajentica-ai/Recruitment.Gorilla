@@ -19,6 +19,8 @@ public class CandidateImportController(
     CandidateImportService importService,
     CandidateDraftService draftService,
     CvFileIntake intake,
+    CVParserService parser,
+    IWebHostEnvironment env,
     ICVUploadProgressNotifier progressNotifier,
     CurrentUser currentUser,
     ILogger<CandidateImportController> logger) : ControllerBase
@@ -87,7 +89,8 @@ public class CandidateImportController(
         CVDraftDto draft;
         try
         {
-            draft = await importService.CreateDraftAsync(parsed, validation, stored, bId, batchName);
+            draft = await importService.CreateDraftAsync(parsed, validation, stored, bId, batchName,
+                parser.ReadTextOrEmpty(UploadPaths.Resolve(env.ContentRootPath, stored.StoredFileName)!, stored.FileType));
         }
         catch
         {
