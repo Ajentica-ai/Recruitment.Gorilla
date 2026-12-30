@@ -24,7 +24,7 @@ export interface KanbanCardProps {
  * once, and it cannot do that if each column shows four of eleven cards.
  *
  * So: identity and role share the avatar's two lines, the metadata is one
- * muted line, and the advance control appears on hover. It is still keyboard
+ * muted line, and the advance control appears on hover (always, on a touch screen). It is still keyboard
  * reachable — `focus-within` reveals it too — but it is not painted 40 times
  * on a board where the primary interaction is dragging.
  */
@@ -101,10 +101,13 @@ export default function KanbanCard({ candidate, onAdvanceClick, canWrite }: Kanb
               'text-[length:var(--text-2xs)] font-semibold text-brand',
               'opacity-0 transition-opacity duration-[var(--dur-fast)]',
               'group-hover:opacity-100 focus-visible:opacity-100',
+              // A touch screen has no hover to reveal it and cannot drag the card, so there it is always shown, finger-sized (#290).
+              '[@media(hover:none)]:min-h-10 [@media(hover:none)]:px-3 [@media(hover:none)]:text-[length:var(--text-xs)] [@media(hover:none)]:opacity-100',
               'hover:bg-brand-muted',
               'focus-visible:ring-[3px] focus-visible:ring-[var(--focus-ring)] outline-none',
             )}
             title="Advance candidate to the next stage"
+            aria-label={`Advance ${candidate.fullName}`}
             onClick={() => onAdvanceClick(candidate)}
           >
             Advance

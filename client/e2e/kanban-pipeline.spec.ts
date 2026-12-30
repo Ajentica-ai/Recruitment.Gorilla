@@ -34,7 +34,8 @@ test.describe('Visual Recruitment Pipeline (Dual-Mode Kanban Board)', () => {
       await expect(firstCard).toBeVisible();
       
       // Advance button opens status modal
-      const advanceBtn = firstCard.locator('.kanban-card__advance-btn');
+      const advanceBtn = firstCard.getByRole('button', { name: /^Advance/ });
+      await firstCard.hover();
       if (await advanceBtn.isVisible()) {
         await advanceBtn.click();
         // A drawer since #85, and Radix before that: `.modal-title` and
