@@ -893,7 +893,11 @@ public class InterviewService(
     {
         // The booking, the panel's grants and the candidate's status change together, one cancel at a time: a second one
         // waits here and then finds the interview already cancelled (#187, #276).
+        // The candidate is locked first, the order deleting a candidate takes the same rows in; the other way round the two
+        // could block each other. Its id is read before the transaction, so the locks still come before every read in it.
+        var candidateId = await db.Interviews.Where(i => i.Id == id).Select(i => i.CandidateId).FirstOrDefaultAsync();
         await using var tx = await BeginIfNoneAsync();
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM Candidates WHERE Id = {candidateId} FOR UPDATE");
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM Interviews WHERE Id = {id} FOR UPDATE");
 
         var interview = await LoadForScheduleAsync(id);
@@ -970,7 +974,9 @@ public class InterviewService(
             scheduledAt, trimmedReason, recipientIds, actorUserId, removedFromPanel: false);
 
         var fresh = await LoadForScheduleAsync(id);
-        return (ToScheduleDto(fresh!, candidate.FullName), null, false, false);
+        // Deleted together with its candidate in the meantime.
+        if (fresh is null) return (null, null, true, false);
+        return (ToScheduleDto(fresh, candidate.FullName), null, false, false);
     }
 
     /// <summary>
