@@ -955,3 +955,11 @@
 - 2026-12-30T12:22Z [claude] RG-288 PHASE PLAN→CONSTRUCT @c5444f5: plan approved
 - 2026-12-30T12:22Z [claude] RG-288 DONE @c5444f5: one key factory, wrong invalidations fixed; vitest 629
 - 2026-12-30T12:22Z [claude] RG-288 SIDE-EFFECT @c5444f5: pushed the branch and opened a PR onto fix/RG-287/Failed-loads-visible
+- 2026-12-30T12:23Z [claude] RG-289 CREATED @aae255c: assigned to FHShubho, set to In Development
+- 2026-12-30T12:23Z [claude] RG-289 DECISION @aae255c: Menu items rather than a popover: the issue asks for the arrow keys, and the bell already opens a menu
+- 2026-12-30T12:23Z [claude] RG-289 DECISION @aae255c: Mark all read and Try again keep the panel open, so the result is visible
+- 2026-12-30T12:23Z [claude] RG-289 DECISION @aae255c: axe ran from a copy outside the repo: no new dependency
+- 2026-12-30T12:23Z [claude] RG-289 BRANCH @aae255c: fix/RG-289/Notifications-keyboard off fix/RG-288/Query-keys (user confirmed)
+- 2026-12-30T12:23Z [claude] RG-289 PHASE PLAN→CONSTRUCT @aae255c: plan approved
+- 2026-12-30T12:23Z [claude] RG-289 DONE @aae255c: everything in the panel is reachable, axe clean in both themes; vitest 632
+- 2026-12-30T12:23Z [claude] RG-289 SIDE-EFFECT @aae255c: pushed the branch and opened a PR onto fix/RG-288/Query-keys
