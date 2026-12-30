@@ -136,6 +136,8 @@ builder.Services.AddHostedService<SlackQueueWorker>();
 builder.Services.Configure<EvaluationReminderOptions>(builder.Configuration.GetSection(EvaluationReminderOptions.Section));
 builder.Services.AddScoped<EvaluationReminderService>();
 builder.Services.AddHostedService<EvaluationReminderWorker>();
+builder.Services.AddScoped<RefreshTokenPurge>();
+builder.Services.AddHostedService<HousekeepingWorker>();
 builder.Services.AddSingleton<IAuthorizationHandler, PasswordChangedHandler>();
 
 var jwtKey = builder.Configuration["Jwt:Key"]

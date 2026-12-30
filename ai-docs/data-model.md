@@ -112,6 +112,8 @@ Server-side store for auth refresh tokens (rotation + revocation). Only the **SH
 | ReplacedByTokenHash | varchar(100)? | rotation audit trail |
 | IsActive | (computed) | `RevokedAt == null && now < ExpiresAt`; `[NotMapped]` via `Ignore` |
 
+Indexed on `TokenHash` (unique) and `Username`. `HousekeepingWorker` deletes rows that expired or were revoked more than `Jwt:RefreshTokenRetentionDays` ago (30 by default, at least 1), at startup and then daily (#277).
+
 ### User (`Users`)
 Application accounts. Login is by **email**. See [auth.md](auth.md).
 

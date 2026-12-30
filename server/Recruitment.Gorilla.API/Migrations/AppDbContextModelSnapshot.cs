@@ -120,6 +120,8 @@ namespace Recruitment.Gorilla.API.Migrations
                     b.HasIndex("RawText")
                         .HasAnnotation("MySql:FullTextIndex", true);
 
+                    b.HasIndex("StoredFileName");
+
                     b.ToTable("CVFiles");
                 });
 
@@ -248,6 +250,12 @@ namespace Recruitment.Gorilla.API.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("CurrentStatus");
+
+                    b.HasIndex("Email");
 
                     b.HasIndex("OwnerUserId");
 
@@ -411,6 +419,8 @@ namespace Recruitment.Gorilla.API.Migrations
                     b.HasIndex("SourceOptionId");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("StoredFileName");
 
                     b.HasIndex("UploadedByUserId");
 
@@ -1815,6 +1825,8 @@ namespace Recruitment.Gorilla.API.Migrations
 
                     b.HasIndex("TokenHash")
                         .IsUnique();
+
+                    b.HasIndex("Username");
 
                     b.ToTable("RefreshTokens");
                 });
