@@ -53,6 +53,7 @@ import type {
   DuplicateCandidate,
   SkippedDraft,
 } from '../../types';
+import { queryKeys } from '@/queryKeys';
 
 interface Props {
   initialBatchId?: string | null;
@@ -196,7 +197,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
 
   // Queries
   const { data: batches = [], refetch: refetchBatches } = useQuery({
-    queryKey: ['draft-batches'],
+    queryKey: queryKeys.drafts.batches,
     queryFn: getDraftBatches,
   });
 
@@ -206,7 +207,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
     isError: rolesFailed,
     refetch: refetchRoles,
   } = useQuery({
-    queryKey: ['role-options', 'active'],
+    queryKey: queryKeys.options.roles,
     queryFn: getActiveRoleOptions,
   });
   // Approving files the candidate against an *open* opening, so an expired one must not be
@@ -216,7 +217,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
   const roles = useMemo(() => offerableJobOpenings(allRoles), [allRoles]);
 
   const { data: sources = [] } = useQuery({
-    queryKey: ['source-options', 'active'],
+    queryKey: queryKeys.options.sources,
     queryFn: getActiveSourceOptions,
   });
 
@@ -229,7 +230,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteQuery({
-    queryKey: ['candidate-drafts', statusFilter, batchFilter, roleFilter, searchQuery],
+    queryKey: queryKeys.drafts.list(statusFilter, batchFilter, roleFilter, searchQuery),
     queryFn: ({ pageParam }) =>
       getCandidateDrafts({
         status: statusFilter,
@@ -248,7 +249,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
 
   // Fetch full details of the currently selected draft
   const { data: activeDraft, isLoading: isLoadingActiveDraft } = useQuery({
-    queryKey: ['candidate-draft', selectedDraftId],
+    queryKey: queryKeys.drafts.detail(selectedDraftId),
     queryFn: () => (selectedDraftId ? getCandidateDraft(selectedDraftId) : null),
     enabled: selectedDraftId !== null,
   });
@@ -375,7 +376,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
 
   const estimateEnabled = activeDraftId !== null && debouncedRoles.draftId === activeDraftId;
   const { data: experienceEstimate } = useQuery({
-    queryKey: ['draft-experience-estimate', debouncedRoles.draftId, debouncedRoles.roles],
+    queryKey: queryKeys.drafts.experienceEstimate(debouncedRoles.draftId, debouncedRoles.roles),
     queryFn: () => estimateDraftExperience(debouncedRoles.roles),
     enabled: estimateEnabled,
     staleTime: 5 * 60 * 1000,
@@ -434,8 +435,8 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
     addToast(serverErrorMessage(err, fallback), 'danger');
     if (err?.response?.status === 409) {
       setSavedForm(null); // The draft is finished, so changes to it can no longer be saved.
-      void queryClient.invalidateQueries({ queryKey: ['candidate-drafts'] });
-      void queryClient.invalidateQueries({ queryKey: ['draft-batches'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.drafts.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.drafts.batches });
     }
   };
 
@@ -453,10 +454,11 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
       setSavedForm(null);
       setSkipped((all) => all.filter((d) => d.draftId !== id));
       addToast(data.message || 'Candidate approved & created successfully!', 'success');
-      void queryClient.invalidateQueries({ queryKey: ['candidate-drafts'] });
-      void queryClient.invalidateQueries({ queryKey: ['draft-batches'] });
-      void queryClient.invalidateQueries({ queryKey: ['candidates'] });
-      void queryClient.invalidateQueries({ queryKey: ['recruiting-analytics'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.drafts.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.drafts.batches });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
       onCandidateCreated?.();
 
       if (hasNext) {
@@ -475,8 +477,8 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
     onSuccess: () => {
       addToast('Draft marked as discarded.', 'info');
       setSavedForm(null);
-      void queryClient.invalidateQueries({ queryKey: ['candidate-drafts'] });
-      void queryClient.invalidateQueries({ queryKey: ['draft-batches'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.drafts.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.drafts.batches });
 
       if (hasNext) {
         setSelectedDraftId(drafts[currentIndex + 1].id);
@@ -508,8 +510,8 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
             }
           : before,
       );
-      queryClient.setQueryData(['candidate-draft', id], saved);
-      void queryClient.invalidateQueries({ queryKey: ['candidate-drafts'] });
+      queryClient.setQueryData(queryKeys.drafts.detail(id), saved);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.drafts.all });
     },
     onError: (err: any) => {
       showDraftError(err, 'Failed to update draft.');
@@ -532,9 +534,11 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
         left > 0 ? 'warning' : 'success',
       );
       setSelectedIds(new Set());
-      void queryClient.invalidateQueries({ queryKey: ['candidate-drafts'] });
-      void queryClient.invalidateQueries({ queryKey: ['draft-batches'] });
-      void queryClient.invalidateQueries({ queryKey: ['candidates'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.drafts.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.drafts.batches });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
       onCandidateCreated?.();
     },
     onError: (err: any) => {
@@ -552,8 +556,8 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
       addToast(`Discarded ${data.discardedCount} draft(s).`, 'info');
       if (activeDraft && selectedIds.has(activeDraft.id)) setSavedForm(null);
       setSelectedIds(new Set());
-      void queryClient.invalidateQueries({ queryKey: ['candidate-drafts'] });
-      void queryClient.invalidateQueries({ queryKey: ['draft-batches'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.drafts.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.drafts.batches });
     },
     onError: (err: any) => {
       addToast(err?.response?.data || 'Bulk discard failed.', 'danger');
@@ -569,8 +573,8 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
       addToast(`Deleted ${count} discarded draft${count === 1 ? '' : 's'}.`, 'info');
       setDeleteTarget(null);
       setSelectedIds(new Set());
-      void queryClient.invalidateQueries({ queryKey: ['candidate-drafts'] });
-      void queryClient.invalidateQueries({ queryKey: ['draft-batches'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.drafts.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.drafts.batches });
     },
     onError: (err: any) => {
       setDeleteTarget(null);

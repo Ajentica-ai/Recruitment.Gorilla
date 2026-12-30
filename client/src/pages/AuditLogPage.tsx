@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
+import { queryKeys } from '@/queryKeys';
 
 const ENTITY_TYPES = ['Candidate', 'CandidateDraft', 'Interview', 'Offer', 'Role', 'Skill', 'InterviewType', 'User'];
 /** Suggestions only: the field takes any part of an action name. */
@@ -56,7 +57,7 @@ export default function AuditLogPage() {
   const [page, setPage] = useState(1);
 
   const { data, isLoading, isError, isFetching } = useQuery({
-    queryKey: ['audit', applied, page],
+    queryKey: queryKeys.audit(applied, page),
     queryFn: () => getAuditLog({ ...applied, page, pageSize: PAGE_SIZE }),
     placeholderData: keepPreviousData,
   });

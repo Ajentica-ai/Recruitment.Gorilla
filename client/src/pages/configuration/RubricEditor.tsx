@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { queryKeys } from '@/queryKeys';
 
 interface CriterionDraft {
   uid: string;
@@ -185,9 +186,11 @@ export default function RubricEditor({
     mutationFn: (payload: UpsertEvaluationRubricPayload) =>
       rubric ? updateEvaluationRubric(rubric.id, payload) : createEvaluationRubric(payload),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['evaluation-rubrics'] });
-      void queryClient.invalidateQueries({ queryKey: ['job-openings'] });
-      void queryClient.invalidateQueries({ queryKey: ['interview-rubric'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.evaluations.rubrics });
+      // Both show the name of an opening's rubric.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.jobs });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.config.jobOpenings });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.rubrics });
       onClose();
     },
     onError: (err) => setError(serverErrorMessage(err, 'Could not save the rubric.')),

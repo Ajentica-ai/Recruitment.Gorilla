@@ -14,6 +14,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { getSharedProfile, getSharedReport, getSharedWithMe } from '@/services/api';
 import { shareBannerText } from '@/lib/evaluationShares';
 import type { SharedEvaluationSummary } from '@/types';
+import { queryKeys } from '@/queryKeys';
 
 function scopeText(share: SharedEvaluationSummary): string {
   if (share.allRounds) return 'All rounds, including any added later.';
@@ -33,18 +34,18 @@ export default function SharedEvaluationsPage() {
   const { canWriteCandidates } = useAuth();
 
   const mine = useQuery({
-    queryKey: ['shared-evaluations', 'mine'],
+    queryKey: queryKeys.evaluations.sharedWithMe,
     queryFn: getSharedWithMe,
     retry: false,
   });
   const report = useQuery({
-    queryKey: ['shared-evaluations', 'report', candidateId],
+    queryKey: queryKeys.evaluations.sharedReport(candidateId),
     queryFn: () => getSharedReport(candidateId),
     retry: false,
   });
   const share = mine.data?.find((s) => s.candidateId === candidateId);
   const profile = useQuery({
-    queryKey: ['shared-evaluations', 'profile', candidateId],
+    queryKey: queryKeys.evaluations.sharedProfile(candidateId),
     queryFn: () => getSharedProfile(candidateId),
     retry: false,
     enabled: share !== undefined,

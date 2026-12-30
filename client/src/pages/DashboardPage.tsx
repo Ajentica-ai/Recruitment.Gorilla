@@ -28,6 +28,7 @@ import { useAuth } from '../auth/AuthContext';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Segmented, SegmentedItem } from '@/components/ui/segmented';
+import { queryKeys } from '@/queryKeys';
 
 const TREND_RANGES = [7, 30, 90] as const;
 
@@ -54,38 +55,38 @@ export default function DashboardPage() {
   const isRecruiterOnly = canWriteCandidates && !isAdminOrAbove;
 
   // Org-wide figures: every role sees the same numbers.
-  const kpisQuery = useQuery({ queryKey: ['dashboard', 'kpis'], queryFn: getDashboardKpis, staleTime: STALE_MS });
+  const kpisQuery = useQuery({ queryKey: queryKeys.dashboard.kpis, queryFn: getDashboardKpis, staleTime: STALE_MS });
   const { data: statusBreakdown = [] } = useQuery({
-    queryKey: ['dashboard', 'status-breakdown'],
+    queryKey: queryKeys.dashboard.statusBreakdown,
     queryFn: getStatusBreakdown,
     staleTime: STALE_MS,
   });
   const { data: trend = [] } = useQuery({
-    queryKey: ['dashboard', 'trend', trendDays],
+    queryKey: queryKeys.dashboard.trend(trendDays),
     queryFn: () => getApplicationsTrend(trendDays),
     staleTime: STALE_MS,
   });
   // The New-this-week sparkline needs the last 14 days whatever range the
   // chart shows; at the default range this is the same cached query.
   const { data: trend30 = [] } = useQuery({
-    queryKey: ['dashboard', 'trend', 30],
+    queryKey: queryKeys.dashboard.trend(30),
     queryFn: () => getApplicationsTrend(30),
     staleTime: STALE_MS,
   });
   const { data: summary } = useQuery({
-    queryKey: ['dashboard', 'trend-summary', trendDays],
+    queryKey: queryKeys.dashboard.trendSummary(trendDays),
     queryFn: () => getApplicationsSummary(trendDays),
     staleTime: STALE_MS,
   });
   const { data: jobOpenings = [] } = useQuery({
-    queryKey: ['dashboard', 'job-openings'],
+    queryKey: queryKeys.dashboard.jobOpenings,
     queryFn: getJobOpenings,
     staleTime: STALE_MS,
   });
 
   // A recruiter's assigned roles, for their dashboard filter.
   const { data: assignedRoles = [] } = useQuery({
-    queryKey: ['role-options', 'active'],
+    queryKey: queryKeys.options.roles,
     queryFn: getActiveRoleOptions,
     enabled: isRecruiterOnly,
   });
@@ -93,24 +94,24 @@ export default function DashboardPage() {
   // Owner-scoped, candidate-centric sections: only for roles that manage candidates.
   const scopedRoleId = isRecruiterOnly && roleFilter !== 'all' ? roleFilter : undefined;
   const { data: scoped } = useQuery({
-    queryKey: ['dashboard', 'scoped', scopedRoleId ?? 'all'],
+    queryKey: queryKeys.dashboard.scoped(scopedRoleId),
     queryFn: () => getDashboard(scopedRoleId),
     enabled: canWriteCandidates,
     staleTime: STALE_MS,
   });
 
   const { data: offerMetrics } = useQuery({
-    queryKey: ['dashboard', 'offer-metrics'],
+    queryKey: queryKeys.dashboard.offerMetrics,
     queryFn: getOfferMetrics,
     enabled: canWriteCandidates,
     staleTime: STALE_MS,
   });
 
-  const refreshing = useIsFetching({ queryKey: ['dashboard'] }) > 0;
+  const refreshing = useIsFetching({ queryKey: queryKeys.dashboard.all }) > 0;
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-    void queryClient.invalidateQueries({ queryKey: ['my-interviews'] });
-    void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.mine });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.notifications });
   };
 
   const kpis = kpisQuery.data;

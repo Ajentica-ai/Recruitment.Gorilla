@@ -61,8 +61,9 @@ and every write path (`UserService`, `CandidateService.ValidateCandidateAsync`,
 - **`types/index.ts`** holds shared interfaces mirroring the API DTOs. Keep names/shapes in sync with the backend DTOs.
 - **`services/api.ts`** is the only place that talks HTTP. One exported function per endpoint, fully typed; components never call Axios directly. The Axios instance has `baseURL = '/api'`, `withCredentials: true`, and auth interceptors.
 - **TanStack Query** for server state:
-  - Reads use `useQuery` with array keys: `['candidates', { search, status, page }]`, `['candidate', id]`.
-  - Writes use `useMutation` and **invalidate** the relevant keys on success: `queryClient.invalidateQueries({ queryKey: ['candidates'] })`.
+  - **Keys come from `client/src/queryKeys.ts`** (#288), never written out at the call site: `queryKeys.candidates.detail(id)`. A test fails on a literal key, because a mistyped one invalidates nothing and gives no error.
+  - Reads use `useQuery({ queryKey: queryKeys.candidates.list(filters), ... })`.
+  - Writes use `useMutation` and **invalidate** the relevant keys on success: `queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all })`. Test it with `watchKeys` (`src/test/staleKeys.ts`), which checks a cached query really goes out of date. Anything that changes a candidate's status, an offer or an evaluation also invalidates `queryKeys.dashboard.all`: the dashboard keeps its numbers for a minute.
 - **Components/pages** use Tailwind utilities and shadcn/Radix primitives (`components/ui/`), plus a hand-written semantic class layer in `index.css` for pieces with no shadcn equivalent. Pages live in `pages/`, reusable pieces in `components/`.
 
 ### ⚠️ JSON camelCase gotcha (important)

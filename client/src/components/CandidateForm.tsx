@@ -21,6 +21,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { CheckboxField } from '@/components/ui/field';
 import { validatePersonName } from '@/utils/personName';
+import { queryKeys } from '@/queryKeys';
 
 interface Props {
   draft: CVDraft;
@@ -63,7 +64,7 @@ export default function CandidateForm({ draft, onSaved, onCancel }: Props) {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   const { data: statusOptions = [] } = useQuery({
-    queryKey: ['status-options', 'initial'],
+    queryKey: queryKeys.options.initialStatuses,
     queryFn: getInitialStatusOptions,
   });
 
@@ -73,7 +74,7 @@ export default function CandidateForm({ draft, onSaved, onCancel }: Props) {
     isError: rolesFailed,
     refetch: refetchRoles,
   } = useQuery({
-    queryKey: ['role-options', 'active'],
+    queryKey: queryKeys.options.roles,
     queryFn: getActiveRoleOptions,
   });
   // Filed against an *open* opening: offering an expired one only produces a rejection on save,
@@ -83,12 +84,12 @@ export default function CandidateForm({ draft, onSaved, onCancel }: Props) {
   const roleOptions = useMemo(() => offerableJobOpenings(allRoleOptions), [allRoleOptions]);
 
   const { data: skillOptions = [] } = useQuery({
-    queryKey: ['skill-options', 'active'],
+    queryKey: queryKeys.options.skills,
     queryFn: getActiveSkillOptions,
   });
 
   const { data: sourceOptions = [] } = useQuery({
-    queryKey: ['source-options', 'active'],
+    queryKey: queryKeys.options.sources,
     queryFn: getActiveSourceOptions,
   });
 

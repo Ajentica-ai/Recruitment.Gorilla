@@ -22,6 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { SearchInput } from '@/components/ui/search-input';
 import type { EvaluationRubric } from '../../types';
 import RubricEditor from './RubricEditor';
+import { queryKeys } from '@/queryKeys';
 
 const STATUS_FILTERS: { id: 'all' | 'active' | 'inactive' | 'default'; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -34,7 +35,7 @@ export default function EvaluationRubricsTab() {
   const queryClient = useQueryClient();
 
   const { data: rubrics = [], isLoading, isError } = useQuery({
-    queryKey: ['evaluation-rubrics'],
+    queryKey: queryKeys.evaluations.rubrics,
     queryFn: getEvaluationRubrics,
   });
 
@@ -66,7 +67,7 @@ export default function EvaluationRubricsTab() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => deleteEvaluationRubric(id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['evaluation-rubrics'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.evaluations.rubrics });
       setDeleteTarget(null);
     },
   });
@@ -74,14 +75,14 @@ export default function EvaluationRubricsTab() {
   const cloneMutation = useMutation({
     mutationFn: (id: number) => cloneEvaluationRubric(id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['evaluation-rubrics'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.evaluations.rubrics });
     },
   });
 
   const setDefaultMutation = useMutation({
     mutationFn: (id: number) => setDefaultEvaluationRubric(id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['evaluation-rubrics'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.evaluations.rubrics });
     },
   });
 

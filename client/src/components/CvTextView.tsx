@@ -5,6 +5,7 @@ import { getCvText } from '../services/api';
 import { splitMatches, wantedTerms } from '../utils/searchTerms';
 import LoadingPanel from './common/Loading';
 import { Button } from '@/components/ui/button';
+import { queryKeys } from '@/queryKeys';
 
 interface CvTextViewProps {
   candidateId: number;
@@ -16,7 +17,7 @@ interface CvTextViewProps {
 /** A CV as the plain text the search reads, with the searched terms marked (#14). */
 export default function CvTextView({ candidateId, fileId, search = '' }: CvTextViewProps) {
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['cv-text', candidateId, fileId],
+    queryKey: queryKeys.candidates.cvText(candidateId, fileId),
     queryFn: () => getCvText(candidateId, fileId),
     // Each request is recorded as someone reading the CV (#279), so coming back to the tab must not ask again.
     refetchOnWindowFocus: false,

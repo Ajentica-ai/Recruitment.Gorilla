@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthContext';
 import BrandLogo from '../BrandLogo';
 import { canSeeRoute, groupedRoutes, isRouteActive, NAV_ROUTES } from '../../navRoutes';
 import { getCandidateDrafts } from '../../services/api';
+import { queryKeys } from '@/queryKeys';
 
 type SidebarNavProps = {
   isVisible: boolean;
@@ -47,7 +48,7 @@ export default function SidebarNav({
   const uploadRoute = NAV_ROUTES.find((r) => r.badge === 'pending-drafts');
   const canSeeDrafts = !!uploadRoute && canSeeRoute(uploadRoute, roles);
   const { data: draftTotals } = useQuery({
-    queryKey: ['candidate-drafts', 'sidebar-count'],
+    queryKey: queryKeys.drafts.pendingCount,
     queryFn: () => getCandidateDrafts({ status: 'Pending', pageSize: 1 }),
     // Nothing but change-password is allowed while a temporary password is pending (#264).
     enabled: canSeeDrafts && !mustChangePassword,

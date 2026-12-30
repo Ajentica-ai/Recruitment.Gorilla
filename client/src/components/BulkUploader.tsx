@@ -14,6 +14,7 @@ import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
+import { queryKeys } from '@/queryKeys';
 
 interface Props {
   onDraftsParsed: (drafts: CVDraft[], batchId?: string) => void;
@@ -47,7 +48,7 @@ export default function BulkUploader({ onDraftsParsed }: Props) {
     isError: rolesFailed,
     refetch: refetchRoles,
   } = useQuery({
-    queryKey: ['active-role-options'],
+    queryKey: queryKeys.options.roles,
     queryFn: getActiveRoleOptions,
   });
   // A job opening must be selected to upload; only ones still open are offerable.

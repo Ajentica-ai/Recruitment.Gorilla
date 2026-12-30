@@ -11,6 +11,7 @@ import LoadingPanel from '@/components/common/Loading';
 import ShareEvaluationsControl from '@/components/ShareEvaluationsControl';
 import { Button } from '@/components/ui/button';
 import { getCandidateEvaluationReport } from '@/services/api';
+import { queryKeys } from '@/queryKeys';
 
 /**
  * The standalone evaluation report.
@@ -27,7 +28,7 @@ export default function CandidateEvaluationReportPage() {
   const candidateId = Number(id);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['evaluation-report', candidateId],
+    queryKey: queryKeys.evaluations.report(candidateId),
     queryFn: () => getCandidateEvaluationReport(candidateId),
     retry: false,
   });

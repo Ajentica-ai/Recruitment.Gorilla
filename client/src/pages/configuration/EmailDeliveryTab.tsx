@@ -11,6 +11,7 @@ import { SkeletonRows } from '../../components/common/Loading';
 import type { OutboundEmail, OutboundEmailStatus } from '../../types';
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { Segmented, SegmentedItem } from '@/components/ui/segmented';
+import { queryKeys } from '@/queryKeys';
 
 const PAGE_SIZE = 50;
 
@@ -50,7 +51,7 @@ export default function EmailDeliveryTab() {
   const queryClient = useQueryClient();
 
   const { data, isLoading, isError, isFetching } = useQuery({
-    queryKey: ['config', 'email-outbox', status, page],
+    queryKey: queryKeys.config.emailOutboxPage(status, page),
     queryFn: () => getEmailOutbox({ status: status === 'all' ? undefined : status, page, pageSize: PAGE_SIZE }),
     placeholderData: keepPreviousData,
   });
@@ -60,7 +61,7 @@ export default function EmailDeliveryTab() {
     onSuccess: (res) => {
       if (res.ok) {
         addToast('Email queued for resend.');
-        queryClient.invalidateQueries({ queryKey: ['config', 'email-outbox'] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.config.emailOutbox });
         setToResend(null);
       } else {
         addToast(res.error ?? 'Could not resend that email.', 'danger');

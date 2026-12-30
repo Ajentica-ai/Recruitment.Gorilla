@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { queryKeys } from '@/queryKeys';
 
 interface OfferDecisionModalProps {
   candidateId: number;
@@ -39,10 +40,10 @@ export default function OfferDecisionModal({
   const mutation = useMutation({
     mutationFn: () => recordOfferDecision(candidateId, offer.id, { decision, reason: reason.trim() || undefined }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['candidate-offers', candidateId] });
-      void queryClient.invalidateQueries({ queryKey: ['candidate', candidateId] });
-      void queryClient.invalidateQueries({ queryKey: ['candidates'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard-kpis'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.offers(candidateId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.detail(candidateId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
       addToast(
         decision === 'Accepted'
           ? 'Candidate marked as Offer Accepted!'

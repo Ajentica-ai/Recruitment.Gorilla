@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { queryKeys } from '@/queryKeys';
+import { watchKeys } from '../../test/staleKeys';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import RubricEditor from './RubricEditor';
 import { createEvaluationRubric, updateEvaluationRubric } from '../../services/api';
@@ -114,4 +116,12 @@ describe('RubricEditor', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('already exists');
     expect(onClose).not.toHaveBeenCalled();
   });
+});
+
+it('RubricEditor refreshes the two job opening lists, which show the rubric name (#288)', async () => {
+  vi.mocked(updateEvaluationRubric).mockResolvedValue(rubric());
+  const { queryClient } = open();
+  const stale = watchKeys(queryClient, { jobs: queryKeys.jobs, config: queryKeys.config.jobOpenings, users: queryKeys.users });
+  await save();
+  await waitFor(() => expect(stale()).toEqual(['jobs', 'config']));
 });

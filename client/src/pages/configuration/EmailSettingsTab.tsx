@@ -38,6 +38,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { queryKeys } from '@/queryKeys';
 
 interface ProviderPreset {
   name: string;
@@ -76,7 +77,7 @@ export default function EmailSettingsTab() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data, isError, refetch } = useQuery({ queryKey: ['config', 'email'], queryFn: getEmailSettings });
+  const { data, isError, refetch } = useQuery({ queryKey: queryKeys.config.email, queryFn: getEmailSettings });
 
   const [provider, setProvider] = useState<EmailProvider>('Smtp');
   const [host, setHost] = useState('');
@@ -135,7 +136,7 @@ export default function EmailSettingsTab() {
         enabled,
       }),
     onSuccess: (fresh) => {
-      queryClient.setQueryData(['config', 'email'], fresh);
+      queryClient.setQueryData(queryKeys.config.email, fresh);
       setPassword('');
       setApiKey('');
       setSaveError(null);

@@ -18,6 +18,7 @@ import type { AnalyticsFilterParams, RoleAppliedOption } from '../types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { NativeSelect } from '@/components/ui/native-select';
+import { queryKeys } from '@/queryKeys';
 
 const PRESETS = [
   { id: '7d', label: '7 Days' },
@@ -33,7 +34,7 @@ export default function AnalyticsPage() {
 
   // Role filter options
   const { data: roleOptions = [] } = useQuery<RoleAppliedOption[]>({
-    queryKey: ['candidates', 'role-filter-options'],
+    queryKey: queryKeys.candidates.filterRoles,
     queryFn: getCandidateFilterRoleOptions,
   });
 
@@ -52,7 +53,7 @@ export default function AnalyticsPage() {
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['analytics', 'summary', filterParams],
+    queryKey: queryKeys.analytics.summary(filterParams),
     queryFn: () => getRecruitingAnalytics(filterParams),
   });
 

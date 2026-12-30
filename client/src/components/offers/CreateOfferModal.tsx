@@ -19,6 +19,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { queryKeys } from '@/queryKeys';
 
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'BDT'];
 
@@ -85,10 +86,10 @@ export default function CreateOfferModal({
       return await createOffer(candidateId, payload);
     },
     onSuccess: (savedOffer) => {
-      void queryClient.invalidateQueries({ queryKey: ['candidate-offers', candidateId] });
-      void queryClient.invalidateQueries({ queryKey: ['candidate', candidateId] });
-      void queryClient.invalidateQueries({ queryKey: ['candidates'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard-kpis'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.offers(candidateId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.detail(candidateId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
       addToast(existingOffer ? 'Offer updated successfully' : 'Offer drafted successfully', 'success');
       onSaved?.(savedOffer);
       onHide();

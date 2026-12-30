@@ -18,6 +18,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { getCandidateEvaluationReport } from '@/services/api';
+import { queryKeys } from '@/queryKeys';
 
 /**
  * The evaluation report as a drawer over the candidate.
@@ -47,7 +48,7 @@ export default function EvaluationReportDrawer({
   onOpenChange: (open: boolean) => void;
 }) {
   const { data, isLoading, error } = useQuery({
-    queryKey: ['evaluation-report', candidateId],
+    queryKey: queryKeys.evaluations.report(candidateId),
     queryFn: () => getCandidateEvaluationReport(candidateId),
     retry: false,
     // Nothing is fetched until the drawer is actually opened.

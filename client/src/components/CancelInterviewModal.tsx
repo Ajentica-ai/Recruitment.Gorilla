@@ -5,6 +5,7 @@ import { useToast } from './ToastStack';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { cancelInterview } from '../services/api';
+import { queryKeys } from '@/queryKeys';
 
 export interface CancelInterviewModalProps {
   interviewId: number;
@@ -40,17 +41,17 @@ export default function CancelInterviewModal({
   const mutation = useMutation({
     mutationFn: () => cancelInterview(interviewId, { reason: reason.trim() }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['candidates'] });
-      void queryClient.invalidateQueries({ queryKey: ['candidate', candidateId] });
-      void queryClient.invalidateQueries({ queryKey: ['candidate-emails', candidateId] });
-      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      void queryClient.invalidateQueries({ queryKey: ['my-interviews'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      void queryClient.invalidateQueries({ queryKey: ['interview', interviewId] });
-      void queryClient.invalidateQueries({ queryKey: ['interview-schedule', interviewId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.detail(candidateId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.emails(candidateId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.mine });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.detail(interviewId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.schedule(interviewId) });
       // Unlike a reschedule, this one DOES move the candidate (back to Call for Interview),
       // so the available next statuses really have changed.
-      void queryClient.invalidateQueries({ queryKey: ['status-options', 'next', candidateId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.options.nextStatuses(candidateId) });
       addToast('Interview cancelled. The interviewers have been notified.');
       onCancelled?.();
       close();

@@ -947,3 +947,11 @@
 - 2026-12-30T12:22Z [claude] RG-287 PHASE PLAN→CONSTRUCT @a7086ed: plan approved
 - 2026-12-30T12:22Z [claude] RG-287 DONE @a7086ed: five lists show the failure with a retry, email conflict inline; vitest 617
 - 2026-12-30T12:22Z [claude] RG-287 SIDE-EFFECT @a7086ed: pushed the branch and opened a PR onto fix/RG-286/Draft-review-shortcuts
+- 2026-12-30T12:22Z [claude] RG-288 CREATED @c5444f5: assigned to FHShubho, set to In Development
+- 2026-12-30T12:22Z [claude] RG-288 DECISION @c5444f5: One queryKeys.ts used at every call site; a test fails on a key written by hand
+- 2026-12-30T12:22Z [claude] RG-288 DECISION @c5444f5: The unused job-openings key becomes the Jobs page and the openings list in Configuration, which show the rubric name
+- 2026-12-30T12:22Z [claude] RG-288 DECISION @c5444f5: Two pairs of keys for one endpoint each become one
+- 2026-12-30T12:22Z [claude] RG-288 BRANCH @c5444f5: fix/RG-288/Query-keys off fix/RG-287/Failed-loads-visible (user confirmed)
+- 2026-12-30T12:22Z [claude] RG-288 PHASE PLAN→CONSTRUCT @c5444f5: plan approved
+- 2026-12-30T12:22Z [claude] RG-288 DONE @c5444f5: one key factory, wrong invalidations fixed; vitest 629
+- 2026-12-30T12:22Z [claude] RG-288 SIDE-EFFECT @c5444f5: pushed the branch and opened a PR onto fix/RG-287/Failed-loads-visible

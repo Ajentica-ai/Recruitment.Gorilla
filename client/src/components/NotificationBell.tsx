@@ -13,6 +13,7 @@ import { getNotifications, markAllNotificationsRead, markNotificationRead } from
 import { cn } from '@/lib/utils';
 import { useOptionalAuth } from '../auth/AuthContext';
 import type { AppNotification } from '@/types';
+import { queryKeys } from '@/queryKeys';
 
 const relativeTime = (iso: string): string => {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -34,7 +35,7 @@ export default function NotificationBell() {
   const mustChangePassword = useOptionalAuth()?.mustChangePassword ?? false;
 
   const { data, isLoadingError, refetch } = useQuery({
-    queryKey: ['notifications'],
+    queryKey: queryKeys.notifications,
     queryFn: getNotifications,
     refetchInterval: 60_000,
     enabled: !mustChangePassword,
@@ -45,11 +46,11 @@ export default function NotificationBell() {
 
   const readOne = useMutation({
     mutationFn: (id: number) => markNotificationRead(id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.notifications }),
   });
   const readAll = useMutation({
     mutationFn: () => markAllNotificationsRead(),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.notifications }),
   });
 
   const openItem = (n: AppNotification) => {

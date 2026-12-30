@@ -34,13 +34,14 @@ import {
 import { serverErrorMessage } from '@/lib/evaluationShares';
 import { cn } from '@/lib/utils';
 import type { SlackCategorySetting } from '../../types';
+import { queryKeys } from '@/queryKeys';
 
 export default function SlackSettingsTab() {
   const { addToast } = useToast();
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data, isError, refetch } = useQuery({ queryKey: ['config', 'slack'], queryFn: getSlackSettings });
+  const { data, isError, refetch } = useQuery({ queryKey: queryKeys.config.slack, queryFn: getSlackSettings });
 
   const [botToken, setBotToken] = useState('');
   const [enabled, setEnabled] = useState(false);
@@ -68,7 +69,7 @@ export default function SlackSettingsTab() {
         categories: categories.map((c) => ({ key: c.key, slackEnabled: c.slackEnabled })),
       }),
     onSuccess: (fresh) => {
-      queryClient.setQueryData(['config', 'slack'], fresh);
+      queryClient.setQueryData(queryKeys.config.slack, fresh);
       setCategories(fresh.categories);
       setBotToken('');
       addToast('Slack settings saved successfully.');

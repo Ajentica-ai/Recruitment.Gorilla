@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { getEvaluationShareOptions } from '../services/api';
+import { queryKeys } from '@/queryKeys';
 
 /**
  * "Share earlier rounds' evaluations with this panel" on the booking forms (#187). It appears only
@@ -25,7 +26,7 @@ export default function ShareEarlierRoundsField({
   id?: string;
 }) {
   const { data } = useQuery({
-    queryKey: ['evaluation-share-options', candidateId],
+    queryKey: queryKeys.evaluations.shareOptions(candidateId),
     queryFn: () => getEvaluationShareOptions(candidateId),
     enabled,
   });

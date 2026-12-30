@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { NativeSelect } from '@/components/ui/native-select';
+import { queryKeys } from '@/queryKeys';
 
 type ItemMap = Record<string, { rating: number | null; comment: string }>;
 
@@ -257,7 +258,7 @@ export default function EvaluationForm({
   // A 404 means no rubric exists at all, so there is nothing to rate against and the server refuses every save. Any
   // other failure is not "no rubric", and can be retried.
   const rubricQuery = useQuery({
-    queryKey: ['interview-rubric', interviewId],
+    queryKey: queryKeys.interviews.rubric(interviewId),
     queryFn: () => getInterviewEvaluationRubric(interviewId),
     retry: false, // a failure shows the error panel straight away, and its Retry button tries again
   });
@@ -313,7 +314,7 @@ export default function EvaluationForm({
 
   // Asked for only when the confirm dialog opens. Nice to know, so a failure shows nothing and never blocks submitting.
   const { data: preview } = useQuery({
-    queryKey: ['scorecard-preview', interviewId, payload.items],
+    queryKey: queryKeys.interviews.scorecardPreview(interviewId, payload.items),
     queryFn: () => previewScorecard(interviewId, payload.items),
     enabled: confirmSubmit,
     retry: false,
@@ -323,9 +324,12 @@ export default function EvaluationForm({
   const mutation = useMutation({
     mutationFn: (submit: boolean) => saveEvaluation(interviewId, { ...payload, submit }),
     onSuccess: (_data, submit) => {
-      void queryClient.invalidateQueries({ queryKey: ['interview', interviewId] });
-      void queryClient.invalidateQueries({ queryKey: ['my-interviews'] });
-      void queryClient.invalidateQueries({ queryKey: ['scorecards', interviewId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.detail(interviewId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.mine });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.myHistory });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.evaluations.reports });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.scorecards(interviewId) });
       addToast(submit ? 'Evaluation submitted.' : 'Draft saved.');
       setConfirmSubmit(false);
     },

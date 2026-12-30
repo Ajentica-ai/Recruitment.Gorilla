@@ -14,6 +14,7 @@ import {
   type ShareStatus,
 } from '@/lib/evaluationShares';
 import type { EvaluationShare } from '@/types';
+import { queryKeys } from '@/queryKeys';
 
 const STATUS_BADGE: Record<ShareStatus, { label: string; variant: BadgeVariant }> = {
   active: { label: 'Active', variant: 'success' },
@@ -34,14 +35,14 @@ export default function EvaluationSharesList({ candidateId }: { candidateId: num
   const [revokeError, setRevokeError] = useState<string | null>(null);
 
   const { data: shares = [], isLoading, error } = useQuery({
-    queryKey: ['evaluation-shares', candidateId],
+    queryKey: queryKeys.evaluations.shares(candidateId),
     queryFn: () => getEvaluationShares(candidateId),
   });
 
   const revoke = useMutation({
     mutationFn: (share: EvaluationShare) => revokeEvaluationShare(candidateId, share.id),
     onSuccess: (_void, share) => {
-      void queryClient.invalidateQueries({ queryKey: ['evaluation-shares', candidateId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.evaluations.shares(candidateId) });
       addToast(`Stopped sharing with ${share.granteeName}.`);
       setRevoking(null);
       setRevokeError(null);

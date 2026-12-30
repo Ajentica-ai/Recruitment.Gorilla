@@ -44,6 +44,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { CheckboxField } from '@/components/ui/field';
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { queryKeys } from '@/queryKeys';
 
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,}$/i;
 
@@ -113,7 +114,7 @@ export default function CandidateDetailPage() {
   };
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['candidate', candidateId],
+    queryKey: queryKeys.candidates.detail(candidateId),
     queryFn: () => getCandidate(candidateId),
     enabled: Number.isFinite(candidateId),
     retry: (failureCount, error) =>
@@ -123,7 +124,7 @@ export default function CandidateDetailPage() {
   const deleteMutation = useMutation({
     mutationFn: () => deleteCandidate(candidateId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['candidates'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all });
       navigate('/candidates');
     },
   });
@@ -132,8 +133,8 @@ export default function CandidateDetailPage() {
     mutationFn: (updates: UpdateCandidatePayload) => updateCandidate(candidateId, updates),
     onSuccess: () => {
       addToast('Candidate details updated successfully.');
-      void queryClient.invalidateQueries({ queryKey: ['candidate', candidateId] });
-      void queryClient.invalidateQueries({ queryKey: ['candidates'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.detail(candidateId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all });
     },
     onError: (err) => addToast(serverErrorMessage(err, 'Failed to update candidate. Please check your inputs.'), 'danger'),
   });
@@ -302,8 +303,8 @@ export default function CandidateDetailPage() {
             <ProfileEditor
               candidate={data}
               onSaved={() => {
-                void queryClient.invalidateQueries({ queryKey: ['candidate', candidateId] });
-                void queryClient.invalidateQueries({ queryKey: ['candidates'] });
+                void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.detail(candidateId) });
+                void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all });
                 setEditing(false);
               }}
               onCancel={() => setEditing(false)}
@@ -402,7 +403,7 @@ export default function CandidateDetailPage() {
           onHide={closeStatusDrawer}
           onAdded={() => {
             closeStatusDrawer();
-            void queryClient.invalidateQueries({ queryKey: ['candidate', candidateId] });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.detail(candidateId) });
           }}
         />
       )}
@@ -459,15 +460,15 @@ function ProfileEditor({
   };
 
   const { data: roleOptions = [] } = useQuery({
-    queryKey: ['role-options', 'active'],
+    queryKey: queryKeys.options.roles,
     queryFn: getActiveRoleOptions,
   });
   const { data: skillOptions = [] } = useQuery({
-    queryKey: ['skill-options', 'active'],
+    queryKey: queryKeys.options.skills,
     queryFn: getActiveSkillOptions,
   });
   const { data: sourceOptions = [] } = useQuery({
-    queryKey: ['source-options', 'active'],
+    queryKey: queryKeys.options.sources,
     queryFn: getActiveSourceOptions,
   });
 

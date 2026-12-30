@@ -32,6 +32,7 @@ import {
 import { DURATION_OPTIONS } from '@/lib/interviewOptions';
 import { FUTURE_ONLY_ERROR, PAST_REASON_ERROR, PAST_TIME_NOTE, isPastTime } from '@/lib/backdating';
 import { useOptionalAuth } from '../auth/AuthContext';
+import { queryKeys } from '@/queryKeys';
 
 const Req = () => (
   <span className="text-[var(--danger-text)]" aria-hidden="true">
@@ -84,7 +85,7 @@ export default function AddStatusModal({
   const queryClient = useQueryClient();
 
   const { data: statusOptions = [] } = useQuery({
-    queryKey: ['status-options', 'next', candidateId],
+    queryKey: queryKeys.options.nextStatuses(candidateId),
     queryFn: () => getNextStatusOptions(candidateId),
     enabled: show && !!candidateId,
   });
@@ -107,7 +108,7 @@ export default function AddStatusModal({
   const backdating = requiresInterviewAt && canBackdate && isPastTime(interviewAt);
 
   const { data: emailOptions = [] } = useQuery({
-    queryKey: ['candidate-email-options'],
+    queryKey: queryKeys.candidates.emailOptions,
     queryFn: getCandidateEmailOptions,
     enabled: show,
   });
@@ -118,13 +119,13 @@ export default function AddStatusModal({
   const emailCandidate = offersEmail && (emailChoice ?? emailTemplate.enabled);
 
   const { data: assignableUsers = [] } = useQuery({
-    queryKey: ['assignable-users'],
+    queryKey: queryKeys.interviews.assignableUsers,
     queryFn: getAssignableUsers,
     enabled: requiresInterviewers && show,
   });
 
   const { data: interviewTypes = [] } = useQuery({
-    queryKey: ['interview-types', 'active'],
+    queryKey: queryKeys.options.interviewTypes,
     queryFn: getActiveInterviewTypes,
     enabled: requiresInterviewers && show,
   });
@@ -167,15 +168,15 @@ export default function AddStatusModal({
       }),
     onSuccess: () => {
       resetForm();
-      void queryClient.invalidateQueries({ queryKey: ['candidates'] });
-      void queryClient.invalidateQueries({ queryKey: ['candidate', candidateId] });
-      void queryClient.invalidateQueries({ queryKey: ['status-options', 'next', candidateId] });
-      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      void queryClient.invalidateQueries({ queryKey: ['my-interviews'] });
-      void queryClient.invalidateQueries({ queryKey: ['candidate-emails', candidateId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.detail(candidateId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.options.nextStatuses(candidateId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.mine });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.emails(candidateId) });
       // The dashboard's KPI tiles (e.g. Recommended) are keyed off CurrentStatus too, and were
       // going stale after a status change since nothing told them to refetch.
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
       addToast(`Status updated to '${status}'.`);
       onAdded();
     },
@@ -183,9 +184,9 @@ export default function AddStatusModal({
       addToast(serverErrorMessage(err, 'Failed to add status.'), 'danger');
       // Someone else moved the candidate first (#276): show where they are now and what can follow.
       if (isAxiosError(err) && err.response?.status === 409) {
-        void queryClient.invalidateQueries({ queryKey: ['candidates'] });
-        void queryClient.invalidateQueries({ queryKey: ['candidate', candidateId] });
-        void queryClient.invalidateQueries({ queryKey: ['status-options', 'next', candidateId] });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.detail(candidateId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.options.nextStatuses(candidateId) });
       }
     },
   });

@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import DraftReviewWorkspace from './DraftReviewWorkspace';
 import type { CandidateDraft, CandidateDraftListItem, PagedDraftsResult } from '../../types';
+import { queryKeys } from '@/queryKeys';
+import { watchKeys } from '../../test/staleKeys';
 
 vi.mock('../../services/api', () => ({
   getCandidateDrafts: vi.fn(),
@@ -658,4 +660,26 @@ it('DraftReviewWorkspace shows a failed load as a failure, not as everything rev
   renderWithProviders(<DraftReviewWorkspace />);
   expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the drafts");
   expect(screen.queryByText(/have been reviewed and approved/)).not.toBeInTheDocument();
+});
+
+it.each(['one', 'several'])('DraftReviewWorkspace refreshes the dashboard and analytics after approving %s (#288)', async (many) => {
+  vi.clearAllMocks();
+  vi.mocked(estimateDraftExperience).mockResolvedValue({ relevantExperience: null });
+  vi.mocked(getCandidateDrafts).mockImplementation(async () => page([item(1, 'Pending')]));
+  vi.mocked(getCandidateDraft).mockResolvedValue({ ...detail(item(1, 'Pending')), roleAppliedOptionId: 4 } as CandidateDraft);
+  vi.mocked(getActiveRoleOptions).mockResolvedValue([{ id: 4, name: 'Backend', sortOrder: 1, isActive: true, endDate: '2099-01-01T00:00:00Z' }] as never);
+  vi.mocked(approveCandidateDraft).mockResolvedValue({ kind: 'approved', candidateId: 9, message: 'Created.' });
+  vi.mocked(bulkApproveCandidateDrafts).mockResolvedValue({ approvedCount: 1, candidateIds: [9], skipped: [] });
+  const { queryClient } = renderWithProviders(<DraftReviewWorkspace />);
+  await screen.findByDisplayValue('Person 1');
+  const stale = watchKeys(queryClient, {
+    kpis: queryKeys.dashboard.kpis, analytics: queryKeys.analytics.summary({ preset: '30d' }), candidates: queryKeys.candidates.list({ page: 1 }),
+  });
+
+  if (many === 'several') {
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Person 1' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Approve Selected/ }));
+  } else await userEvent.click(screen.getByTitle(/Approve and create candidate/));
+
+  await waitFor(() => expect(stale()).toEqual(['kpis', 'analytics', 'candidates']));
 });

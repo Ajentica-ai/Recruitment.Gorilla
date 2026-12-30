@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import ShareEvaluationsDrawer from './ShareEvaluationsDrawer';
 import { getEvaluationShares } from '../services/api';
 import { shareStatus } from '@/lib/evaluationShares';
+import { queryKeys } from '@/queryKeys';
 
 /**
  * The "Share evaluations" entry point, with the drawer it opens. Renders nothing for roles that
@@ -28,7 +29,7 @@ export default function ShareEvaluationsControl({
   const [open, setOpen] = useState(false);
 
   const { data: shares } = useQuery({
-    queryKey: ['evaluation-shares', candidateId],
+    queryKey: queryKeys.evaluations.shares(candidateId),
     queryFn: () => getEvaluationShares(candidateId),
     enabled: canWriteCandidates && showSummary,
   });

@@ -10,6 +10,7 @@ import Page from '../components/common/Page';
 import SectionCard from '../components/common/SectionCard';
 import { getCandidateDrafts } from '../services/api';
 import type { CVDraft } from '../types';
+import { queryKeys } from '@/queryKeys';
 
 export default function UploadPage() {
   const { isAdminOrAbove } = useAuth();
@@ -22,7 +23,7 @@ export default function UploadPage() {
 
   // Fetch pending drafts count for tab pill
   const { data: draftsSummary, refetch: refetchDrafts } = useQuery({
-    queryKey: ['candidate-drafts', 'Pending', '', undefined, ''],
+    queryKey: queryKeys.drafts.pendingCount,
     queryFn: () => getCandidateDrafts({ status: 'Pending', pageSize: 1 }),
   });
 

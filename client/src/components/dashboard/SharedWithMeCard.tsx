@@ -7,6 +7,7 @@ import Avatar from '../common/Avatar';
 import { Badge } from '@/components/ui/badge';
 import { formatShareDate } from '@/lib/evaluationShares';
 import type { SharedEvaluationSummary } from '../../types';
+import { queryKeys } from '@/queryKeys';
 
 function meta(share: SharedEvaluationSummary): string {
   return [
@@ -26,7 +27,7 @@ function meta(share: SharedEvaluationSummary): string {
  */
 export default function SharedWithMeCard() {
   const { data } = useQuery({
-    queryKey: ['shared-evaluations', 'mine'],
+    queryKey: queryKeys.evaluations.sharedWithMe,
     queryFn: getSharedWithMe,
     retry: false,
   });

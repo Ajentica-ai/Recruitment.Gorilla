@@ -18,6 +18,7 @@ import OfferDecisionModal from './OfferDecisionModal';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
+import { queryKeys } from '@/queryKeys';
 
 interface OfferCardProps {
   candidate: CandidateDetail;
@@ -38,7 +39,7 @@ export default function OfferCard({ candidate }: OfferCardProps) {
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   const { data: offers = [], isLoading } = useQuery({
-    queryKey: ['candidate-offers', candidate.id],
+    queryKey: queryKeys.candidates.offers(candidate.id),
     queryFn: () => getCandidateOffers(candidate.id),
   });
 
@@ -62,7 +63,8 @@ export default function OfferCard({ candidate }: OfferCardProps) {
   const submitApprovalMutation = useMutation({
     mutationFn: (offerId: number) => submitOfferForApproval(candidate.id, offerId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['candidate-offers', candidate.id] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.offers(candidate.id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.offerMetrics });
       addToast('Offer submitted for approval', 'info');
     },
     onError: (err) => addToast(serverErrorMessage(err, 'Failed to submit offer for approval'), 'danger'),
@@ -72,7 +74,8 @@ export default function OfferCard({ candidate }: OfferCardProps) {
     mutationFn: ({ offerId, decision }: { offerId: number; decision: 'Approved' | 'Rejected' }) =>
       reviewOfferApproval(candidate.id, offerId, { decision }),
     onSuccess: (_, vars) => {
-      void queryClient.invalidateQueries({ queryKey: ['candidate-offers', candidate.id] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.offers(candidate.id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.offerMetrics });
       addToast(`Offer ${vars.decision.toLowerCase()}`, vars.decision === 'Approved' ? 'success' : 'info');
     },
     onError: (err) => addToast(serverErrorMessage(err, 'Failed to record approval decision'), 'danger'),
@@ -81,10 +84,10 @@ export default function OfferCard({ candidate }: OfferCardProps) {
   const extendMutation = useMutation({
     mutationFn: (offerId: number) => extendOffer(candidate.id, offerId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['candidate-offers', candidate.id] });
-      void queryClient.invalidateQueries({ queryKey: ['candidate', candidate.id] });
-      void queryClient.invalidateQueries({ queryKey: ['candidates'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard-kpis'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.offers(candidate.id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.detail(candidate.id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
       addToast('Offer marked as Extended to candidate!', 'success');
     },
     onError: (err) => addToast(serverErrorMessage(err, 'Failed to extend offer'), 'danger'),

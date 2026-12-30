@@ -15,6 +15,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Progress } from '@/components/ui/progress';
 import { Spinner } from '@/components/ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { queryKeys } from '@/queryKeys';
 
 interface Props {
   onDraftsParsed: (drafts: CVDraft[], batchId?: string) => void;
@@ -57,7 +58,7 @@ export default function JsonImporter({ onDraftsParsed }: Props) {
     isError: rolesFailed,
     refetch: refetchRoles,
   } = useQuery({
-    queryKey: ['active-role-options'],
+    queryKey: queryKeys.options.roles,
     queryFn: getActiveRoleOptions,
   });
   // A job opening must be selected to import; only ones still open are offerable.

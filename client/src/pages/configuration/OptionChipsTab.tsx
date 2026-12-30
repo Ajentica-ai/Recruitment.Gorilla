@@ -23,6 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { queryKeys } from '@/queryKeys';
 
 export interface OptionApi {
   list: (includeInactive: boolean) => Promise<Opt[]>;
@@ -60,11 +61,11 @@ export default function OptionChipsTab({
   const [toDelete, setToDelete] = useState<Opt | null>(null);
 
   const { data: options = [], isLoading, isLoadingError, refetch } = useQuery({
-    queryKey: ['config', queryKey, 'all'],
+    queryKey: queryKeys.config.list(queryKey),
     queryFn: () => api.list(true),
   });
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['config'] });
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.config.all });
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
   const createMutation = useMutation({

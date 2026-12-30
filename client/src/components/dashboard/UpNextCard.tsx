@@ -11,6 +11,7 @@ import { Segmented, SegmentedItem } from '@/components/ui/segmented';
 import { cn } from '@/lib/utils';
 import { awaitingEvaluation, mineGroups, teamGroups, type UpNextRow } from './upNextGroups';
 import type { UpcomingInterview } from '../../types';
+import { queryKeys } from '@/queryKeys';
 
 const VISIBLE = 5;
 
@@ -48,7 +49,7 @@ export default function UpNextCard({ team }: { team?: UpcomingInterview[] }) {
   const [view, setView] = useState<'mine' | 'team'>('mine');
   const [expanded, setExpanded] = useState(false);
 
-  const { data: mine = [], isLoading } = useQuery({ queryKey: ['my-interviews'], queryFn: getMyInterviews });
+  const { data: mine = [], isLoading } = useQuery({ queryKey: queryKeys.interviews.mine, queryFn: getMyInterviews });
 
   const showTeam = team !== undefined && view === 'team';
   const groups = showTeam ? teamGroups(team) : mineGroups(mine);
