@@ -145,3 +145,6 @@ For file downloads, fetch a blob through `api` (like `downloadCvFile`) rather th
 ## Production notes
 - Enable **HTTPS** — the refresh cookie's `Secure` flag turns on outside Development automatically.
 - Move `Jwt:Key` and `Auth:PasswordHash` to environment variables / a secret store.
+
+## Live upload progress (SignalR, #274)
+`/hubs/cv-upload` sends each progress event with `Clients.User(...)`, so only the person uploading gets it. `SubjectUserIdProvider` reads the user from the `sub` claim, because the tokens carry no `NameIdentifier`. The hub has no methods a client can call, there is no broadcast fallback, and events carry status only: the parsed candidate is returned by the upload request itself. Keep it that way when adding events.

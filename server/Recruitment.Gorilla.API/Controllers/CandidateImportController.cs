@@ -53,8 +53,8 @@ public class CandidateImportController(
         async Task<IActionResult> Reject(int status, string message)
         {
             logger.LogWarning("Rejected JSON import of '{FileName}': {Reason}", fileName, message);
-            await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), bId, new CVUploadProgressEvent(
-                bId, idx, total, fileName, "error", 0, null, message));
+            await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), new CVUploadProgressEvent(
+                bId, idx, total, fileName, "error", 0, message));
             return StatusCode(status, message);
         }
 
@@ -81,8 +81,8 @@ public class CandidateImportController(
         var (hash, duplicateError) = await intake.CheckDuplicateAsync(file);
         if (duplicateError is not null) return await Reject(StatusCodes.Status409Conflict, duplicateError);
 
-        await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), bId, new CVUploadProgressEvent(
-            bId, idx, total, file.FileName, "parsing", 30, null, null));
+        await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), new CVUploadProgressEvent(
+            bId, idx, total, file.FileName, "parsing", 30, null));
 
         var stored = await intake.SaveAsync(file, hash);
         CVDraftDto draft;
@@ -102,8 +102,8 @@ public class CandidateImportController(
             "Imported JSON entry for '{FileName}' as Draft #{DraftId} stored as {StoredName}.",
             file.FileName, draft.Id, stored.StoredFileName);
 
-        await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), bId, new CVUploadProgressEvent(
-            bId, idx, total, file.FileName, "completed", 100, draft, null));
+        await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), new CVUploadProgressEvent(
+            bId, idx, total, file.FileName, "completed", 100, null));
 
         return Ok(new ImportCandidateResultDto(draft, validation.Warnings));
     }

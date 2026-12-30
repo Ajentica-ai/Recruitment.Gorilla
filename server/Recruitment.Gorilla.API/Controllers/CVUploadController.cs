@@ -37,16 +37,16 @@ public class CVUploadController(
         if (invalid is not null)
         {
             logger.LogWarning("Rejected upload '{FileName}': {Reason}", file?.FileName, invalid);
-            await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), bId, new CVUploadProgressEvent(
-                bId, idx, total, file?.FileName ?? "unknown", "error", 0, null, invalid));
+            await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), new CVUploadProgressEvent(
+                bId, idx, total, file?.FileName ?? "unknown", "error", 0, invalid));
             return BadRequest(invalid);
         }
 
         if (await draftService.ValidateJobOpeningForCallerAsync(roleAppliedOptionId, required: true) is string roleError)
         {
             logger.LogWarning("Rejected upload '{FileName}': {Reason}", file.FileName, roleError);
-            await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), bId, new CVUploadProgressEvent(
-                bId, idx, total, file.FileName, "error", 0, null, roleError));
+            await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), new CVUploadProgressEvent(
+                bId, idx, total, file.FileName, "error", 0, roleError));
             return BadRequest(roleError);
         }
 
@@ -54,14 +54,14 @@ public class CVUploadController(
         if (duplicateError is not null)
         {
             logger.LogWarning("Rejected upload '{FileName}': duplicate of an already uploaded CV.", file.FileName);
-            await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), bId, new CVUploadProgressEvent(
-                bId, idx, total, file.FileName, "error", 0, null, duplicateError));
+            await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), new CVUploadProgressEvent(
+                bId, idx, total, file.FileName, "error", 0, duplicateError));
             return Conflict(duplicateError);
         }
 
         // Notify client parsing has started
-        await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), bId, new CVUploadProgressEvent(
-            bId, idx, total, file.FileName, "parsing", 30, null, null));
+        await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), new CVUploadProgressEvent(
+            bId, idx, total, file.FileName, "parsing", 30, null));
 
         var stored = await intake.SaveAsync(file, fileHash);
         var (storedName, fileType) = (stored.StoredFileName, stored.FileType);
@@ -86,8 +86,8 @@ public class CVUploadController(
                 ? "This PDF could not be read. It may be damaged or password-protected."
                 : "This Word document could not be read. It may be damaged or password-protected.";
             logger.LogWarning(ex, "Rejected upload '{FileName}': could not be parsed as {FileType}.", file.FileName, fileType);
-            await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), bId, new CVUploadProgressEvent(
-                bId, idx, total, file.FileName, "error", 0, null, unreadableMessage));
+            await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), new CVUploadProgressEvent(
+                bId, idx, total, file.FileName, "error", 0, unreadableMessage));
             return BadRequest(unreadableMessage);
         }
         var name = parsed.Name;
@@ -135,8 +135,8 @@ public class CVUploadController(
             file.FileName, fileType, file.Length, draftEntity.Id, storedName);
 
         // Broadcast successful extraction via SignalR
-        await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), bId, new CVUploadProgressEvent(
-            bId, idx, total, file.FileName, "completed", 100, draft, null));
+        await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), new CVUploadProgressEvent(
+            bId, idx, total, file.FileName, "completed", 100, null));
 
         return Ok(draft);
     }

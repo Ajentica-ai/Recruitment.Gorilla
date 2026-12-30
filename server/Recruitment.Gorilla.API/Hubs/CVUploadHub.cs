@@ -1,26 +1,22 @@
+using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Recruitment.Gorilla.API.Hubs;
 
+/// <summary>
+/// Carries upload progress to the person uploading. It has no methods on purpose: a client used to join a batch by its id,
+/// which let any signed-in user watch someone else's upload (#274).
+/// </summary>
 [Authorize]
-public class CVUploadHub : Hub
-{
-    public override async Task OnConnectedAsync()
-    {
-        var userId = Context.UserIdentifier;
-        if (!string.IsNullOrEmpty(userId))
-        {
-            await Groups.AddToGroupAsync(Context.ConnectionId, $"user_{userId}");
-        }
-        await base.OnConnectedAsync();
-    }
+public class CVUploadHub : Hub;
 
-    public async Task JoinBatchGroup(string batchId)
-    {
-        if (!string.IsNullOrWhiteSpace(batchId))
-        {
-            await Groups.AddToGroupAsync(Context.ConnectionId, $"batch_{batchId}");
-        }
-    }
+/// <summary>
+/// Which user a hub connection belongs to. The default reads NameIdentifier, which our tokens do not carry
+/// (<c>MapInboundClaims = false</c>), so every connection was nobody's.
+/// </summary>
+public class SubjectUserIdProvider : IUserIdProvider
+{
+    public string? GetUserId(HubConnectionContext connection) =>
+        connection.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
 }

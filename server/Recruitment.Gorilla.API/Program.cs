@@ -80,6 +80,7 @@ builder.Services.AddSingleton<IAuditLogQueue, AuditLogQueue>();
 builder.Services.AddHostedService<AuditLogBatchWorker>();
 builder.Services.AddScoped<ICVUploadProgressNotifier, CVUploadProgressNotifier>();
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<Microsoft.AspNetCore.SignalR.IUserIdProvider, SubjectUserIdProvider>();
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
 builder.Services.AddScoped<ISmtpTransport, MailKitSmtpTransport>();
 builder.Services.Configure<EmailApiOptions>(builder.Configuration.GetSection("EmailApi"));
