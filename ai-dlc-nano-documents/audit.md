@@ -834,3 +834,9 @@
 - 2026-12-30T11:17Z [claude] RG-271 PHASE PLAN→CONSTRUCT @ade59f5: plan approved
 - 2026-12-30T11:17Z [claude] RG-271 DONE @ade59f5: row lock, limits, one notification set; dotnet 1388, vitest 573
 - 2026-12-30T11:17Z [claude] RG-271 SIDE-EFFECT @ade59f5: pushed the branch and opened a PR onto fix/RG-270/Candidate-field-limits
+- 2026-12-30T11:18Z [claude] RG-272 CREATED @13bb41e: assigned to FHShubho, set to In Development
+- 2026-12-30T11:18Z [claude] RG-272 DECISION @13bb41e: Plan as written -> approved
+- 2026-12-30T11:18Z [claude] RG-272 BRANCH @13bb41e: fix/RG-272/Audit-batch-loss off fix/RG-271/Evaluation-save-errors (user confirmed)
+- 2026-12-30T11:18Z [claude] RG-272 PHASE PLAN→CONSTRUCT @13bb41e: plan approved
+- 2026-12-30T11:18Z [claude] RG-272 DONE @13bb41e: values shortened, refused batch saved row by row; dotnet 1392
+- 2026-12-30T11:18Z [claude] RG-272 SIDE-EFFECT @13bb41e: pushed the branch and opened a PR onto fix/RG-271/Evaluation-save-errors
