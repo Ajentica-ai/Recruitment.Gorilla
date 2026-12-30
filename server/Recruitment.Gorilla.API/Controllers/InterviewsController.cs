@@ -24,7 +24,11 @@ public class InterviewsController(
     private int? OwnerScope =>
         currentUser.IsInAnyRole(Roles.SuperAdmin, Roles.Admin) ? null : currentUser.UserId;
 
-    /// <summary>Active users that can be assigned as interviewers.</summary>
+    /// <summary>
+    /// Active users that can be assigned as interviewers, for the schedule and reschedule forms. Only those who may use the
+    /// forms get it: it lists everyone's name and email (#278).
+    /// </summary>
+    [Authorize(Roles = Roles.CanWriteCandidate)]
     [HttpGet("assignable-users")]
     public async Task<IActionResult> GetAssignableUsers() =>
         Ok(await interviews.GetAssignableUsersAsync());

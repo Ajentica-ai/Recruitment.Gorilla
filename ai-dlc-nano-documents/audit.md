@@ -871,3 +871,9 @@
 - 2026-12-30T11:27Z [claude] RG-277 PHASE PLAN→CONSTRUCT @4fb86b4: plan approved
 - 2026-12-30T11:27Z [claude] RG-277 DONE @4fb86b4: daily purge, six indexes, 2 s on 200k rows; dotnet 1410
 - 2026-12-30T11:27Z [claude] RG-277 SIDE-EFFECT @4fb86b4: pushed the branch and opened a PR onto fix/RG-276/Concurrent-status-change
+- 2026-12-30T11:28Z [claude] RG-278 CREATED @d01ad66: assigned to FHShubho, set to In Development
+- 2026-12-30T11:28Z [claude] RG-278 DECISION @d01ad66: Plan as written -> approved
+- 2026-12-30T11:28Z [claude] RG-278 BRANCH @d01ad66: fix/RG-278/Assignable-users-access off feature/RG-277/Token-purge-and-indexes (user confirmed)
+- 2026-12-30T11:28Z [claude] RG-278 PHASE PLAN→CONSTRUCT @d01ad66: plan approved
+- 2026-12-30T11:28Z [claude] RG-278 DONE @d01ad66: CanWriteCandidate gate; dotnet 1414
+- 2026-12-30T11:28Z [claude] RG-278 SIDE-EFFECT @d01ad66: pushed the branch and opened a PR onto feature/RG-277/Token-purge-and-indexes

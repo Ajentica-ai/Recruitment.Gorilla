@@ -1,9 +1,9 @@
 # AI-DLC Nano State
-- Active work item: work-items/RG-278
+- Active work item: work-items/RG-279
 - Phase: CONSTRUCT
-- Branch: feature/RG-277/Token-purge-and-indexes
-- Base SHA: 4fb86b4
-- Next step: build #278 on a branch stacked on this one (plan for #270 to #282 approved 2026-12-30)
+- Branch: fix/RG-278/Assignable-users-access
+- Base SHA: d01ad66
+- Next step: build #279 on a branch stacked on this one (plan for #270 to #282 approved 2026-12-30)
 - Paused work items: none
 - Uncommitted code: no
-- Last updated: 2026-12-30T11:27Z by claude
+- Last updated: 2026-12-30T11:28Z by claude
