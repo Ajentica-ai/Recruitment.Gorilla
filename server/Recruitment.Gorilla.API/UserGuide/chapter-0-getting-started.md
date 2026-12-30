@@ -14,6 +14,8 @@ administrator gave you.
 - Your session stays active in the background until it expires or you sign out.
 - On a shared computer, always **Sign out** from the user menu. It ends your session completely.
 
+After five wrong passwords, sign-in for that email pauses for five minutes. The page shows how long is left.
+
 ## 0.2 First login: set your own password
 
 Accounts are created by a Super Admin with a **temporary password**. The first time you sign in,

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 
@@ -14,6 +14,10 @@ import { useAuth } from '@/auth/AuthContext';
 
 const INACTIVE_MESSAGE = 'Your account is inactive. Please contact your administrator.';
 
+/** "45 seconds", "4 min 5 s": how long until another attempt is allowed. */
+const waitText = (seconds: number) =>
+  seconds < 60 ? `${seconds} ${seconds === 1 ? 'second' : 'seconds'}` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+
 interface LocationState {
   from?: string;
 }
@@ -28,6 +32,18 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Seconds left until the server accepts another attempt (#267); 0 when it does.
+  const [wait, setWait] = useState(0);
+  const waiting = wait > 0;
+
+  useEffect(() => {
+    if (!waiting) return;
+    // Counted from the clock, because a background tab runs its timers late.
+    const until = Date.now() + wait * 1000;
+    const timer = setInterval(() => setWait(Math.max(0, Math.ceil((until - Date.now()) / 1000))), 1000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- restarts per wait, not per tick
+  }, [waiting]);
 
   if (isAuthenticated) {
     return <Navigate to={from} replace />;
@@ -45,6 +61,8 @@ export default function LoginPage() {
       // The server only says "inactive" once the password was correct (see AuthService.CheckLoginAsync).
       if (isAxiosError(err) && status === 403 && err.response?.data?.code === 'account_inactive') {
         setError(INACTIVE_MESSAGE);
+      } else if (isAxiosError(err) && status === 429) {
+        setWait(Number(err.response?.data?.retryAfterSeconds) || 60);
       } else {
         setError(status === 401 ? 'Invalid email or password.' : 'Unable to sign in. Please try again.');
       }
@@ -68,6 +86,13 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit}>
           <FieldStack>
             {error && <Alert variant="danger">{error}</Alert>}
+            {waiting && (
+              <Alert variant="danger">
+                {/* Read out once. The ticking number is for the eye, or a screen reader would announce every second. */}
+                <span className="sr-only">Too many attempts. Wait a few minutes, then try again.</span>
+                <span aria-hidden="true">Too many attempts. Try again in {waitText(wait)}.</span>
+              </Alert>
+            )}
 
             <Field label="Email" required>
               {(field) => (
@@ -76,7 +101,10 @@ export default function LoginPage() {
                   autoFocus
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setWait(0); // The wait was for the other email.
+                  }}
                   autoComplete="username"
                 />
               )}
@@ -93,7 +121,7 @@ export default function LoginPage() {
               )}
             </Field>
 
-            <Button type="submit" className="w-full" disabled={busy}>
+            <Button type="submit" className="w-full" disabled={busy || waiting}>
               {busy ? (
                 <>
                   <Spinner />

@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Recruitment.Gorilla.API.Auth;
 using Recruitment.Gorilla.API.DTOs;
 using Recruitment.Gorilla.API.Services;
 
@@ -9,6 +11,7 @@ namespace Recruitment.Gorilla.API.Controllers;
 [Route("api/auth")]
 public class AuthController(
     AuthService auth,
+    LoginThrottle throttle,
     AuditService audit,
     CurrentUser currentUser,
     IWebHostEnvironment env,
@@ -17,10 +20,26 @@ public class AuthController(
     private const string RefreshCookie = "rg_refresh";
 
     [AllowAnonymous]
+    [EnableRateLimiting(AuthRateLimits.Login)]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginDto dto)
     {
+        if (throttle.Begin(dto.Email, out var justBlocked) is TimeSpan wait)
+        {
+            if (justBlocked)
+            {
+                var blockedEmail = SanitizeEmail(dto.Email);
+                logger.LogWarning("Sign-in for '{Email}' is paused after repeated failures.", blockedEmail);
+                await audit.RecordAsync("Auth.LoginThrottled", actorUserId: null, actorName: blockedEmail,
+                    summary: $"Sign-in for '{blockedEmail}' paused after {LoginThrottle.MaxFailures} failed attempts");
+            }
+            var body = TooManyAttemptsDto.For(wait);
+            Response.Headers.RetryAfter = body.RetryAfterSeconds.ToString();
+            return StatusCode(StatusCodes.Status429TooManyRequests, body);
+        }
+
         var check = await auth.CheckLoginAsync(dto.Email.Trim(), dto.Password);
+        if (check.Status != LoginStatus.InvalidCredentials) throttle.Clear(dto.Email);
         if (check.Status == LoginStatus.AccountInactive)
         {
             var safeEmail = SanitizeEmail(dto.Email);
@@ -53,6 +72,7 @@ public class AuthController(
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting(AuthRateLimits.Refresh)]
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh()
     {

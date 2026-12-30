@@ -804,3 +804,9 @@
 - 2026-12-30T08:46Z [claude] RG-165 BRANCH @9c6dfdc: feature/RG-165/Weighted-interview-scorecard off feature/RG-157 (user confirmed)
 - 2026-12-30T08:46Z [claude] RG-165 PHASE PLAN→CONSTRUCT @9c6dfdc: plan approved
 - 2026-12-30T08:58Z [claude] RG-165 DONE @d1eaabd: calculator, migration tested both ways, editor, scorecard; dotnet 1320, vitest 560, layout spec 6 ok
+- 2026-12-30T09:00Z [claude] RG-165 SIDE-EFFECT @d73446a: pushed feature/RG-165/Weighted-interview-scorecard, opened PR 335 onto feature/RG-157
+- 2026-12-30T09:00Z [claude] RG-267 CREATED @d73446a: sign-in rate limit; #267 set to In Development
+- 2026-12-30T09:04Z [claude] RG-267 DECISION @d73446a: limits only, no account lockout (user confirmed)
+- 2026-12-30T09:04Z [claude] RG-267 BRANCH @d73446a: fix/RG-267/Login-rate-limit off feature/RG-165 (user confirmed)
+- 2026-12-30T09:04Z [claude] RG-267 PHASE PLAN→CONSTRUCT @d73446a: plan approved
+- 2026-12-30T09:07Z [claude] RG-267 DONE @d73446a: per-email and per-address limits, equal timing, countdown; dotnet 1338, vitest 564

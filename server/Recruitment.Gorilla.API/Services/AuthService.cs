@@ -22,8 +22,15 @@ public enum LoginStatus { Success, InvalidCredentials, AccountInactive }
 /// <summary><see cref="User"/> is set only for <see cref="LoginStatus.Success"/>.</summary>
 public record LoginCheck(LoginStatus Status, User? User);
 
-public class AuthService(AppDbContext db, IConfiguration config, EmailService emailService)
+public class AuthService(
+    AppDbContext db, IConfiguration config, EmailService emailService, Func<string, string, bool>? verifyPassword = null)
 {
+    /// <summary>A real hash of a password nobody has, checked when there is no account to check against (#267).</summary>
+    private static readonly string NobodysHash = PasswordHasher.Hash(Guid.NewGuid().ToString());
+
+    // Replaced only by tests, to see what was checked.
+    private readonly Func<string, string, bool> _verifyPassword = verifyPassword ?? PasswordHasher.Verify;
+
     private int AccessTokenMinutes => config.GetValue("Jwt:AccessTokenMinutes", 15);
     private int RefreshTokenDays => config.GetValue("Jwt:RefreshTokenDays", 7);
 
@@ -37,7 +44,8 @@ public class AuthService(AppDbContext db, IConfiguration config, EmailService em
     /// Checks a login attempt. The password is verified BEFORE the active flag, so an inactive account is
     /// reported as such only to someone who already holds its correct password. A wrong password, or an
     /// unknown email, is always <see cref="LoginStatus.InvalidCredentials"/>, which keeps the message from
-    /// revealing which emails exist or have been deactivated.
+    /// revealing which emails exist or have been deactivated. The time it takes does not either: an unknown email still
+    /// has a password checked, against a hash nobody can match (#267).
     /// </summary>
     public async Task<LoginCheck> CheckLoginAsync(string email, string password)
     {
@@ -45,7 +53,13 @@ public class AuthService(AppDbContext db, IConfiguration config, EmailService em
             .Include(u => u.Roles)
             .FirstOrDefaultAsync(u => u.Email == email);
 
-        if (user is null || !PasswordHasher.Verify(password, user.PasswordHash))
+        // The database compares emails loosely ("jané" finds "jane"). Only the email as stored signs in; otherwise every
+        // variant would get its own five tries against the same account.
+        if (user is not null && !string.Equals(user.Email.Trim(), email.Trim(), StringComparison.OrdinalIgnoreCase))
+            user = null;
+
+        var passwordMatches = _verifyPassword(password, user?.PasswordHash ?? NobodysHash);
+        if (user is null || !passwordMatches)
             return new LoginCheck(LoginStatus.InvalidCredentials, null);
 
         return user.IsActive

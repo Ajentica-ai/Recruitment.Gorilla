@@ -75,6 +75,8 @@ export default defineConfig({
       '/api': {
         target: apiProxyTarget,
         changeOrigin: true,
+        // Tells the API who is asking, so people on the LAN do not share one sign-in limit.
+        xfwd: true,
       },
       '/hubs': {
         target: apiProxyTarget,

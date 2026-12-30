@@ -119,6 +119,7 @@ builder.Services.AddScoped<SlackSettingsService>();
 builder.Services.AddScoped<SlackService>();
 builder.Services.AddSingleton<ISlackQueue, SlackQueue>();
 builder.Services.AddMemoryCache();
+builder.Services.AddAuthRateLimits();
 builder.Services.Configure<HrDirectoryOptions>(builder.Configuration.GetSection("HrDirectory"));
 builder.Services.AddHttpClient<IHrDirectoryTransport, HttpHrDirectoryTransport>((sp, http) =>
 {
@@ -236,7 +237,10 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseForwardedHeaders(AuthRateLimits.ForwardedAddress());
 app.UseCors();
+// Before authentication and the password check, so a flood of sign-ins costs nothing but the refusal (#267).
+app.UseRateLimiter();
 app.UseAuthentication();
 // After authentication: the browser's Origin feeds the absolute links in emails and Slack (#327), and is
 // only remembered for background work when the caller is signed in.
