@@ -18,6 +18,9 @@ export default function CvTextView({ candidateId, fileId, search = '' }: CvTextV
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['cv-text', candidateId, fileId],
     queryFn: () => getCvText(candidateId, fileId),
+    // Each request is recorded as someone reading the CV (#279), so coming back to the tab must not ask again.
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   const parts = useMemo(() => splitMatches(data?.text ?? '', search), [data?.text, search]);

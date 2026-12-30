@@ -481,10 +481,15 @@ public class CandidateDraftService(
             draft.ExperienceJson = dto.Experiences.Count > 0 ? JsonSerializer.Serialize(dto.Experiences) : null;
         }
 
+        // Which fields, not their values: the log is kept for good, the draft is not (#279).
+        var changed = db.Entry(draft).Properties.Where(p => p.IsModified).Select(p => p.Metadata.Name).Order().ToList();
         draft.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync();
         if (tx is not null) await tx.CommitAsync();
+
+        if (changed.Count > 0)
+            await audit.RecordAsync("CandidateDraft.Updated", nameof(CandidateDraft), id, $"Edited draft #{id}", $"Changed: {string.Join(", ", changed)}");
 
         return new(await GetDraftByIdAsync(id), null);
     }
@@ -729,8 +734,12 @@ public class CandidateDraftService(
         await db.Entry(draft).ReloadAsync();
 
         logger.LogInformation("Discarded CandidateDraft {DraftId}.", id);
+        await RecordDiscardedAsync(id);
         return DiscardDraftResult.Discarded;
     }
+
+    private Task RecordDiscardedAsync(int id) =>
+        audit.RecordAsync("CandidateDraft.Discarded", nameof(CandidateDraft), id, $"Discarded draft #{id}");
 
     /// <summary>Outcome of deleting a single draft.</summary>
     public enum DeleteDraftResult { Deleted, NotFound, NotDiscarded }
@@ -805,7 +814,11 @@ public class CandidateDraftService(
 
         var discarded = 0;
         foreach (var id in ids)
-            if (await ClaimPendingAsync(id, "Discarded")) discarded++;
+        {
+            if (!await ClaimPendingAsync(id, "Discarded")) continue;
+            discarded++;
+            await RecordDiscardedAsync(id); // One row each, so a draft's history can be found by its id.
+        }
         return discarded;
     }
 }

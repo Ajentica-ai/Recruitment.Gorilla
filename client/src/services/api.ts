@@ -794,7 +794,8 @@ export const previewCvFile = async (
   fileId: number,
   shared = false
 ): Promise<{ url: string; contentType: string }> => {
-  const res = await api.get(cvPath(candidateId, fileId, shared), { responseType: 'blob' });
+  // Tells the audit trail this was opened, not downloaded (#279).
+  const res = await api.get(cvPath(candidateId, fileId, shared), { responseType: 'blob', params: { preview: true } });
   const blob = res.data as Blob;
   const contentType = (res.headers['content-type'] as string | undefined) ?? blob.type ?? '';
   return { url: URL.createObjectURL(blob), contentType };

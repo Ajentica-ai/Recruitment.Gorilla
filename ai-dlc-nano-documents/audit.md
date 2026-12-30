@@ -877,3 +877,11 @@
 - 2026-12-30T11:28Z [claude] RG-278 PHASE PLAN→CONSTRUCT @d01ad66: plan approved
 - 2026-12-30T11:28Z [claude] RG-278 DONE @d01ad66: CanWriteCandidate gate; dotnet 1414
 - 2026-12-30T11:28Z [claude] RG-278 SIDE-EFFECT @d01ad66: pushed the branch and opened a PR onto feature/RG-277/Token-purge-and-indexes
+- 2026-12-30T11:30Z [claude] RG-279 CREATED @4dd0ccb: assigned to FHShubho, set to In Development
+- 2026-12-30T11:30Z [claude] RG-279 DECISION @4dd0ccb: Field names only for a draft edit, never values
+- 2026-12-30T11:30Z [claude] RG-279 DECISION @4dd0ccb: One row per discarded draft, so its id finds it
+- 2026-12-30T11:30Z [claude] RG-279 DECISION @4dd0ccb: preview=true marks a preview; anything else is a download
+- 2026-12-30T11:30Z [claude] RG-279 BRANCH @4dd0ccb: feature/RG-279/Audit-trail-gaps off fix/RG-278/Assignable-users-access (user confirmed)
+- 2026-12-30T11:30Z [claude] RG-279 PHASE PLAN→CONSTRUCT @4dd0ccb: plan approved
+- 2026-12-30T11:30Z [claude] RG-279 DONE @4dd0ccb: draft, cancel and CV rows, page filter; dotnet 1419, vitest 576
+- 2026-12-30T11:30Z [claude] RG-279 SIDE-EFFECT @4dd0ccb: pushed the branch and opened a PR onto fix/RG-278/Assignable-users-access

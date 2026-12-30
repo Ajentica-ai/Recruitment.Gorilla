@@ -38,6 +38,11 @@ public class AuditService(
         string action, string? entityType = null, int? entityId = null, string? summary = null, string? details = null) =>
         RecordAsync(action, currentUser.UserId, currentUser.Name, entityType, entityId, summary, details);
 
+    /// <summary>Who opened or downloaded a candidate's CV (#279). <paramref name="how"/> says where from when it is not the profile.</summary>
+    public Task RecordCvAccessAsync(int candidateId, int fileId, bool preview, string how = "") =>
+        RecordAsync(preview ? "Candidate.CvPreviewed" : "Candidate.CvDownloaded", "Candidate", candidateId,
+            $"{(preview ? "Opened" : "Downloaded")} CV #{fileId} of candidate #{candidateId}{how}");
+
     /// <summary>Records an action with an explicit actor (for auth events where the request is anonymous).</summary>
     public async Task RecordAsync(
         string action, int? actorUserId, string? actorName,
