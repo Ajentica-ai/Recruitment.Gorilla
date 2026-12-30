@@ -817,3 +817,7 @@
 - 2026-12-30T09:13Z [claude] RG-268 PHASE PLAN→CONSTRUCT @ce2ebe0: plan approved
 - 2026-12-30T09:13Z [claude] RG-269 DECISION @ce2ebe0: plan approved; bulk approve skips duplicates and lists them (user confirmed)
 - 2026-12-30T09:16Z [claude] RG-268 DONE @ce2ebe0: claim in one transaction, 409s, shared file kept; dotnet 1345, vitest 568
+- 2026-12-30T09:16Z [claude] RG-268 SIDE-EFFECT @20c6250: pushed fix/RG-268/Approve-draft-once, opened a PR onto fix/RG-267; #269 set to In Development
+- 2026-12-30T09:16Z [claude] RG-269 BRANCH @20c6250: fix/RG-269/Validate-draft-approval off fix/RG-268 (user confirmed)
+- 2026-12-30T09:16Z [claude] RG-269 PHASE PLAN→CONSTRUCT @20c6250: plan approved
+- 2026-12-30T09:34Z [claude] RG-269 DONE @20c6250: create rules, limits and duplicate check on approval, bulk lists skips; dotnet 1366, vitest 571

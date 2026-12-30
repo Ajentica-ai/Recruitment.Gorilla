@@ -86,6 +86,7 @@ import type {
   ExperienceEstimateResult,
   ApproveCandidateDraftRequest,
   BulkApproveDraftsRequest,
+  SkippedDraft,
   BulkDiscardDraftsRequest,
 } from '../types';
 
@@ -330,21 +331,32 @@ export const estimateDraftExperience = async (
   return data;
 };
 
+export type ApproveDraftResult =
+  | { kind: 'approved'; candidateId: number; message: string }
+  | { kind: 'duplicate'; duplicate: DuplicateCandidate };
+
+/** A duplicate email is an answer to act on, like in createCandidate. A draft that is already finished is an error. */
 export const approveCandidateDraft = async (
   id: number,
   payload: ApproveCandidateDraftRequest
-): Promise<{ candidateId: number; message: string }> => {
-  const { data } = await api.post<{ candidateId: number; message: string }>(
-    `/candidate-drafts/${id}/approve`,
-    payload
-  );
-  return data;
+): Promise<ApproveDraftResult> => {
+  try {
+    const { data } = await api.post<{ candidateId: number; message: string }>(`/candidate-drafts/${id}/approve`, payload);
+    return { kind: 'approved', ...data };
+  } catch (err) {
+    // Both are a 409. Only the duplicate has a body with `existing`; the other is a plain sentence (#268).
+    if (isAxiosError(err) && err.response?.status === 409 && typeof err.response.data === 'object') {
+      return { kind: 'duplicate', duplicate: err.response.data as DuplicateCandidate };
+    }
+    throw err;
+  }
 };
 
+/** Every requested draft is either approved or in `skipped` with the reason. */
 export const bulkApproveCandidateDrafts = async (
   payload: BulkApproveDraftsRequest
-): Promise<{ approvedCount: number; candidateIds: number[] }> => {
-  const { data } = await api.post<{ approvedCount: number; candidateIds: number[] }>(
+): Promise<{ approvedCount: number; candidateIds: number[]; skipped: SkippedDraft[] }> => {
+  const { data } = await api.post<{ approvedCount: number; candidateIds: number[]; skipped: SkippedDraft[] }>(
     '/candidate-drafts/bulk-approve',
     payload
   );

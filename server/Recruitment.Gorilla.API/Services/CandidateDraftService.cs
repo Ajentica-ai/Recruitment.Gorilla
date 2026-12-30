@@ -15,6 +15,7 @@ public class CandidateDraftService(
     CurrentUser currentUser,
     IWebHostEnvironment env,
     ILogger<CandidateDraftService> logger,
+    CandidateService candidates,
     EmployeeDirectoryService? directory = null)
 {
     private static readonly JsonSerializerOptions JsonOpts = new()
@@ -389,7 +390,8 @@ public class CandidateDraftService(
     }
 
     /// <inheritdoc cref="DraftUpdateResult"/>
-    public record ApproveResult(Candidate? Candidate, string? Error, bool Conflict = false)
+    /// <param name="Duplicate">Set when a candidate with this email exists and duplicates were not allowed (#269).</param>
+    public record ApproveResult(Candidate? Candidate, string? Error, bool Conflict = false, DuplicateCandidateDto? Duplicate = null)
     {
         public void Deconstruct(out Candidate? candidate, out string? error) => (candidate, error) = (Candidate, Error);
     }
@@ -432,6 +434,24 @@ public class CandidateDraftService(
         if (dto.RoleAppliedOptionId != draft.RoleAppliedOptionId &&
             await ValidateJobOpeningForCallerAsync(dto.RoleAppliedOptionId, required: false) is string roleError)
             return new(null, roleError);
+
+        // Only what cannot be stored. A draft may be saved half finished; approval checks the rest.
+        if (CandidateFieldLimits.FirstTooLong(
+                ("Full name", dto.FullName, 200),
+                ("Email", dto.Email, CandidateFieldLimits.Email),
+                ("Phone", dto.Phone, CandidateFieldLimits.Phone),
+                ("Current title", dto.CurrentTitle, CandidateFieldLimits.CurrentTitle),
+                ("Relevant experience", dto.RelevantExperience, CandidateFieldLimits.RelevantExperience),
+                ("Location", dto.Location, CandidateFieldLimits.Location),
+                ("Source detail", dto.SourceDetail, CandidateFieldLimits.SourceDetail),
+                ("LinkedIn address", dto.LinkedInUrl, CandidateFieldLimits.Url),
+                ("GitHub address", dto.GithubUrl, CandidateFieldLimits.Url),
+                ("GitLab address", dto.GitLabUrl, CandidateFieldLimits.Url),
+                ("Portfolio address", dto.PortfolioUrl, CandidateFieldLimits.Url),
+                ("LeetCode address", dto.LeetCodeUrl, CandidateFieldLimits.Url),
+                ("Codeforces address", dto.CodeforcesUrl, CandidateFieldLimits.Url),
+                ("HackerRank address", dto.HackerRankUrl, CandidateFieldLimits.Url)) is string tooLong)
+            return new(null, tooLong);
 
         // Holds the row until the edit is saved, so it cannot land on a draft approved in the meantime.
         await using var tx = await BeginIfNoneAsync();
@@ -489,13 +509,50 @@ public class CandidateDraftService(
         var roleId = dto.RoleAppliedOptionId ?? draft.RoleAppliedOptionId;
         var experience = (dto.RelevantExperience ?? draft.RelevantExperience)?.Trim();
 
-        var nameError = PersonNameValidator.Validate(fullName, "Full name");
-        if (nameError is not null) return new(null, nameError);
-        if (string.IsNullOrWhiteSpace(email)) return new(null, "Email is required.");
         if (string.IsNullOrWhiteSpace(experience)) experience = "0 Years";
 
         if (await ValidateJobOpeningForCallerAsync(roleId, required: true) is string roleError)
             return new(null, roleError);
+
+        // What will be stored is what gets checked: the reviewer's value, or the draft's where none was sent.
+        var eduList = dto.Educations ?? ReadList<CandidateEducationDto>(draft.EducationJson);
+        var expList = dto.Experiences ?? ReadList<CandidateExperienceDto>(draft.ExperienceJson);
+        var sourceId = dto.SourceOptionId ?? draft.SourceOptionId;
+
+        // The same rules as creating a candidate (#269).
+        var invalid =
+            await candidates.ValidateCandidateAsync(fullName ?? "", email ?? "", roleId, dto.SkillOptionIds, experience, sourceId)
+            ?? CandidateService.ValidateReference(dto.IsReferred, dto.ReferenceName?.Trim(), dto.ReferenceEmail?.Trim())
+            ?? CandidateFieldLimits.FirstTooLong(
+                ("Email", email, CandidateFieldLimits.Email),
+                ("Phone", dto.Phone ?? draft.Phone, CandidateFieldLimits.Phone),
+                ("Current title", dto.CurrentTitle ?? draft.CurrentTitle, CandidateFieldLimits.CurrentTitle),
+                ("Relevant experience", experience, CandidateFieldLimits.RelevantExperience),
+                ("Location", dto.Location ?? draft.Location, CandidateFieldLimits.Location),
+                ("Source detail", dto.SourceDetail ?? draft.SourceDetail, CandidateFieldLimits.SourceDetail),
+                ("LinkedIn address", dto.LinkedInUrl ?? draft.LinkedInUrl, CandidateFieldLimits.Url),
+                ("GitHub address", dto.GithubUrl ?? draft.GithubUrl, CandidateFieldLimits.Url),
+                ("GitLab address", dto.GitLabUrl ?? draft.GitLabUrl, CandidateFieldLimits.Url),
+                ("Portfolio address", dto.PortfolioUrl ?? draft.PortfolioUrl, CandidateFieldLimits.Url),
+                ("LeetCode address", dto.LeetCodeUrl ?? draft.LeetCodeUrl, CandidateFieldLimits.Url),
+                ("Codeforces address", dto.CodeforcesUrl ?? draft.CodeforcesUrl, CandidateFieldLimits.Url),
+                ("HackerRank address", dto.HackerRankUrl ?? draft.HackerRankUrl, CandidateFieldLimits.Url),
+                ("Referrer email", dto.IsReferred ? dto.ReferenceEmail : null, CandidateFieldLimits.Email),
+                ("Employee ID", dto.IsReferred ? dto.ReferenceEmployeeId : null, CandidateFieldLimits.ReferenceEmployeeId))
+            ?? CandidateFieldLimits.CheckRows(eduList, expList);
+        if (invalid is not null) return new(null, invalid);
+
+        if (!dto.AllowDuplicate)
+        {
+            // Named only to someone who may open that candidate, like the create form.
+            var scope = currentUser.IsInAnyRole(Roles.SuperAdmin, Roles.Admin) ? (int?)null : currentUser.UserId ?? 0;
+            var (existing, exists) = await candidates.FindDuplicateAsync(email!, scope);
+            if (exists)
+            {
+                var message = $"A candidate with email '{email}' already exists.";
+                return new(null, message, Conflict: true, new DuplicateCandidateDto(message, existing));
+            }
+        }
 
         // Asked before the transaction: it may call the employee directory, and nothing should wait on that (#157).
         var referenceSource = await CandidateService.ReferenceSourceAsync(directory, dto.IsReferred, dto.ReferenceEmployeeId, dto.ReferenceEmail);
@@ -513,7 +570,7 @@ public class CandidateDraftService(
         var candidate = new Candidate
         {
             FullName = fullName!,
-            Email = email,
+            Email = email!,
             Phone = (dto.Phone ?? draft.Phone)?.Trim(),
             CurrentTitle = (dto.CurrentTitle ?? draft.CurrentTitle)?.Trim(),
             RelevantExperience = experience,
@@ -528,12 +585,12 @@ public class CandidateDraftService(
             HackerRankUrl = (dto.HackerRankUrl ?? draft.HackerRankUrl)?.Trim(),
             GitLabUrl = (dto.GitLabUrl ?? draft.GitLabUrl)?.Trim(),
             RoleAppliedOptionId = roleId,
-            SourceOptionId = dto.SourceOptionId ?? draft.SourceOptionId,
+            SourceOptionId = sourceId,
             SourceDetail = (dto.SourceDetail ?? draft.SourceDetail)?.Trim(),
             IsReferred = dto.IsReferred,
-            ReferenceName = dto.ReferenceName?.Trim(),
-            ReferenceEmail = dto.ReferenceEmail?.Trim(),
-            ReferenceEmployeeId = dto.ReferenceEmployeeId?.Trim(),
+            ReferenceName = dto.IsReferred ? dto.ReferenceName?.Trim() : null,
+            ReferenceEmail = dto.IsReferred ? dto.ReferenceEmail?.Trim() : null,
+            ReferenceEmployeeId = dto.IsReferred ? dto.ReferenceEmployeeId?.Trim() : null,
             ReferenceSource = referenceSource,
             CurrentStatus = "Uploaded",
             BatchId = draft.BatchId,
@@ -544,12 +601,6 @@ public class CandidateDraftService(
         };
 
         // Attach Educations
-        var eduList = dto.Educations;
-        if (eduList == null && !string.IsNullOrWhiteSpace(draft.EducationJson))
-        {
-            try { eduList = JsonSerializer.Deserialize<List<CandidateEducationDto>>(draft.EducationJson, JsonOpts); } catch { }
-        }
-
         if (eduList is { Count: > 0 })
         {
             foreach (var ed in eduList)
@@ -565,12 +616,6 @@ public class CandidateDraftService(
         }
 
         // Attach Experiences
-        var expList = dto.Experiences;
-        if (expList == null && !string.IsNullOrWhiteSpace(draft.ExperienceJson))
-        {
-            try { expList = JsonSerializer.Deserialize<List<CandidateExperienceDto>>(draft.ExperienceJson, JsonOpts); } catch { }
-        }
-
         if (expList is { Count: > 0 })
         {
             foreach (var ex in expList)
@@ -648,58 +693,45 @@ public class CandidateDraftService(
         return new(candidate, null);
     }
 
-    public async Task<List<int>> BulkApproveAsync(BulkApproveDraftsDto dto)
+    /// <summary>A list stored as JSON on the draft, or null when there is none or it cannot be read.</summary>
+    private static List<T>? ReadList<T>(string? json)
     {
-        var approvedCandidateIds = new List<int>();
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return JsonSerializer.Deserialize<List<T>>(json, JsonOpts); }
+        catch (JsonException) { return null; }
+    }
 
-        var drafts = await ScopedDrafts()
-            .Where(d => dto.DraftIds.Contains(d.Id) && d.Status == "Pending")
-            .ToListAsync();
+    /// <summary>
+    /// Approves each draft on its own, so one that cannot be approved never holds back the rest. The ones left out are
+    /// reported with the reason; a duplicate email is one, because nobody has looked at it yet (#269).
+    /// </summary>
+    public async Task<BulkApproveResultDto> BulkApproveAsync(BulkApproveDraftsDto dto)
+    {
+        var approved = new List<int>();
+        var skipped = new List<SkippedDraftDto>();
 
-        foreach (var draft in drafts)
+        var requested = dto.DraftIds.Distinct().ToList();
+        var drafts = await ScopedDrafts().Where(d => requested.Contains(d.Id)).ToDictionaryAsync(d => d.Id);
+
+        foreach (var id in requested)
         {
-            var roleId = draft.RoleAppliedOptionId ?? dto.DefaultRoleAppliedOptionId;
-            var experience = draft.RelevantExperience ?? dto.DefaultRelevantExperience ?? "0 Years";
-
-            if (string.IsNullOrWhiteSpace(draft.FullName) || string.IsNullOrWhiteSpace(draft.Email) || !roleId.HasValue)
+            // The same answer whether it does not exist or belongs to someone else.
+            if (!drafts.TryGetValue(id, out var draft))
             {
-                continue; // Skip drafts missing required fields
+                skipped.Add(new SkippedDraftDto(id, null, "This draft is not available."));
+                continue;
             }
 
-            var approveDto = new ApproveCandidateDraftDto(
-                draft.FullName,
-                draft.Email,
-                draft.Phone,
-                draft.CurrentTitle,
-                experience,
-                draft.Skills,
-                draft.Summary,
-                draft.LinkedInUrl,
-                draft.GithubUrl,
-                draft.PortfolioUrl,
-                roleId,
-                draft.SourceOptionId ?? dto.DefaultSourceOptionId,
-                draft.SourceDetail,
-                null,
-                false,
-                null,
-                null,
-                null,
-                draft.Location,
-                draft.LeetCodeUrl,
-                draft.CodeforcesUrl,
-                draft.HackerRankUrl,
-                draft.GitLabUrl
-            );
+            // The draft's own values are used for everything not sent here.
+            var result = await ApproveDraftAsync(id, new ApproveCandidateDraftDto(
+                null, null, null, null, draft.RelevantExperience ?? dto.DefaultRelevantExperience, null, null, null, null, null,
+                draft.RoleAppliedOptionId ?? dto.DefaultRoleAppliedOptionId, draft.SourceOptionId ?? dto.DefaultSourceOptionId, null));
 
-            var (candidate, err) = await ApproveDraftAsync(draft.Id, approveDto);
-            if (candidate != null)
-            {
-                approvedCandidateIds.Add(candidate.Id);
-            }
+            if (result.Candidate is not null) approved.Add(result.Candidate.Id);
+            else skipped.Add(new SkippedDraftDto(id, draft.FullName ?? draft.OriginalFileName, result.Error!));
         }
 
-        return approvedCandidateIds;
+        return new BulkApproveResultDto(approved.Count, approved, skipped);
     }
 
     /// <summary>Discards a pending draft. One that was approved or discarded already is left as it is (#268).</summary>

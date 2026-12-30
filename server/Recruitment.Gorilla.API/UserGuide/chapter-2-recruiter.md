@@ -74,7 +74,11 @@ marked **Duplicate**.
   **Save Changes** keeps your edits for later. **Discard Draft** removes it. A draft can be approved
   once; after that, edit the candidate instead.
 - Shortcuts: Ctrl+Enter approves, Ctrl+Left and Ctrl+Right move through the queue.
-- Tick several drafts to **Approve Selected** or **Discard Selected** at once.
+- If a candidate with the same email already exists, you are warned first. Open the existing
+  candidate to compare, or choose **Approve anyway** to create a second one.
+- Tick several drafts to **Approve Selected** or **Discard Selected** at once. Drafts that could not
+  be approved, for example because the email is already used, stay in the queue and are listed with
+  the reason.
 - On the **Discarded** tab, **Delete Draft** (or **Delete Selected**) removes discarded CVs for good, after
   a confirmation. This cannot be undone. Only discarded drafts can be deleted.
 
