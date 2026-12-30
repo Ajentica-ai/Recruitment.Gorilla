@@ -205,17 +205,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                     context.Fail("User is inactive.");
                     return;
                 }
-                // Reject access tokens issued before the most recent password change.
-                if (user.PasswordChangedAt is { } changedAt)
-                {
-                    var iatClaim = context.Principal?.FindFirst(JwtRegisteredClaimNames.Iat)?.Value;
-                    if (long.TryParse(iatClaim, out var iatUnix))
-                    {
-                        var issuedAt = DateTimeOffset.FromUnixTimeSeconds(iatUnix).UtcDateTime;
-                        if (issuedAt < changedAt)
-                            context.Fail("Token predates the last password change.");
-                    }
-                }
+                // Reject access tokens issued under an earlier password. A token without the claim is from before it existed.
+                if ((context.Principal?.FindFirst(PasswordVersion.Claim)?.Value ?? "0") != PasswordVersion.Of(user.PasswordChangedAt))
+                    context.Fail("Token predates the last password change.");
             }
         };
     });

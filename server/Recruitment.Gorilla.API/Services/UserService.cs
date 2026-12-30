@@ -106,15 +106,19 @@ public class UserService(AppDbContext db, EmailService emailService)
         var user = await db.Users.Include(u => u.Roles).FirstOrDefaultAsync(u => u.Id == id);
         if (user is null) return MutationResult.Fail("User not found.");
 
-        var now = DateTime.UtcNow;
+        // One transaction, saved here and not by queueing the email below, which reports no failure.
+        await using var tx = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync() : null;
+        var now = PasswordVersion.Now();
         user.PasswordHash = PasswordHasher.Hash(temporaryPassword);
         user.MustChangePassword = true;
         user.UpdatedAt = now;
         user.PasswordChangedAt = now;
+        await db.SaveChangesAsync();
 
         await db.RefreshTokens
             .Where(t => t.Username == id.ToString() && t.RevokedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
+        if (tx is not null) await tx.CommitAsync();
 
         var (subject, html) = EmailTemplates.PasswordReset(user.Name);
         await emailService.SendAsync(user.Email, user.Name, subject, html);

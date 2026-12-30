@@ -54,7 +54,8 @@ public class AuthController(
         }
 
         var user = check.User;
-        if (user is null)
+        var pair = user is null ? null : await auth.CreateTokenPairAsync(user);
+        if (user is null || pair is null)
         {
             var safeEmail = SanitizeEmail(dto.Email);
             logger.LogWarning("Failed login attempt for '{Email}'.", LogPrivacy.MaskEmail(safeEmail));
@@ -63,7 +64,6 @@ public class AuthController(
             return Unauthorized(new { message = "Invalid email or password." });
         }
 
-        var pair = await auth.CreateTokenPairAsync(user);
         SetRefreshCookie(pair.RefreshToken, pair.RefreshExpiresAt);
 
         logger.LogInformation("User {UserId} logged in.", user.Id);

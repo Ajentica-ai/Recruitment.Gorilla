@@ -109,6 +109,7 @@ public class SuperAdminSeederTests(MySqlDatabaseFixture fixture) : DbTestBase(fi
         var after = await Admin();
         Assert.Equal("break-glass-hash", after.PasswordHash);
         Assert.True(after.MustChangePassword);
+        Assert.NotNull(after.PasswordChangedAt); // ends access tokens
         var mine = await Db.RefreshTokens.Where(t => t.Username == after.Id.ToString()).ToListAsync();
         Assert.NotEmpty(mine);
         Assert.All(mine, t => Assert.NotNull(t.RevokedAt));

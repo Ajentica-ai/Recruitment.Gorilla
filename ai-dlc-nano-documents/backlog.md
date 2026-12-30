@@ -1,7 +1,5 @@
 # Backlog
 <!-- Out-of-scope findings, newest first. Delete a line when it is resolved. -->
-- [2026-12-30] backend/AuthService - tokens carry no iat, so a password change leaves access tokens valid 15 min (found: RG-284)
-- [2026-12-30] backend/AuthService, UserService - password hash and token revocation are not one transaction (found: RG-284)
 - [2026-12-30] client/ReadOnlyCandidateProfile - inline section edits are not covered by the unsaved-changes guard (found: RG-292)
 - [2026-12-30] client/HrDirectorySettingsTab - a failed background refresh replaces the form and loses edits (found: RG-282)
 - [2026-12-30] backend/OfferService - offer moves write no Candidate.StatusChanged audit row (found: RG-279)
