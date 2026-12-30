@@ -60,8 +60,8 @@ export default function CreateOfferModal({
         setCurrency(existingOffer.currency || 'USD');
         setBonus(existingOffer.bonus ? String(existingOffer.bonus) : '');
         setEquity(existingOffer.equity || '');
-        setStartDate(existingOffer.startDate ? existingOffer.startDate.split('T')[0] : '');
-        setExpirationDate(existingOffer.expirationDate ? existingOffer.expirationDate.split('T')[0] : '');
+        setStartDate(existingOffer.startDate || '');
+        setExpirationDate(existingOffer.expirationDate || '');
         setNotes(existingOffer.notes || '');
       } else {
         setJobTitle(defaultJobTitle || '');
@@ -114,8 +114,8 @@ export default function CreateOfferModal({
       currency,
       bonus: bonus ? parseFloat(bonus) : null,
       equity: equity.trim() || null,
-      startDate: startDate ? `${startDate}T00:00:00Z` : null,
-      expirationDate: expirationDate ? `${expirationDate}T23:59:59Z` : null,
+      startDate: startDate || null,
+      expirationDate: expirationDate || null,
       notes: notes.trim() || null,
     };
 

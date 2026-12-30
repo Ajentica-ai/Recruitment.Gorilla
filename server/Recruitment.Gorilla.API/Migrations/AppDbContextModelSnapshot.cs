@@ -1622,8 +1622,8 @@ namespace Recruitment.Gorilla.API.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
 
-                    b.Property<DateTime?>("ExpirationDate")
-                        .HasColumnType("datetime(6)");
+                    b.Property<DateOnly?>("ExpirationDate")
+                        .HasColumnType("date");
 
                     b.Property<DateTime?>("ExtendedAt")
                         .HasColumnType("datetime(6)");
@@ -1640,8 +1640,8 @@ namespace Recruitment.Gorilla.API.Migrations
                     b.Property<DateTime?>("RespondedAt")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<DateTime?>("StartDate")
-                        .HasColumnType("datetime(6)");
+                    b.Property<DateOnly?>("StartDate")
+                        .HasColumnType("date");
 
                     b.Property<string>("Status")
                         .IsConcurrencyToken()

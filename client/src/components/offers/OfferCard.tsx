@@ -11,6 +11,7 @@ import {
   reviewOfferApproval,
   submitOfferForApproval,
 } from '../../services/api';
+import { formatCalendarDate } from '../../utils/calendarDate';
 import type { CandidateDetail, Offer } from '../../types';
 import CreateOfferModal from './CreateOfferModal';
 import OfferDecisionModal from './OfferDecisionModal';
@@ -224,11 +225,7 @@ export default function OfferCard({ candidate }: OfferCardProps) {
                   <div className="offer-meta-tile">
                     <div className="offer-meta-tile__label">Proposed Start</div>
                     <div className="offer-meta-tile__value">
-                      {new Date(latestOffer.startDate).toLocaleDateString(undefined, {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
+                      {formatCalendarDate(latestOffer.startDate)}
                     </div>
                   </div>
                 ) : null}
@@ -237,11 +234,7 @@ export default function OfferCard({ candidate }: OfferCardProps) {
                   <div className="offer-meta-tile">
                     <div className="offer-meta-tile__label">Valid Until</div>
                     <div className="offer-meta-tile__value">
-                      {new Date(latestOffer.expirationDate).toLocaleDateString(undefined, {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
+                      {formatCalendarDate(latestOffer.expirationDate)}
                     </div>
                   </div>
                 ) : null}

@@ -21,7 +21,7 @@ public static class OfferInputValidator
 
     public static void Validate(
         string? jobTitle, decimal baseSalary, string? currency, decimal? bonus, string? equity,
-        DateTime? startDate, DateTime? expirationDate, string? notes)
+        DateOnly? startDate, DateOnly? expirationDate, string? notes)
     {
         if (baseSalary <= 0)
             throw new OfferRuleException("Base salary must be greater than zero.");
@@ -41,11 +41,12 @@ public static class OfferInputValidator
         TooLong(equity, MaxEquityLength, "Equity");
         TooLong(notes, MaxNotesLength, "Notes");
 
-        if (expirationDate is DateTime expiry)
+        if (expirationDate is DateOnly expiry)
         {
-            if (expiry.Date < DateTime.UtcNow.Date)
+            // Days are compared in UTC, so the last day is never cut short for anyone east of it.
+            if (expiry < DateOnly.FromDateTime(DateTime.UtcNow))
                 throw new OfferRuleException("The offer expiry date cannot be in the past.");
-            if (startDate is DateTime start && expiry.Date < start.Date)
+            if (startDate is DateOnly start && expiry < start)
                 throw new OfferRuleException("The offer expiry date cannot be before the start date.");
         }
     }
