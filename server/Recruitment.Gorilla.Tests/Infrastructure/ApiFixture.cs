@@ -278,6 +278,10 @@ public sealed class ApiFixture : IAsyncLifetime
         };
     }
 
+    /// <summary>A client that keeps no cookies, so a test decides which one each request sends (#284).</summary>
+    public HttpClient ClientWithoutCookies() =>
+        _factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { HandleCookies = false });
+
     /// <summary>A client for a second instance of the API on the same database, and everything that instance logs (#280). Dispose the host.</summary>
     public (HttpClient Client, IReadOnlyCollection<string> Lines, IDisposable Host) ClientWithLog()
     {

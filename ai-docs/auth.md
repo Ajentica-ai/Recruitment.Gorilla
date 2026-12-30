@@ -76,7 +76,8 @@ Built in `AuthService.CreateAccessToken(User)`:
   - `AuthResultDto` also carries `userId` (#198), mirrored as `AuthUser.id` on the client, so the UI can tell the signed-in user's own interviewer pill from others.
     - **Failure messages.** `AuthService.CheckLoginAsync` verifies the password **before** the active flag. A wrong password or unknown email is always `401 { message: "Invalid email or password." }`, whether or not the account exists or is inactive. Only when the password is correct and the account is inactive does it return `403 { code: "account_inactive", message: "Your account is inactive. Please contact your administrator." }` (no token, no refresh cookie), which `LoginPage` shows. This keeps the messages from revealing which emails exist or are deactivated (issue #37). Accepted trade-off: the 403 tells someone holding a deactivated account's correct password that it is correct; the sign-in limits below keep guessing slow.
   - `POST /api/auth/refresh` — rotate refresh token → return new access token + the same richer result.
-  - `POST /api/auth/logout` — revoke + clear cookie → `204`.
+    - **Two tabs at once (#284).** Tabs share the cookie, so two can send the same token. Only one replaces it. The other, or any request within `AuthService.RotationGrace` (30 s), gets an access token and **no** new cookie, and only while the token that replaced it still works. Sign-out, a password change and deactivation therefore end it at once.
+  - `POST /api/auth/logout`: revoke + clear cookie → `204`. A token that was just replaced ends its replacement too.
   - `POST /api/auth/change-password` — `[Authorize]` (allowed through the password-change guard) → verify current, set new hash, clear `MustChangePassword`.
 - `Controllers/UsersController.cs` — `[Authorize(Roles = Roles.SuperAdmin)]`: list / create / update / reset-password.
 - `Controllers/ConfigurationController.cs` — `[Authorize(Roles = Roles.AdminOrAbove)]`.
@@ -127,6 +128,7 @@ The seed runs only when that admin does not exist (`Data/SuperAdminSeeder.cs`). 
 ## Frontend (`services/api.ts` + `auth/AuthContext.tsx`)
 - Axios `withCredentials: true` so the refresh cookie rides along on `/auth/*`.
 - Request interceptor attaches the in-memory access token; response interceptor runs a **single-flight** `/auth/refresh` on 401 and retries, else redirects to `/login`.
+- **Several tabs (#284).** `refreshSession()` is the one way to renew: calls in a tab share one request, and `navigator.locks` lets one tab renew at a time (HTTPS and localhost only, the server's grace period covers plain HTTP). Signing in or out is told to the other tabs over the `rg-session` `BroadcastChannel` (`services/session.ts`), and `AuthProvider` follows it.
 - `AuthProvider` stores the full `AuthUser { name, email, roles, mustChangePassword }` from the login/refresh response (no JWT decode needed). It exposes `hasRole`, `hasAnyRole`, `isSuperAdmin`, `isAdminOrAbove`, `canWriteCandidates`, `mustChangePassword`, and `refresh()` (re-sync after changing password).
 - `components/RequireRole.tsx` guards routes (redirects to `/`, the Dashboard every role can open, when the role is missing). Sign-in with no saved destination and a completed password change also land on `/`. Nav links and candidate write controls are gated by the same flags.
 

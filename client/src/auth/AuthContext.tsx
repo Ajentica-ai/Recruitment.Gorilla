@@ -7,8 +7,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { login as apiLogin, logout as apiLogout, refreshSession } from '../services/api';
-import { endSession } from '../services/session';
+import { forgetSession, login as apiLogin, logout as apiLogout, refreshSession } from '../services/api';
+import { endSession, onOtherTab, tellOtherTabs } from '../services/session';
 import type { AuthUser, LoginPayload, LoginResult, Role } from '../types';
 
 interface AuthContextValue {
@@ -78,6 +78,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     previousId.current = signedInId;
   }, [signedInId]);
 
+  // All tabs share one session, so follow what another one did instead of finding out at the next request (#284).
+  useEffect(
+    () =>
+      onOtherTab((news) => {
+        if (news.type === 'signed-in' && news.userId === signedInId) return;
+        forgetSession();
+        setLoggedOut(true); // Whoever comes next starts on their own first page, not on this one.
+        setUser(null);
+        if (news.type === 'signed-out') return;
+        void refreshSession().then((res) => {
+          if (!res) return;
+          endSession(); // As in login: before the new user's pages open and start asking.
+          setLoggedOut(false);
+          setUser(toUser(res));
+        });
+      }),
+    [signedInId],
+  );
+
   const value = useMemo<AuthContextValue>(() => {
     const roles = user?.roles ?? [];
     const hasRole = (role: Role) => roles.includes(role);
@@ -92,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         endSession(); // Whatever is left belongs to someone else. Before the new user's pages open and start asking.
         setLoggedOut(false);
         setUser(u);
+        tellOtherTabs({ type: 'signed-in', userId: u.id });
         return u;
       },
       logout: async () => {
@@ -103,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw err;
         }
         setUser(null);
+        tellOtherTabs({ type: 'signed-out' });
       },
       refresh: async () => {
         const res = await refreshSession();

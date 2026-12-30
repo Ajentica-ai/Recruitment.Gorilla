@@ -107,12 +107,32 @@ let accessToken: string | null = null;
 let sessionUserId: number | null = null;
 export const getAccessToken = () => accessToken;
 
+// Counts the times this tab was signed out, so a renewal still under way then cannot sign it back in (#284).
+let timesForgotten = 0;
+/** Drops the access token. Used when signing out, here or in another tab. */
+export const forgetSession = () => {
+  accessToken = null;
+  sessionUserId = null;
+  timesForgotten++;
+  refreshing = null;
+};
+
+/**
+ * Runs `work` while no other tab renews or ends the shared session (#284). Browsers have locks only on HTTPS and localhost;
+ * elsewhere the server's short grace period for a replaced token does the job alone.
+ */
+const oneTabAtATime = <T>(work: () => Promise<T>): Promise<T> =>
+  'locks' in navigator ? navigator.locks.request('rg-session', work) : work();
+
 interface RetriableConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
+  /** Who was signed in when the request was made. Only that person may have it repeated. */
+  _askedBy?: number | null;
 }
 
 // Attach the in-memory access token to every request.
-api.interceptors.request.use((cfg) => {
+api.interceptors.request.use((cfg: RetriableConfig) => {
+  if (cfg._askedBy === undefined) cfg._askedBy = sessionUserId;
   if (accessToken) cfg.headers.Authorization = `Bearer ${accessToken}`;
   return cfg;
 });
@@ -120,14 +140,25 @@ api.interceptors.request.use((cfg) => {
 const isAuthUrl = (url?: string) =>
   !!url && (url.includes('/auth/login') || url.includes('/auth/refresh') || url.includes('/auth/logout'));
 
-// Single-flight refresh so concurrent 401s trigger only one /refresh call.
-let refreshPromise: Promise<LoginResult | null> | null = null;
+let refreshing: Promise<LoginResult | null> | null = null;
 
-export const refreshSession = async (canWait = true): Promise<LoginResult | null> => {
+/** Renews the session, or gives null when there is none. Calls made while one is under way share its answer. */
+export const refreshSession = (): Promise<LoginResult | null> => {
+  if (refreshing) return refreshing;
+  const mine = renew().finally(() => {
+    if (refreshing === mine) refreshing = null;
+  });
+  refreshing = mine;
+  return mine;
+};
+
+const renew = async (canWait = true): Promise<LoginResult | null> => {
+  const startedAt = timesForgotten;
   try {
-    const { data } = await axios.post<LoginResult>(`${baseURL}/auth/refresh`, null, {
-      withCredentials: true,
-    });
+    const { data } = await oneTabAtATime(() =>
+      axios.post<LoginResult>(`${baseURL}/auth/refresh`, null, { withCredentials: true }),
+    );
+    if (timesForgotten !== startedAt) return null;
     accessToken = data.token;
     sessionUserId = data.userId;
     return data;
@@ -137,10 +168,12 @@ export const refreshSession = async (canWait = true): Promise<LoginResult | null
     if (canWait && isAxiosError(err) && err.response?.status === 429) {
       const seconds = Number(err.response.data?.retryAfterSeconds) || 60;
       await new Promise((resolve) => setTimeout(resolve, Math.min(seconds, 60) * 1000));
-      return refreshSession(false);
+      return timesForgotten === startedAt ? renew(false) : null;
     }
-    accessToken = null;
-    sessionUserId = null;
+    if (timesForgotten === startedAt) {
+      accessToken = null;
+      sessionUserId = null;
+    }
     return null;
   }
 };
@@ -154,12 +187,9 @@ api.interceptors.response.use(
 
     if (status === 401 && original && !original._retry && !isAuthUrl(original.url)) {
       original._retry = true;
-      const askedBy = sessionUserId;
-      refreshPromise = refreshPromise ?? refreshSession();
-      const result = await refreshPromise;
-      refreshPromise = null;
+      const result = await refreshSession();
 
-      if (result && askedBy !== null && result.userId !== askedBy) {
+      if (result && original._askedBy != null && result.userId !== original._askedBy) {
         // This page belongs to the person before. Start over as the new one, and never send the old one's request as them.
         endSession();
         window.location.assign(import.meta.env.BASE_URL);
@@ -188,12 +218,11 @@ export const login = async (payload: LoginPayload): Promise<LoginResult> => {
 
 export const logout = async (): Promise<void> => {
   try {
-    await api.post('/auth/logout');
+    await oneTabAtATime(() => api.post('/auth/logout'));
   } catch {
     // ignore network errors on logout
   }
-  accessToken = null;
-  sessionUserId = null;
+  forgetSession();
 };
 
 export const changePassword = async (payload: ChangePasswordPayload): Promise<LoginResult> => {

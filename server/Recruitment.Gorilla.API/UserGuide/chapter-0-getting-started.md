@@ -12,6 +12,7 @@ administrator gave you.
 
 - After signing in you land on the **Dashboard**, or on the page you were trying to open.
 - Your session stays active in the background until it expires or you sign out.
+- All tabs of the same browser share one session: signing in or out in one does the same in the others.
 - On a shared computer, always **Sign out** from the user menu. It ends your session completely.
 
 After five wrong passwords, sign-in for that email pauses for five minutes. The page shows how long is left.

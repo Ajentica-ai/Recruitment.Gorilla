@@ -15,7 +15,14 @@ public record TokenPair(
     DateTime AccessExpiresAt,
     string RefreshToken,
     DateTime RefreshExpiresAt,
-    User User);
+    User User)
+{
+    /// <summary>
+    /// False when the refresh token is the one the caller sent, already replaced by a request that ran at the same moment
+    /// (#284). That request's cookie is the one to keep, so this answer must not set or clear it.
+    /// </summary>
+    public bool SetsCookie { get; init; } = true;
+}
 
 public enum LoginStatus { Success, InvalidCredentials, AccountInactive }
 
@@ -30,6 +37,12 @@ public class AuthService(
 
     // Replaced only by tests, to see what was checked.
     private readonly Func<string, string, bool> _verifyPassword = verifyPassword ?? PasswordHasher.Verify;
+
+    /// <summary>
+    /// How long a refresh token still gets an access token after it was replaced (#284). Tabs share one cookie, so two can
+    /// send the same token at once. Long enough for a slow answer, short enough to be no use to someone who copied it.
+    /// </summary>
+    public static readonly TimeSpan RotationGrace = TimeSpan.FromSeconds(30);
 
     private int AccessTokenMinutes => config.GetValue("Jwt:AccessTokenMinutes", 15);
     private int RefreshTokenDays => config.GetValue("Jwt:RefreshTokenDays", 7);
@@ -126,51 +139,79 @@ public class AuthService(
 
     /// <summary>
     /// Validates and rotates a refresh token, rebuilding the access token from the user's
-    /// current roles and active state. Returns a new pair, or null if invalid/inactive.
+    /// current roles and active state. Returns a new pair, or null if invalid/inactive. A token replaced within
+    /// <see cref="RotationGrace"/> gets an access token but no new refresh token, and only while the token that replaced it
+    /// still works: signing out, a password change or a deactivation ends that too.
     /// </summary>
     public async Task<TokenPair?> RefreshAsync(string rawRefreshToken)
     {
         var hash = HashToken(rawRefreshToken);
-        // AsNoTracking so ExecuteUpdateAsync bulk revocations (password change, deactivation) are
-        // immediately visible even when the same DbContext issued the original token.
-        var existing = await db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash);
-
-        if (existing is null || !existing.IsActive)
-            return null;
-
-        // Re-load the user so role changes / deactivation take effect on the next refresh.
-        User? user = null;
-        if (int.TryParse(existing.Username, out var userId))
-            user = await db.Users.Include(u => u.Roles).FirstOrDefaultAsync(u => u.Id == userId);
-
-        if (user is null || !user.IsActive)
+        for (var attempt = 0; ; attempt++)
         {
-            var now = DateTime.UtcNow;
-            await db.RefreshTokens
-                .Where(t => t.Id == existing.Id)
-                .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
-            return null;
+            // AsNoTracking so ExecuteUpdateAsync bulk revocations (password change, deactivation) are
+            // immediately visible even when the same DbContext issued the original token.
+            var existing = await db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash);
+
+            if (existing is null)
+                return null;
+            var justReplaced = !existing.IsActive;
+            if (justReplaced && !(await LatestAsync(existing)).IsActive)
+                return null;
+
+            // Re-load the user so role changes / deactivation take effect on the next refresh.
+            User? user = null;
+            if (int.TryParse(existing.Username, out var userId))
+                user = await db.Users.Include(u => u.Roles).FirstOrDefaultAsync(u => u.Id == userId);
+
+            if (user is null || !user.IsActive)
+            {
+                var now = DateTime.UtcNow;
+                await db.RefreshTokens
+                    .Where(t => t.Id == existing.Id && t.RevokedAt == null)
+                    .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
+                return null;
+            }
+
+            var rotated = justReplaced ? (rawRefreshToken, existing.ExpiresAt) : await RotateAsync(existing, user);
+            if (rotated is null && attempt == 0)
+                continue; // Another request replaced it between the read and the update. Read what it is now.
+            if (rotated is not var (refreshToken, refreshExpires))
+                return null;
+
+            var (accessToken, accessExpires) = CreateAccessToken(user);
+            return new TokenPair(accessToken, accessExpires, refreshToken, refreshExpires, user) { SetsCookie = !justReplaced };
         }
-
-        var (newRaw, refreshExpires) = await RotateAsync(existing, user);
-        var (accessToken, accessExpires) = CreateAccessToken(user);
-
-        return new TokenPair(accessToken, accessExpires, newRaw, refreshExpires, user);
     }
 
-    private async Task<(string RawToken, DateTime ExpiresAt)> RotateAsync(RefreshToken current, User user)
+    /// <summary>The token now in use after <paramref name="token"/> was replaced, or itself when it was not replaced lately.</summary>
+    private async Task<RefreshToken> LatestAsync(RefreshToken token)
+    {
+        while (token is { ReplacedByTokenHash: string next, RevokedAt: DateTime revoked }
+               && DateTime.UtcNow - revoked <= RotationGrace
+               && await db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == next) is { } replacement)
+            token = replacement;
+        return token;
+    }
+
+    /// <summary>Replaces the token, or returns null when another request already did.</summary>
+    private async Task<(string RawToken, DateTime ExpiresAt)?> RotateAsync(RefreshToken current, User user)
     {
         var newRaw = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         var newHash = HashToken(newRaw);
         var expiresAt = DateTime.UtcNow.AddDays(RefreshTokenDays);
         var now = DateTime.UtcNow;
 
+        // One transaction, so whoever waits on this row sees the new token as soon as it sees this one replaced.
+        await using var tx = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync() : null;
+
         // Use ExecuteUpdateAsync so this works whether or not the entity is already tracked.
-        await db.RefreshTokens
-            .Where(t => t.Id == current.Id)
+        var claimed = await db.RefreshTokens
+            .Where(t => t.Id == current.Id && t.RevokedAt == null)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(t => t.RevokedAt, now)
                 .SetProperty(t => t.ReplacedByTokenHash, newHash));
+        if (claimed == 0)
+            return null;
 
         db.RefreshTokens.Add(new RefreshToken
         {
@@ -179,18 +220,32 @@ public class AuthService(
             ExpiresAt = expiresAt,
         });
         await db.SaveChangesAsync();
+        if (tx is not null) await tx.CommitAsync();
 
         return (newRaw, expiresAt);
     }
 
+    /// <summary>
+    /// Ends the session this token belongs to. When another tab replaced the token a moment ago, the one that replaced it is
+    /// ended too, or signing out would leave the session open (#284).
+    /// </summary>
     public async Task RevokeAsync(string rawRefreshToken)
     {
         var hash = HashToken(rawRefreshToken);
-        var existing = await db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == hash);
-        if (existing is { RevokedAt: null })
+        var token = await db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash);
+        while (token is not null)
         {
-            existing.RevokedAt = DateTime.UtcNow;
-            await db.SaveChangesAsync();
+            var now = DateTime.UtcNow;
+            var id = token.Id;
+            var ended = await db.RefreshTokens
+                .Where(t => t.Id == id && t.RevokedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
+            if (ended > 0) return;
+
+            // Already ended. Read again: it may have been replaced between the read and the update.
+            token = await db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id);
+            var latest = token is null ? null : await LatestAsync(token);
+            token = latest is null || latest.Id == id ? null : latest;
         }
     }
 
