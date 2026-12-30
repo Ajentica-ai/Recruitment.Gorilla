@@ -1,5 +1,5 @@
 import axios, { isAxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { endSession } from './session';
+import { endSession, sessionExpired } from './session';
 import type {
   AssignableUser,
   AuditLogEntry,
@@ -178,7 +178,7 @@ const renew = async (canWait = true): Promise<LoginResult | null> => {
   }
 };
 
-// On 401, try a single silent refresh and replay the request; otherwise go to login.
+// On 401, try a single silent refresh and replay the request; otherwise the session is over.
 api.interceptors.response.use(
   (res) => res,
   async (err) => {
@@ -199,11 +199,7 @@ api.interceptors.response.use(
         original.headers.Authorization = `Bearer ${result.token}`;
         return api(original);
       }
-      endSession();
-      const loginPath = `${import.meta.env.BASE_URL}login`;
-      if (window.location.pathname !== loginPath) {
-        window.location.assign(loginPath);
-      }
+      sessionExpired(); // AuthProvider shows the login page, which brings the person back here.
     }
     return Promise.reject(err);
   }

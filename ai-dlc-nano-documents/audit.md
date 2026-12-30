@@ -970,3 +970,11 @@
 - 2026-12-30T12:25Z [claude] RG-290 PHASE PLAN→CONSTRUCT @5b11212: plan approved
 - 2026-12-30T12:25Z [claude] RG-290 DONE @5b11212: Advance works by touch, checked on a phone viewport; vitest 632, e2e 2
 - 2026-12-30T12:25Z [claude] RG-290 SIDE-EFFECT @5b11212: pushed the branch and opened a PR onto fix/RG-289/Notifications-keyboard
+- 2026-12-30T12:27Z [claude] RG-291 CREATED @67045fa: assigned to FHShubho, set to In Development
+- 2026-12-30T12:27Z [claude] RG-291 DECISION @67045fa: A session-expired event through services/session.ts, so the route guard redirects as it does for a visitor
+- 2026-12-30T12:27Z [claude] RG-291 DECISION @67045fa: The return address keeps the filters
+- 2026-12-30T12:27Z [claude] RG-291 DECISION @67045fa: Signing out on purpose still forgets the page, also when a late request finds the session gone
+- 2026-12-30T12:27Z [claude] RG-291 BRANCH @67045fa: fix/RG-291/Session-expiry-return off fix/RG-290/Kanban-touch-advance (user confirmed)
+- 2026-12-30T12:27Z [claude] RG-291 PHASE PLAN→CONSTRUCT @67045fa: plan approved
+- 2026-12-30T12:27Z [claude] RG-291 DONE @67045fa: expiry redirects inside the app and returns; vitest 636, e2e 5
+- 2026-12-30T12:27Z [claude] RG-291 SIDE-EFFECT @67045fa: pushed the branch and opened a PR onto fix/RG-290/Kanban-touch-advance

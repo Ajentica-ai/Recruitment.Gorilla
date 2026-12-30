@@ -9,7 +9,7 @@ import LoginPage from './LoginPage';
 const auth = vi.hoisted(() => ({ isAuthenticated: true, login: vi.fn() }));
 vi.mock('@/auth/AuthContext', () => ({ useAuth: () => auth }));
 
-const renderLogin = (state?: { from: string }) =>
+const renderLogin = (state?: { from: string; expired?: boolean }) =>
   render(
     <ThemeProvider>
     <MemoryRouter initialEntries={[{ pathname: '/login', state }]}>
@@ -33,6 +33,15 @@ describe('LoginPage', () => {
     renderLogin({ from: '/interviews/7' });
     expect(screen.getByText('Interview 7')).toBeInTheDocument();
   });
+});
+
+it('LoginPage says why it is there after a session expired, and only then (#291)', () => {
+  auth.isAuthenticated = false;
+  const { unmount } = renderLogin({ from: '/candidates', expired: true });
+  expect(screen.getByText(/Your session expired/)).toBeInTheDocument();
+  unmount();
+  renderLogin({ from: '/candidates' });
+  expect(screen.queryByText(/Your session expired/)).not.toBeInTheDocument();
 });
 
 describe('LoginPage sign-in errors', () => {

@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { forgetSession, login as apiLogin, logout as apiLogout, refreshSession } from '../services/api';
-import { endSession, onOtherTab, tellOtherTabs } from '../services/session';
+import { endSession, onOtherTab, onSessionExpired, tellOtherTabs } from '../services/session';
 import type { AuthUser, LoginPayload, LoginResult, Role } from '../types';
 
 interface AuthContextValue {
@@ -32,6 +32,8 @@ interface AuthContextValue {
    * that apart from an expired session: only the latter should remember the page to return to.
    */
   loggedOut: boolean;
+  /** True when the session ended by itself while the user was working, until the next sign-in (#291). */
+  expired: boolean;
 }
 
 // Exported so a test can supply auth state directly, without standing up AuthProvider (which
@@ -53,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [loggedOut, setLoggedOut] = useState(false);
+  const [expired, setExpired] = useState(false);
 
   // On first load, try to restore a session from the httpOnly refresh cookie.
   useEffect(() => {
@@ -78,6 +81,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     previousId.current = signedInId;
   }, [signedInId]);
 
+  useEffect(
+    () =>
+      onSessionExpired(() => {
+        setExpired(true);
+        setUser(null);
+      }),
+    [],
+  );
+
   // All tabs share one session, so follow what another one did instead of finding out at the next request (#284).
   useEffect(
     () =>
@@ -91,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (!res) return;
           endSession(); // As in login: before the new user's pages open and start asking.
           setLoggedOut(false);
+          setExpired(false);
           setUser(toUser(res));
         });
       }),
@@ -110,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const u = toUser(res);
         endSession(); // Whatever is left belongs to someone else. Before the new user's pages open and start asking.
         setLoggedOut(false);
+        setExpired(false);
         setUser(u);
         tellOtherTabs({ type: 'signed-in', userId: u.id });
         return u;
@@ -138,8 +152,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isInterviewerOnly: user !== null && !hasAnyRole('SuperAdmin', 'Admin', 'Recruiter'),
       mustChangePassword: user?.mustChangePassword ?? false,
       loggedOut,
+      expired,
     };
-  }, [user, loading, loggedOut]);
+  }, [user, loading, loggedOut, expired]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

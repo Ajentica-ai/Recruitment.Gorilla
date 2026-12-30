@@ -127,7 +127,7 @@ The seed runs only when that admin does not exist (`Data/SuperAdminSeeder.cs`). 
 
 ## Frontend (`services/api.ts` + `auth/AuthContext.tsx`)
 - Axios `withCredentials: true` so the refresh cookie rides along on `/auth/*`.
-- Request interceptor attaches the in-memory access token; response interceptor runs a **single-flight** `/auth/refresh` on 401 and retries, else redirects to `/login`.
+- Request interceptor attaches the in-memory access token; response interceptor runs a **single-flight** `/auth/refresh` on 401 and retries, else reports `sessionExpired()` (`services/session.ts`). `AuthProvider` then drops the user and `ProtectedLayout` shows `/login` without loading the page again, with the address to return to and a "Your session expired" message (#291).
 - **Several tabs (#284).** `refreshSession()` is the one way to renew: calls in a tab share one request, and `navigator.locks` lets one tab renew at a time (HTTPS and localhost only, the server's grace period covers plain HTTP). Signing in or out is told to the other tabs over the `rg-session` `BroadcastChannel` (`services/session.ts`), and `AuthProvider` follows it.
 - `AuthProvider` stores the full `AuthUser { name, email, roles, mustChangePassword }` from the login/refresh response (no JWT decode needed). It exposes `hasRole`, `hasAnyRole`, `isSuperAdmin`, `isAdminOrAbove`, `canWriteCandidates`, `mustChangePassword`, and `refresh()` (re-sync after changing password).
 - `components/RequireRole.tsx` guards routes (redirects to `/`, the Dashboard every role can open, when the role is missing). Sign-in with no saved destination and a completed password change also land on `/`. Nav links and candidate write controls are gated by the same flags.

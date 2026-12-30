@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
@@ -15,6 +15,7 @@ vi.mock('./services/api', async (importOriginal) => ({
   logout: vi.fn(),
 }));
 import { refreshSession, logout } from './services/api';
+import { sessionExpired } from './services/session';
 
 // The real shell pulls in queries and the notification hub; only its logout button matters here.
 vi.mock('./components/shell/AppShell', () => ({
@@ -30,10 +31,11 @@ const session = (roles: Role[]) => ({
 
 /** Shows the router state the login page would read its return path from. */
 function LoginProbe() {
-  const state = useLocation().state as { from?: string } | null;
+  const state = useLocation().state as { from?: string; expired?: boolean } | null;
   return (
     <div>
       <span data-testid="from">{state?.from ?? 'none'}</span>
+      <span data-testid="expired">{String(state?.expired ?? false)}</span>
     </div>
   );
 }
@@ -59,6 +61,16 @@ describe('ProtectedLayout return path', () => {
     vi.mocked(refreshSession).mockResolvedValue(null);
     renderAt('/candidates');
     await waitFor(() => expect(screen.getByTestId('from').textContent).toBe('/candidates'));
+    expect(screen.getByTestId('expired').textContent).toBe('false'); // nothing of theirs expired
+  });
+
+  it('remembers the page with its filters when the session expires, and says that it did (#291)', async () => {
+    vi.mocked(refreshSession).mockResolvedValue(session(['Recruiter']));
+    renderAt('/candidates?q=java&page=2');
+    await screen.findByRole('button', { name: 'Log out' });
+    act(() => sessionExpired());
+    expect(screen.getByTestId('from').textContent).toBe('/candidates?q=java&page=2');
+    expect(screen.getByTestId('expired').textContent).toBe('true');
   });
 
   it('forgets the page after an explicit logout, so the next user does not inherit it', async () => {
@@ -66,6 +78,9 @@ describe('ProtectedLayout return path', () => {
     vi.mocked(logout).mockResolvedValue(undefined);
     renderAt('/candidates');
     await userEvent.click(await screen.findByRole('button', { name: 'Log out' }));
+    // A request still under way at that moment may find the session gone. That is not an expiry.
+    act(() => sessionExpired());
     await waitFor(() => expect(screen.getByTestId('from').textContent).toBe('none'));
+    expect(screen.getByTestId('expired').textContent).toBe('false');
   });
 });

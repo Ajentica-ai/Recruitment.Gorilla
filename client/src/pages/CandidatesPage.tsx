@@ -125,12 +125,20 @@ export default function CandidatesPage() {
       : setParams({ sort: col, dir: SORTS[col].natural }, false);
 
   const [viewMode, setViewMode] = useState<'table' | 'board'>(() => {
-    return (localStorage.getItem('rg_candidate_view_mode') as 'table' | 'board') || 'table';
+    try {
+      return localStorage.getItem('rg_candidate_view_mode') === 'board' ? 'board' : 'table';
+    } catch {
+      return 'table'; // The browser blocks storage (#291).
+    }
   });
 
   const handleViewModeChange = (mode: 'table' | 'board') => {
     setViewMode(mode);
-    localStorage.setItem('rg_candidate_view_mode', mode);
+    try {
+      localStorage.setItem('rg_candidate_view_mode', mode);
+    } catch {
+      // The choice lasts until the page is left.
+    }
   };
 
   const queryClient = useQueryClient();
