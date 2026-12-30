@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import UnsavedChangesGuard from '../common/UnsavedChangesGuard';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import SidebarNav from './SidebarNav';
 import { getCandidateDrafts } from '../../services/api';
@@ -39,4 +41,15 @@ describe('SidebarNav pending-drafts badge', () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(getCandidateDrafts).not.toHaveBeenCalled();
   });
+});
+
+it('SidebarNav shows no spinner while leaving is asked about, since the person may stay (#292)', async () => {
+  vi.mocked(getCandidateDrafts).mockResolvedValue({ items: [], totalPending: 0 } as never);
+  const Form = () => <UnsavedChangesGuard when message="Not saved." />;
+  const { container } = renderWithProviders(
+    <><Form /><SidebarNav isVisible isCollapsed={false} onToggleCollapse={vi.fn()} onHide={vi.fn()} /></>,
+  );
+  await userEvent.click(screen.getByRole('link', { name: 'Candidates' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Stay' }));
+  expect(container.querySelector('.anim-spin')).toBeNull();
 });
