@@ -72,8 +72,9 @@ export default function InterviewPage() {
     return <LoadingPanel label="Loading interview…" />;
   }
 
-  if (error || !data) {
-    const notFound = isAxiosError(error) && error.response?.status === 404;
+  // A failed refresh keeps the page, or the ratings being entered would be lost with it (#292). Not when access is gone.
+  const notFound = isAxiosError(error) && error.response?.status === 404;
+  if (!data || notFound) {
     return (
       <EmptyState
         page
@@ -211,6 +212,7 @@ export default function InterviewPage() {
           </div>
         ) : data.canEvaluate ? (
           <EvaluationForm
+            key={interviewId} // or one interview's ratings would be saved into the next
             interviewId={interviewId}
             evaluation={data.myEvaluation}
             briefing={briefing}

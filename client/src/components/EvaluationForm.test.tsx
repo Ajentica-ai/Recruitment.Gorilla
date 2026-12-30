@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../test/renderWithProviders';
 import EvaluationForm from './EvaluationForm';
@@ -214,4 +214,94 @@ it('refreshes the history, the report and the dashboard after a save (#288)', as
   });
   await userEvent.click(await screen.findByRole('button', { name: /Save draft/i }));
   await waitFor(() => expect(stale()).toEqual(['history', 'report', 'kpis', 'interview']));
+});
+
+describe('EvaluationForm saves by itself (#292)', () => {
+  const page = queryKeys.interviews.detail(1);
+  const refused = (status: number) => ({ isAxiosError: true, response: { status, data: { message: 'No.' } } });
+  const sent = () => vi.mocked(saveEvaluation).mock.calls.map(([, payload]) => payload);
+  const write = (text: string) => fireEvent.change(screen.getByLabelText(/General assessment/i), { target: { value: text } });
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const open = async () => {
+    const view = renderWithProviders(<EvaluationForm interviewId={1} evaluation={null} />);
+    view.queryClient.setQueryData(page, { id: 1, myEvaluation: null });
+    await wait(100);
+    return view;
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.mocked(saveEvaluation).mockReset().mockImplementation(async (_id, payload) => ({ ...payload, id: 5 }) as never);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('saves a draft ten seconds after the first change, however much is typed meanwhile, and says so', async () => {
+    const { queryClient } = await open();
+    await wait(30_000);
+    expect(saveEvaluation).not.toHaveBeenCalled(); // nothing was changed
+
+    write('Good');
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    await wait(6_000);
+    write('Good start');
+    await wait(4_100);
+
+    expect(sent()).toEqual([expect.objectContaining({ generalAssessment: 'Good start', submit: false })]);
+    expect(screen.getByText('Saved just now')).toBeInTheDocument();
+    expect(queryClient.getQueryData(page)).toMatchObject({ myEvaluation: { generalAssessment: 'Good start' } });
+    await wait(60_000);
+    expect(saveEvaluation).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/^Saved at /)).toBeInTheDocument();
+  });
+
+  it('keeps what is typed during a save for the next one', async () => {
+    let finish!: () => void;
+    vi.mocked(saveEvaluation).mockImplementationOnce(() => new Promise((resolve) => { finish = () => resolve({} as never); }));
+    await open();
+    write('One');
+    await wait(10_000);
+    write('One two');
+    await act(async () => finish());
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    await wait(10_100);
+    expect(sent().map((p) => p.generalAssessment)).toEqual(['One', 'One two']);
+  });
+
+  it('tries again after a failure, and stops when the server refuses until a save by hand works', async () => {
+    vi.mocked(saveEvaluation).mockRejectedValueOnce(refused(500)).mockRejectedValueOnce(refused(409));
+    await open();
+    write('One');
+    await wait(10_100);
+    expect(screen.getByRole('alert')).toHaveTextContent('Trying again shortly');
+    await wait(10_100);
+    expect(screen.getByRole('alert')).toHaveTextContent('not being saved');
+    await wait(60_000);
+    expect(saveEvaluation).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await wait(100);
+    expect(screen.getByText('Saved just now')).toBeInTheDocument();
+    write('One two');
+    await wait(10_100);
+    expect(saveEvaluation).toHaveBeenCalledTimes(4);
+  });
+
+  it('waits while "Other" has no text, which the server refuses', async () => {
+    await open();
+    fireEvent.change(screen.getByLabelText(/Final recommendation/i), { target: { value: 'Other' } });
+    await wait(30_000);
+    expect(saveEvaluation).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/Please specify/i), { target: { value: 'Another team' } });
+    await wait(10_100);
+    expect(sent()).toEqual([expect.objectContaining({ recommendation: 'Other', recommendationOther: 'Another team' })]);
+  });
+
+  it('counts a rating given and taken back as no change', async () => {
+    await open();
+    const star = screen.getAllByTitle(/^4 .+ Exceeds Expectations$/)[0];
+    fireEvent.click(star);
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    fireEvent.click(star);
+    expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument();
+  });
 });

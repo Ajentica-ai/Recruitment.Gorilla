@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '../components/ToastStack';
@@ -51,7 +51,7 @@ const share = (over: Partial<SharedEvaluationSummary> = {}): SharedEvaluationSum
 
 const renderPage = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  render(
     <QueryClientProvider client={client}>
       <ToastProvider>
         <MemoryRouter initialEntries={['/interviews/7']}>
@@ -62,6 +62,7 @@ const renderPage = () => {
       </ToastProvider>
     </QueryClientProvider>,
   );
+  return client;
 };
 
 describe('InterviewPage: earlier rounds shared with the caller', () => {
@@ -140,4 +141,19 @@ describe('InterviewPage: a cancelled interview (#189)', () => {
     expect(screen.getByText(/Completed/)).toBeInTheDocument();
     expect(screen.queryByText(/This interview was cancelled/)).not.toBeInTheDocument();
   });
+});
+
+it('InterviewPage keeps the evaluation form when only a refresh fails, and not when access is gone (#292)', async () => {
+  vi.mocked(getSharedWithMe).mockResolvedValue([]);
+  vi.mocked(getInterview).mockResolvedValue(interview);
+  const client = renderPage();
+  await screen.findByTestId('evaluation-form');
+  const refreshFailsWith = async (status: number) => {
+    vi.mocked(getInterview).mockRejectedValue({ isAxiosError: true, response: { status } });
+    await act(async () => { await client.refetchQueries(); });
+  };
+  await refreshFailsWith(500);
+  expect(screen.getByTestId('evaluation-form')).toBeInTheDocument();
+  await refreshFailsWith(404);
+  await waitFor(() => expect(screen.queryByTestId('evaluation-form')).not.toBeInTheDocument());
 });

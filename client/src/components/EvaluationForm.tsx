@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { getInterviewEvaluationRubric, previewScorecard, saveEvaluation } from '../services/api';
@@ -8,6 +8,7 @@ import LoadingPanel from './common/Loading';
 import { useToast } from './ToastStack';
 import ConfirmModal from './common/ConfirmModal';
 import SectionCard from './common/SectionCard';
+import UnsavedChangesGuard from './common/UnsavedChangesGuard';
 import {
   ALL_CRITERION_KEYS,
   EVALUATION_SECTIONS,
@@ -16,7 +17,7 @@ import {
   type CriteriaSection,
   type Criterion,
 } from '../utils/evaluationCriteria';
-import type { EvaluationItem, InterviewEvaluation } from '../types';
+import type { EvaluationItem, InterviewDetail, InterviewEvaluation } from '../types';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,44 @@ const NOTES = [
   { key: 'nextSteps', label: 'Next steps' },
 ] as const;
 type Notes = Record<(typeof NOTES)[number]['key'], string>;
+
+/** Everything the interviewer enters. */
+interface Entered {
+  items: ItemMap;
+  generalAssessment: string;
+  notes: Notes;
+  recommendation: string;
+  recommendationOther: string;
+  overallRating: string;
+}
+
+const enteredIn = (evaluation: InterviewEvaluation | null): Entered => ({
+  items: buildItemMap(evaluation?.items ?? []),
+  generalAssessment: evaluation?.generalAssessment ?? '',
+  notes: {
+    strengths: evaluation?.strengths ?? '',
+    concerns: evaluation?.concerns ?? '',
+    redFlags: evaluation?.redFlags ?? '',
+    nextSteps: evaluation?.nextSteps ?? '',
+  },
+  recommendation: evaluation?.recommendation ?? '',
+  recommendationOther: evaluation?.recommendationOther ?? '',
+  overallRating: evaluation?.overallRating?.toString() ?? '',
+});
+
+/** What was entered, as text to compare: the same for a rating that was given and taken back as for none. */
+const asText = (entered: Entered, criterionKeys: string[]) =>
+  JSON.stringify([
+    criterionKeys.map((key) => [entered.items[key]?.rating ?? null, entered.items[key]?.comment.trim() ?? '']),
+    entered.generalAssessment.trim(),
+    NOTES.map((n) => entered.notes[n.key].trim()),
+    entered.recommendation,
+    entered.recommendation === 'Other' ? entered.recommendationOther.trim() : '',
+    entered.overallRating,
+  ]);
+
+/** How long after a change the draft is saved without asking (#292). */
+const AUTOSAVE_MS = 10_000;
 
 const buildItemMap = (items: EvaluationItem[]): ItemMap => {
   const map: ItemMap = {};
@@ -236,6 +275,40 @@ function CharacterCount({ value, max }: { value: string; max: number }) {
   );
 }
 
+/** Tells whether the draft is safe, without a message popping up for every automatic save. */
+function SaveNote({ state, savedAt }: { state: 'saving' | 'failed' | 'refused' | 'unsaved' | 'saved'; savedAt: number | null }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (savedAt === null) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, [savedAt]);
+
+  const text = {
+    saving: 'Saving…',
+    failed: 'Could not save your draft. Trying again shortly.',
+    refused: 'Your draft is not being saved. Select Save draft to see why.',
+    unsaved: 'Unsaved changes',
+    saved:
+      savedAt === null
+        ? null
+        : now - savedAt < 60_000
+          ? 'Saved just now'
+          : `Saved at ${new Date(savedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`,
+  }[state];
+  if (!text) return null;
+  const problem = state === 'failed' || state === 'refused';
+  return (
+    <span
+      className={`block text-[length:var(--text-sm)] ${problem ? 'text-[var(--danger-text)]' : 'text-muted-foreground'}`}
+      role={problem ? 'alert' : undefined}
+    >
+      {text}
+    </span>
+  );
+}
+
 /** Editable evaluation form for the assigned interviewer; locks once submitted. */
 export default function EvaluationForm({
   interviewId,
@@ -272,17 +345,16 @@ export default function EvaluationForm({
     [sections]
   );
 
-  const [items, setItems] = useState<ItemMap>(buildItemMap(evaluation?.items ?? []));
-  const [generalAssessment, setGeneralAssessment] = useState(evaluation?.generalAssessment ?? '');
-  const [notes, setNotes] = useState<Notes>({
-    strengths: evaluation?.strengths ?? '',
-    concerns: evaluation?.concerns ?? '',
-    redFlags: evaluation?.redFlags ?? '',
-    nextSteps: evaluation?.nextSteps ?? '',
-  });
-  const [recommendation, setRecommendation] = useState(evaluation?.recommendation ?? '');
-  const [recommendationOther, setRecommendationOther] = useState(evaluation?.recommendationOther ?? '');
-  const [overallRating, setOverallRating] = useState<string>(evaluation?.overallRating?.toString() ?? '');
+  // What the server has. Starts as what it sent, and follows every save.
+  const [saved, setSaved] = useState<Entered>(() => enteredIn(evaluation));
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [items, setItems] = useState(saved.items);
+  const [generalAssessment, setGeneralAssessment] = useState(saved.generalAssessment);
+  const [notes, setNotes] = useState(saved.notes);
+  const [recommendation, setRecommendation] = useState(saved.recommendation);
+  const [recommendationOther, setRecommendationOther] = useState(saved.recommendationOther);
+  const [overallRating, setOverallRating] = useState(saved.overallRating);
+  const entered: Entered = { items, generalAssessment, notes, recommendation, recommendationOther, overallRating };
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(sections.map((s) => [s.id, true]))
   );
@@ -321,9 +393,17 @@ export default function EvaluationForm({
     gcTime: 0,
   });
 
+  // One save at a time, in order: an automatic one that arrives late must not undo a newer one.
+  const oneAtATime = { id: `evaluation-${interviewId}` };
+
   const mutation = useMutation({
-    mutationFn: (submit: boolean) => saveEvaluation(interviewId, { ...payload, submit }),
-    onSuccess: (_data, submit) => {
+    scope: oneAtATime,
+    mutationFn: (save: { submit: boolean; payload: typeof payload; sent: Entered }) =>
+      saveEvaluation(interviewId, { ...save.payload, submit: save.submit }),
+    onSuccess: (_data, { submit, sent }) => {
+      setSaved(sent);
+      setSavedAt(Date.now());
+      autosave.reset(); // It may have given up. It works again now.
       void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.detail(interviewId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.mine });
       void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.myHistory });
@@ -335,6 +415,43 @@ export default function EvaluationForm({
     },
     onError: (err) => addToast(serverErrorMessage(err, 'Could not save the evaluation.'), 'danger'),
   });
+  const save = (submit: boolean) => mutation.mutate({ submit, payload, sent: entered });
+
+  // ----- Saving by itself (#292) -----
+  const unsaved = !submitted && !!rubric && asText(entered, allCriterionKeys) !== asText(saved, allCriterionKeys);
+  // The server refuses "Other" without the text, so wait for that instead of failing every ten seconds.
+  const waitingForText = recommendation === 'Other' && !recommendationOther.trim();
+
+  const autosave = useMutation({
+    scope: oneAtATime,
+    mutationFn: (draft: { payload: typeof payload; sent: Entered }) => saveEvaluation(interviewId, { ...draft.payload, submit: false }),
+    onSuccess: (result, { sent }) => {
+      setSaved(sent);
+      setSavedAt(Date.now());
+      // Put the draft in the cached page instead of loading it again every ten seconds. Coming back must show it.
+      queryClient.setQueryData<InterviewDetail>(queryKeys.interviews.detail(interviewId), (page) => page && { ...page, myEvaluation: result });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.mine });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.myHistory });
+    },
+  });
+  // Submitted in another tab, cancelled, or no longer on the panel: trying again cannot help. Saving by hand says why.
+  const refusal = isAxiosError(autosave.error) ? autosave.error.response?.status : undefined;
+  const gaveUp = refusal !== undefined && refusal >= 400 && refusal < 500 && refusal !== 408 && refusal !== 429;
+
+  // The timer runs from the first change and is not restarted by the next one, or steady typing would never be saved.
+  const latest = useRef({ payload, sent: entered });
+  useEffect(() => {
+    latest.current = { payload, sent: entered };
+  });
+  const busy = mutation.isPending || autosave.isPending;
+  const due = unsaved && !waitingForText && !confirmSubmit && !busy && !gaveUp;
+  const { mutate: autosaveNow, submittedAt: lastTry } = autosave;
+  useEffect(() => {
+    if (!due) return;
+    const timer = setTimeout(() => autosaveNow(latest.current), AUTOSAVE_MS);
+    return () => clearTimeout(timer);
+    // `lastTry` starts the wait again after every attempt, also one that was over before the page was drawn.
+  }, [due, autosaveNow, lastTry]);
 
   if (submitted && evaluation) {
     return (
@@ -445,6 +562,10 @@ export default function EvaluationForm({
         </div>
       }
     >
+      <UnsavedChangesGuard
+        when={unsaved}
+        message="Your latest ratings and comments have not been saved yet. Stay and select Save draft to keep them."
+      />
       {briefing}
 
       <div
@@ -649,12 +770,16 @@ export default function EvaluationForm({
               {totalCriteriaCount - ratedCount} criteria left to rate before submitting.
             </span>
           )}
+          <SaveNote
+            state={autosave.isPending ? 'saving' : autosave.isError && unsaved ? (gaveUp ? 'refused' : 'failed') : unsaved ? 'unsaved' : 'saved'}
+            savedAt={savedAt}
+          />
         </div>
         <div className="eval-form-actions__buttons">
           <Button
             variant="outline"
             disabled={mutation.isPending}
-            onClick={() => mutation.mutate(false)}
+            onClick={() => save(false)}
           >
             Save draft
           </Button>
@@ -672,7 +797,7 @@ export default function EvaluationForm({
         title="Submit evaluation?"
         confirmLabel="Yes, submit"
         confirmVariant="default"
-        onConfirm={() => mutation.mutate(true)}
+        onConfirm={() => save(true)}
         onCancel={() => setConfirmSubmit(false)}
         pending={mutation.isPending}
       >

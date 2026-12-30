@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { queryKeys } from '@/queryKeys';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { ToastProvider } from '../components/ToastStack';
 import CandidateDetailPage from './CandidateDetailPage';
 
@@ -27,17 +28,19 @@ function renderCandidate(id: number) {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: 3 }, mutations: { retry: false } },
   });
-  return render(
+  const view = render(
     <QueryClientProvider client={qc}>
       <ToastProvider>
-        <MemoryRouter initialEntries={[`/candidates/${id}`]}>
-          <Routes>
-            <Route path="/candidates/:id" element={<CandidateDetailPage />} />
-          </Routes>
-        </MemoryRouter>
+        <RouterProvider
+          router={createMemoryRouter(
+            [{ path: '/candidates/:id', element: <CandidateDetailPage /> }, { path: '*', element: <p>Another page</p> }],
+            { initialEntries: [`/candidates/${id}`] },
+          )}
+        />
       </ToastProvider>
     </QueryClientProvider>,
   );
+  return { ...view, client: qc };
 }
 
 describe('CandidateDetailPage — 404 handling', () => {
@@ -98,5 +101,38 @@ describe('CandidateDetailPage: failures say what went wrong (#287)', () => {
   it('in a message with the server\'s reason for anything else', async () => {
     await saveRefusedWith(400, "This job opening ('Backend') ended.");
     expect(await screen.findByText("This job opening ('Backend') ended.")).toBeInTheDocument();
+  });
+});
+
+describe('CandidateDetailPage: a profile edit is not lost silently (#292)', () => {
+  const candidate = {
+    id: 5, fullName: 'Jane Doe', email: 'jane@test.com', relevantExperience: '3 Years', currentStatus: 'Uploaded', roleApplied: 'Backend',
+    roleAppliedOptionId: 4, roleClosed: false, isReferred: false, skillOptions: [], statusHistory: [], educations: [], experiences: [], cvFiles: [],
+    createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+  } as unknown as CandidateDetail;
+
+  it('asks before leaving a changed form, survives a failed refresh, and does not ask about an unchanged one', async () => {
+    vi.mocked(getCandidate).mockResolvedValue(candidate);
+    vi.mocked(getActiveRoleOptions).mockResolvedValue([]);
+    const { client } = renderCandidate(5);
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for Jane Doe' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit profile' }));
+    await userEvent.type(screen.getByLabelText(/^Email/), 'x');
+
+    // Someone else's change arrives, then a refresh fails: neither may touch what is being typed.
+    vi.mocked(getCandidate).mockResolvedValue({ ...candidate, email: 'new@test.com' });
+    await act(async () => { await client.refetchQueries({ queryKey: queryKeys.candidates.detail(5) }); });
+    client.setDefaultOptions({ queries: { retry: false } });
+    vi.mocked(getCandidate).mockRejectedValue({ isAxiosError: true, response: { status: 500 } });
+    void client.refetchQueries({ queryKey: queryKeys.candidates.detail(5) });
+    expect(screen.getByLabelText(/^Email/)).toHaveValue('jane@test.comx');
+
+    await userEvent.click(screen.getByRole('link', { name: /Back to candidates/ }));
+    expect(screen.getByRole('dialog', { name: 'Leave without saving?' })).toHaveTextContent('Your changes to Jane Doe have not been saved.');
+    await userEvent.click(screen.getByRole('button', { name: 'Stay' }));
+
+    await userEvent.type(screen.getByLabelText(/^Email/), '{Backspace}');
+    await userEvent.click(screen.getByRole('link', { name: /Back to candidates/ }));
+    expect(screen.getByText('Another page')).toBeInTheDocument();
   });
 });

@@ -93,6 +93,18 @@ list/table, `SkeletonCards` for a tile grid, `Skeleton` for one block. The
 spinner (`LoadingPanel`) is only for cases with no shape to preview — a route
 resolving, or an action in flight.
 
+### Unsaved work
+
+A screen where work can be lost renders `common/UnsavedChangesGuard` with `when={dirty}` (#292). It asks before a
+link, the back button and closing the tab. A control that takes the form away **without** a change of page (a tab, sign
+out) goes through `useAskBeforeLeaving`. `useBlocker` underneath needs a data router: the app uses
+`createBrowserRouter`, and `renderWithProviders` gives tests one. The router allows one guard at a time, so render
+only one. Such a page must also keep its form when a background refresh fails: check `!data`, not `isError`.
+
+The evaluation form also saves its draft 10 seconds after a change (`AUTOSAVE_MS`), without a toast: a note by the
+buttons says "Saved just now". It stops when the server refuses (submitted, cancelled) and waits while "Other" has no
+text. Saves run one at a time, in order.
+
 ### Mobile first — the house rule
 
 Base rules describe the **phone**; `min-width` media queries enhance upward.

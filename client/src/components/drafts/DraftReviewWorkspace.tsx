@@ -38,6 +38,7 @@ import { useToast } from '../ToastStack';
 import { initials } from '../../utils/initials';
 import EmptyState from '../common/EmptyState';
 import LoadError from '../common/LoadError';
+import UnsavedChangesGuard from '../common/UnsavedChangesGuard';
 import NoJobOpeningNotice from '../common/NoJobOpeningNotice';
 import { offerableJobOpenings } from '../../utils/jobOpenings';
 import ConfirmModal from '../common/ConfirmModal';
@@ -1967,6 +1968,11 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
           </div>
         </div>
       )}
+
+      <UnsavedChangesGuard
+        when={dirty}
+        message={<>Your changes to <strong>{editForm.fullName || activeDraft?.originalFileName}</strong> have not been saved.</>}
+      />
 
       <ConfirmModal
         show={leavingFor !== null}
