@@ -53,6 +53,25 @@ public class ConcurrentStatusChangeApiTests(ApiFixture fx)
             await fx.WithDbAsync(async db => Assert.Equal(1, await db.InterviewEvents.CountAsync(e => e.InterviewId == id)));
         }
     }
+
+    [Fact]
+    public async Task Cancelling_while_the_candidate_is_deleted_never_deadlocks()
+    {
+        var token = await fx.LoginAsync(fx.AdminEmail);
+        for (var round = 0; round < 25; round++)
+        {
+            var candidateId = await fx.NewCandidateAsync(fx.AdminId, fx.RoleId, status: "Interview Scheduled");
+            var id = await fx.NewInterviewAsync(candidateId, fx.InterviewerId);
+
+            // A deadlock would be an unhandled exception, which the test host throws from here.
+            var cancel = fx.SendAsync(HttpMethod.Post, $"/api/interviews/{id}/cancel", token, new { reason = "Off" });
+            var delete = fx.SendAsync(HttpMethod.Delete, $"/api/candidates/{candidateId}", token);
+            await Task.WhenAll(cancel, delete);
+
+            Assert.Equal(HttpStatusCode.NoContent, (await delete).StatusCode);
+            Assert.Contains((await cancel).StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.NotFound });
+        }
+    }
 }
 
 [Collection(MySqlCollection.Name)]
