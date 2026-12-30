@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import ShareEarlierRoundsField from './ShareEarlierRoundsField';
 import { SearchableMultiSelect } from './SearchableSelect';
 import { useToast } from './ToastStack';
+import { CheckboxField } from '@/components/ui/field';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -22,6 +23,7 @@ import {
   addStatus,
   getActiveInterviewTypes,
   getAssignableUsers,
+  getCandidateEmailOptions,
   getNextStatusOptions,
 } from '../services/api';
 import { DURATION_OPTIONS } from '@/lib/interviewOptions';
@@ -73,6 +75,8 @@ export default function AddStatusModal({
   const [interviewerIds, setInterviewerIds] = useState<number[]>([]);
   const [interviewTypeIds, setInterviewTypeIds] = useState<number[]>([]);
   const [shareEarlierRounds, setShareEarlierRounds] = useState(false);
+  // What the recruiter chose for the status on screen; null means the admin's default for its template applies (#15).
+  const [emailChoice, setEmailChoice] = useState<boolean | null>(null);
   const [fieldErrors, setFieldErrors] = useState<AddStatusFieldErrors>({});
   const queryClient = useQueryClient();
 
@@ -99,6 +103,17 @@ export default function AddStatusModal({
   const requiresInterviewers = status === 'Interview Scheduled';
   const backdating = requiresInterviewAt && canBackdate && isPastTime(interviewAt);
 
+  const { data: emailOptions = [] } = useQuery({
+    queryKey: ['candidate-email-options'],
+    queryFn: getCandidateEmailOptions,
+    enabled: show,
+  });
+  const emailTemplate =
+    emailOptions.find((o) => o.statuses.includes(status)) ?? emailOptions.find((o) => o.key === 'StatusUpdate');
+  // Nobody is invited to an interview that has already happened, so the box is not offered for one.
+  const offersEmail = !!status && !!emailTemplate && !(requiresInterviewAt && isPastTime(interviewAt));
+  const emailCandidate = offersEmail && (emailChoice ?? emailTemplate.enabled);
+
   const { data: assignableUsers = [] } = useQuery({
     queryKey: ['assignable-users'],
     queryFn: getAssignableUsers,
@@ -124,6 +139,7 @@ export default function AddStatusModal({
     setInterviewerIds([]);
     setInterviewTypeIds([]);
     setShareEarlierRounds(false);
+    setEmailChoice(null);
     setFieldErrors({});
   };
 
@@ -144,6 +160,7 @@ export default function AddStatusModal({
         interviewTypeOptionIds: requiresInterviewers ? interviewTypeIds : null,
         interviewDurationMinutes: requiresInterviewAt ? durationMinutes : null,
         shareEarlierRoundsWithPanel: requiresInterviewers ? shareEarlierRounds : false,
+        emailCandidate,
       }),
     onSuccess: () => {
       resetForm();
@@ -152,6 +169,7 @@ export default function AddStatusModal({
       void queryClient.invalidateQueries({ queryKey: ['status-options', 'next', candidateId] });
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
       void queryClient.invalidateQueries({ queryKey: ['my-interviews'] });
+      void queryClient.invalidateQueries({ queryKey: ['candidate-emails', candidateId] });
       // The dashboard's KPI tiles (e.g. Recommended) are keyed off CurrentStatus too, and were
       // going stale after a status change since nothing told them to refetch.
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -213,6 +231,7 @@ export default function AddStatusModal({
                 value={status}
                 onChange={(e) => {
                   setStatus(e.target.value);
+                  setEmailChoice(null); // the choice was about the other status's email
                   clearFE('status');
                 }}
                 aria-invalid={!!fieldErrors.status || undefined}
@@ -377,6 +396,20 @@ export default function AddStatusModal({
               )}
               {fieldErrors.comment ? <p className="text-[length:var(--text-sm)] text-[var(--danger-text)]">{fieldErrors.comment}</p> : null}
             </div>
+
+            {offersEmail && (
+              <div className="col-span-12 md:col-span-12">
+                <CheckboxField
+                  id="email-candidate"
+                  label="Email the candidate"
+                  description={`Sends the "${emailTemplate.name}" email. ${
+                    requiresTaskDetails ? 'It includes the task details, not your comment.' : 'Your comment is not included.'
+                  }`}
+                  checked={emailCandidate}
+                  onCheckedChange={(c) => setEmailChoice(c === true)}
+                />
+              </div>
+            )}
           </div>
         </SheetBody>
         <SheetFooter>

@@ -10,6 +10,7 @@ import type { CandidateListItem } from '../../types';
 vi.mock('../../services/api', () => ({
   addStatus: vi.fn(),
   getStatusOptions: vi.fn(),
+  getCandidateEmailOptions: vi.fn().mockResolvedValue([]),
   getNextStatusOptions: vi.fn(),
 }));
 

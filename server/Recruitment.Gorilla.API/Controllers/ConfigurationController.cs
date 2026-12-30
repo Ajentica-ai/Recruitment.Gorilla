@@ -16,12 +16,26 @@ public class ConfigurationController(
     EmailSettingsService emailSettings,
     EmailService emailService,
     EmailOutboxService emailOutbox,
+    CandidateEmailService candidateEmails,
     SlackSettingsService slackSettings,
     SlackService slackService,
     CurrentUser currentUser,
     AuditService audit,
     ILogger<ConfigurationController> logger) : ControllerBase
 {
+    // ----- Candidate email templates (#15): wording, not credentials, so Admin and above -----
+
+    [HttpGet("candidate-emails")]
+    public async Task<IActionResult> GetCandidateEmailTemplates() => Ok(await candidateEmails.GetTemplatesAsync());
+
+    [HttpPut("candidate-emails/{key}")]
+    public async Task<IActionResult> SaveCandidateEmailTemplate(string key, [FromBody] UpsertCandidateEmailTemplateDto dto)
+    {
+        var (notFound, error) = await candidateEmails.SaveTemplateAsync(key, dto);
+        if (notFound) return NotFound();
+        return error is null ? Ok(await candidateEmails.GetTemplatesAsync()) : BadRequest(new { message = error });
+    }
+
     // ----- Email settings (SuperAdmin only — sensitive credentials) -----
 
     [Authorize(Roles = Roles.SuperAdmin)]

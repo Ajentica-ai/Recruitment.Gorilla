@@ -33,6 +33,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<EmailSetting> EmailSettings => Set<EmailSetting>();
     public DbSet<OutboundEmail> OutboundEmails => Set<OutboundEmail>();
+    public DbSet<CandidateEmailTemplate> CandidateEmailTemplates => Set<CandidateEmailTemplate>();
+    public DbSet<CandidateEmail> CandidateEmails => Set<CandidateEmail>();
     public DbSet<SlackSetting> SlackSettings => Set<SlackSetting>();
     public DbSet<NotificationChannelSetting> NotificationChannelSettings => Set<NotificationChannelSetting>();
     public DbSet<Offer> Offers => Set<Offer>();
@@ -192,6 +194,38 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(o => o.Reference).IsUnique();
             // The processor's due-work query filters on exactly these two columns.
             e.HasIndex(o => new { o.Status, o.NextAttemptAt });
+        });
+
+        modelBuilder.Entity<CandidateEmailTemplate>(e =>
+        {
+            e.HasKey(t => t.Key);
+            e.Property(t => t.Key).HasMaxLength(40);
+            e.Property(t => t.Subject).HasMaxLength(200).IsRequired();
+            e.Property(t => t.Body).HasColumnType("longtext").IsRequired();
+            // Every template starts off: nothing is sent to a candidate until an admin decides so (#15).
+            e.HasData(
+                new CandidateEmailTemplate { Key = "ApplicationReceived", Subject = "We received your application", Body = "Hi {{candidate_name}},\n\nThank you for applying for {{role_title}}. We have received your application and will review it.\n\nWe will contact you about the next step.\n\nKind regards,\nThe recruitment team", UpdatedAt = new DateTime(2026, 12, 30, 0, 0, 0, DateTimeKind.Utc) },
+                new CandidateEmailTemplate { Key = "TechnicalAssessment", Subject = "Your technical assessment", Body = "Hi {{candidate_name}},\n\nThe next step for {{role_title}} is a technical assessment. Here are the details:\n\n{{task_details}}\n\nReply to this email if anything is unclear.\n\nKind regards,\n{{recruiter_name}}", UpdatedAt = new DateTime(2026, 12, 30, 0, 0, 0, DateTimeKind.Utc) },
+                new CandidateEmailTemplate { Key = "InterviewInvitation", Subject = "Interview invitation: {{role_title}}", Body = "Hi {{candidate_name}},\n\nWe would like to invite you to an interview for {{role_title}}.\n\nWhen: {{interview_datetime}}\nLength: {{interview_duration}}\n\nThe attached calendar invite shows the time in your own time zone. If you cannot make it, reply to this email.\n\nKind regards,\n{{recruiter_name}}", UpdatedAt = new DateTime(2026, 12, 30, 0, 0, 0, DateTimeKind.Utc) },
+                new CandidateEmailTemplate { Key = "InterviewCancelled", Subject = "Your interview has been cancelled", Body = "Hi {{candidate_name}},\n\nYour interview for {{role_title}} on {{interview_datetime}} has been cancelled. Please remove it from your calendar.\n\nWe will contact you if there is a new time.\n\nKind regards,\n{{recruiter_name}}", UpdatedAt = new DateTime(2026, 12, 30, 0, 0, 0, DateTimeKind.Utc) },
+                new CandidateEmailTemplate { Key = "StatusUpdate", Subject = "An update on your application", Body = "Hi {{candidate_name}},\n\nYour application for {{role_title}} has moved to: {{status}}.\n\nWe will contact you about the next step.\n\nKind regards,\n{{recruiter_name}}", UpdatedAt = new DateTime(2026, 12, 30, 0, 0, 0, DateTimeKind.Utc) },
+                new CandidateEmailTemplate { Key = "Rejection", Subject = "Your application for {{role_title}}", Body = "Hi {{candidate_name}},\n\nThank you for your interest in {{role_title}} and for the time you gave us. We have decided not to move forward with your application.\n\nWe wish you all the best.\n\nKind regards,\nThe recruitment team", UpdatedAt = new DateTime(2026, 12, 30, 0, 0, 0, DateTimeKind.Utc) }
+            );
+        });
+
+        modelBuilder.Entity<CandidateEmail>(e =>
+        {
+            e.HasKey(m => m.Id);
+            e.Property(m => m.TemplateKey).HasMaxLength(40);
+            e.Property(m => m.ToEmail).HasMaxLength(320).IsRequired();
+            e.Property(m => m.Subject).HasMaxLength(200).IsRequired();
+            e.Property(m => m.Body).HasColumnType("longtext").IsRequired();
+            e.Property(m => m.Status).HasMaxLength(16).IsRequired();
+            e.Property(m => m.SentByName).HasMaxLength(200).IsRequired();
+            e.HasOne(m => m.Candidate).WithMany().HasForeignKey(m => m.CandidateId).OnDelete(DeleteBehavior.Cascade);
+            // The outbox row is purged after its retention period; this record stays.
+            e.HasOne(m => m.OutboundEmail).WithMany().HasForeignKey(m => m.OutboundEmailId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(m => m.InterviewId);
         });
 
         modelBuilder.Entity<NotificationChannelSetting>(e =>

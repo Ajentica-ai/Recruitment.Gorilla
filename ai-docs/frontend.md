@@ -415,6 +415,9 @@ mutations invalidate the `['config']` prefix so candidate forms refresh too.
 ### External links (`utils/externalUrl.ts`)
 Candidate profile links (LinkedIn, GitHub, portfolio, ...) and timeline submission links are stored as typed or extracted, often without a scheme (`linkedin.com/in/jane`). A bare value used as `href` resolves relative to the current page (`/candidates/linkedin.com/in/jane`), so always render these through `externalUrl(raw)`: it prefixes `https://` to bare links, passes `http(s)://` through, and returns `undefined` for any other scheme (`javascript:`, `data:`) so the link is not rendered.
 
+### Candidate emails (#15)
+`CandidateEmailsCard` on the candidate page lists sent emails and opens the compose drawer. `AddStatusModal` shows "Email the candidate", ticked by default only when an admin switched the matching template on, and forgets the choice when the status changes. Templates are edited in Configuration, **Candidate emails** (`CandidateEmailsTab`), with a live preview from `lib/mergeTags.ts`.
+
 ### CV preview (`CvFilesCard` in `CandidateDetailPage`)
 Each CV file has **Preview** + **Download**. Preview calls `previewCvFile` (authenticated blob → object URL) and opens the shared **`CvPreviewDialog`** (`components/CvPreviewDialog.tsx`), a near-full-window dialog that renders PDFs in an `<iframe>`; non-PDF types show a friendly fallback with Download. A **Document / Text** switch shows the text the search reads (`CvTextView`, #14): opened from a candidates search (`?q=` on the candidate page, added by `candidateHref`), the viewer starts on Text with the terms marked by `utils/searchTerms.ts`. A shared view has no Text. Both `CandidateDetailPage` and `ReadOnlyCandidateProfile` (the interview page's profile drawer) use it. The profile used to render the preview inline below the file list, which inside the drawer landed off-screen, so clicking Preview appeared to do nothing. Object URLs are revoked on change/unmount.
 

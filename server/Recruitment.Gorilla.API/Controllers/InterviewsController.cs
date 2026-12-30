@@ -13,7 +13,7 @@ public class InterviewsController(
     InterviewService interviews,
     ConfigurationService config,
     AuditService audit,
-    CurrentUser currentUser,
+    CandidateEmailService candidateEmails, CurrentUser currentUser,
     ILogger<InterviewsController> logger) : ControllerBase
 {
     private bool IsAdmin => currentUser.IsInAnyRole(Roles.SuperAdmin, Roles.Admin);
@@ -95,6 +95,7 @@ public class InterviewsController(
         if (error is not null) return BadRequest(new { message = error });
 
         logger.LogInformation("User {UserId} rescheduled interview {InterviewId}.", userId, id);
+        await candidateEmails.OnInterviewRescheduledAsync(result!.CandidateId, id);
         return Ok(result);
     }
 
@@ -112,6 +113,7 @@ public class InterviewsController(
         if (error is not null) return BadRequest(new { message = error });
 
         logger.LogInformation("User {UserId} cancelled interview {InterviewId}.", userId, id);
+        await candidateEmails.OnInterviewCancelledAsync(result!.CandidateId, id);
         return Ok(result);
     }
 

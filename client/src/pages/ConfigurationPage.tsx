@@ -20,6 +20,7 @@ import JobOpeningsTab from './configuration/JobOpeningsTab';
 import JobOpeningFieldsTab from './configuration/JobOpeningFieldsTab';
 import OptionChipsTab, { type OptionApi } from './configuration/OptionChipsTab';
 import EmailSettingsTab from './configuration/EmailSettingsTab';
+import CandidateEmailsTab from './configuration/CandidateEmailsTab';
 import EmailDeliveryTab from './configuration/EmailDeliveryTab';
 import SlackSettingsTab from './configuration/SlackSettingsTab';
 import EvaluationRubricsTab from './configuration/EvaluationRubricsTab';
@@ -61,6 +62,7 @@ export default function ConfigurationPage() {
     { id: 'skills', label: 'Skills' },
     { id: 'sources', label: 'Candidate sources' },
     { id: 'interview-types', label: 'Interview types' },
+    { id: 'candidate-emails', label: 'Candidate emails' },
     ...(isSuperAdmin ? [{ id: 'email', label: 'Email' }] : []),
     ...(isSuperAdmin ? [{ id: 'email-delivery', label: 'Email delivery' }] : []),
     ...(isSuperAdmin ? [{ id: 'slack', label: 'Slack' }] : []),
@@ -125,6 +127,12 @@ export default function ConfigurationPage() {
             addPlaceholder="Add a type…"
             description="Interview types used as tags when scheduling — shown on the interview page and the candidate timeline."
           />
+        </TabPanel>
+      )}
+
+      {active === 'candidate-emails' && (
+        <TabPanel id="candidate-emails">
+          <CandidateEmailsTab />
         </TabPanel>
       )}
 

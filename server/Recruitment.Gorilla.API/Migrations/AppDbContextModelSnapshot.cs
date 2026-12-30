@@ -450,6 +450,156 @@ namespace Recruitment.Gorilla.API.Migrations
                     b.ToTable("CandidateEducations");
                 });
 
+            modelBuilder.Entity("Recruitment.Gorilla.API.Models.CandidateEmail", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("CandidateId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("InterviewId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("InterviewMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("InterviewStartsAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("OutboundEmailId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("SentByName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int?>("SentByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("TemplateKey")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("ToEmail")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("varchar(320)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateId");
+
+                    b.HasIndex("InterviewId");
+
+                    b.HasIndex("OutboundEmailId");
+
+                    b.ToTable("CandidateEmails");
+                });
+
+            modelBuilder.Entity("Recruitment.Gorilla.API.Models.CandidateEmailTemplate", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("UpdatedByUserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("CandidateEmailTemplates");
+
+                    b.HasData(
+                        new
+                        {
+                            Key = "ApplicationReceived",
+                            Body = "Hi {{candidate_name}},\n\nThank you for applying for {{role_title}}. We have received your application and will review it.\n\nWe will contact you about the next step.\n\nKind regards,\nThe recruitment team",
+                            Enabled = false,
+                            Subject = "We received your application",
+                            UpdatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Key = "TechnicalAssessment",
+                            Body = "Hi {{candidate_name}},\n\nThe next step for {{role_title}} is a technical assessment. Here are the details:\n\n{{task_details}}\n\nReply to this email if anything is unclear.\n\nKind regards,\n{{recruiter_name}}",
+                            Enabled = false,
+                            Subject = "Your technical assessment",
+                            UpdatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Key = "InterviewInvitation",
+                            Body = "Hi {{candidate_name}},\n\nWe would like to invite you to an interview for {{role_title}}.\n\nWhen: {{interview_datetime}}\nLength: {{interview_duration}}\n\nThe attached calendar invite shows the time in your own time zone. If you cannot make it, reply to this email.\n\nKind regards,\n{{recruiter_name}}",
+                            Enabled = false,
+                            Subject = "Interview invitation: {{role_title}}",
+                            UpdatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Key = "InterviewCancelled",
+                            Body = "Hi {{candidate_name}},\n\nYour interview for {{role_title}} on {{interview_datetime}} has been cancelled. Please remove it from your calendar.\n\nWe will contact you if there is a new time.\n\nKind regards,\n{{recruiter_name}}",
+                            Enabled = false,
+                            Subject = "Your interview has been cancelled",
+                            UpdatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Key = "StatusUpdate",
+                            Body = "Hi {{candidate_name}},\n\nYour application for {{role_title}} has moved to: {{status}}.\n\nWe will contact you about the next step.\n\nKind regards,\n{{recruiter_name}}",
+                            Enabled = false,
+                            Subject = "An update on your application",
+                            UpdatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Key = "Rejection",
+                            Body = "Hi {{candidate_name}},\n\nThank you for your interest in {{role_title}} and for the time you gave us. We have decided not to move forward with your application.\n\nWe wish you all the best.\n\nKind regards,\nThe recruitment team",
+                            Enabled = false,
+                            Subject = "Your application for {{role_title}}",
+                            UpdatedAt = new DateTime(2026, 12, 30, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
+                });
+
             modelBuilder.Entity("Recruitment.Gorilla.API.Models.CandidateExperience", b =>
                 {
                     b.Property<int>("Id")
@@ -2863,6 +3013,24 @@ namespace Recruitment.Gorilla.API.Migrations
                         .IsRequired();
 
                     b.Navigation("Candidate");
+                });
+
+            modelBuilder.Entity("Recruitment.Gorilla.API.Models.CandidateEmail", b =>
+                {
+                    b.HasOne("Recruitment.Gorilla.API.Models.Candidate", "Candidate")
+                        .WithMany()
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Recruitment.Gorilla.API.Models.OutboundEmail", "OutboundEmail")
+                        .WithMany()
+                        .HasForeignKey("OutboundEmailId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Candidate");
+
+                    b.Navigation("OutboundEmail");
                 });
 
             modelBuilder.Entity("Recruitment.Gorilla.API.Models.CandidateExperience", b =>

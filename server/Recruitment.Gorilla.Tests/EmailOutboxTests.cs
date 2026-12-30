@@ -314,4 +314,24 @@ public class EmailOutboxTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture
         Assert.True(await Db.OutboundEmails.AnyAsync(e => e.Id == recent.Id));
         Assert.True(await Db.OutboundEmails.AnyAsync(e => e.Id == oldButPending.Id));
     }
+
+    [Fact]
+    public async Task PurgeOldAsync_leaves_the_candidates_email_log_with_its_final_status()
+    {
+        var now = DateTime.UtcNow;
+        var row = await AddRowAsync(status: OutboundEmailStatus.Failed, updatedAt: now.AddDays(-40));
+        var email = new CandidateEmail
+        {
+            CandidateId = Data.AddCandidate().Id, ToEmail = "a@b.co", Subject = "s", Body = "b", SentByName = "r", OutboundEmailId = row.Id,
+        };
+        Db.CandidateEmails.Add(email);
+        await Db.SaveChangesAsync();
+
+        await OutboxProcessor(time: new FakeTimeProvider(now)).PurgeOldAsync(TimeSpan.FromDays(30));
+
+        var kept = await Db.CandidateEmails.AsNoTracking().SingleAsync(e => e.Id == email.Id);
+        Assert.Null(kept.OutboundEmailId);
+        Assert.Equal(OutboundEmailStatus.Failed, kept.Status);
+        Assert.Null(kept.SentAt);
+    }
 }
