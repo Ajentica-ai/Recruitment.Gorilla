@@ -904,3 +904,6 @@
 - 2026-12-30T11:36Z [claude] RG-282 PHASE PLAN→CONSTRUCT @66ee6e5: plan approved
 - 2026-12-30T11:36Z [claude] RG-282 DONE @66ee6e5: error and retry instead of defaults, Slack reasons; vitest 585
 - 2026-12-30T11:36Z [claude] RG-282 SIDE-EFFECT @66ee6e5: pushed the branch and opened a PR onto fix/RG-281/Clear-cache-on-logout
+- 2026-12-30T11:42Z [claude] RG-276 REVISED @fdd3fbc: security review: cancel locks the candidate first (deadlock with delete), 404 when it is gone
+- 2026-12-30T11:42Z [claude] RG-279 REVISED @fdd3fbc: security review: CV text is not asked for again when the tab regains focus
+- 2026-12-30T11:42Z [claude] RG-281 REVISED @fdd3fbc: security review: a renewed session of someone else starts the page over; dotnet 1430, vitest 588
