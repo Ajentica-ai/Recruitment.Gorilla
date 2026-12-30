@@ -172,6 +172,31 @@ public sealed class ApiFixture : IAsyncLifetime
         return draft.StoredFileName;
     }
 
+    /// <summary>Like <see cref="NewDraftAsync"/>, also returning the draft's id (#268).</summary>
+    public async Task<(int Id, string StoredFileName)> NewPendingDraftAsync(int uploaderUserId)
+    {
+        var stored = await NewDraftAsync(uploaderUserId);
+        var id = 0;
+        await WithDbAsync(async db => id = await db.CandidateDrafts.Where(d => d.StoredFileName == stored).Select(d => d.Id).SingleAsync());
+        return (id, stored);
+    }
+
+    /// <summary>Runs something against the API's database in a context of its own, to arrange or check rows.</summary>
+    public async Task WithDbAsync(Func<AppDbContext, Task> action)
+    {
+        using var scope = _factory.Services.CreateScope();
+        await action(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    }
+
+    /// <summary>Puts a file in the API's Uploads folder and returns its path. Remove it with <see cref="DeleteStoredUpload"/>.</summary>
+    public string WriteStoredUpload(string storedFileName, byte[] content)
+    {
+        var path = UploadPaths.Resolve(_factory.Services.GetRequiredService<IWebHostEnvironment>().ContentRootPath, storedFileName)!;
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, content);
+        return path;
+    }
+
     /// <summary>Inserts a role (job opening), open and active unless overridden, and returns its id.
     /// Pass recruiter user ids to assign them to it.</summary>
     public async Task<int> NewRoleAsync(DateTime? endDate = null, bool isActive = true, params int[] recruiterUserIds)

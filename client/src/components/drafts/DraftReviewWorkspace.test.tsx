@@ -434,3 +434,52 @@ describe('DraftReviewWorkspace scan notice (#260)', () => {
   });
 });
 
+describe('DraftReviewWorkspace: a draft is approved once (#268)', () => {
+  const ready = (status: string) => ({ ...detail(item(1, status)), roleAppliedOptionId: 4, relevantExperience: '3-5 Years' }) as CandidateDraft;
+  const open = async (status: string) => {
+    vi.mocked(getCandidateDrafts).mockImplementation(async () => page([item(1, status)]));
+    vi.mocked(getCandidateDraft).mockImplementation(async () => ready(status));
+    vi.mocked(getActiveRoleOptions).mockResolvedValue([
+      { id: 4, name: 'Backend', sortOrder: 1, isActive: true, endDate: '2099-01-01T00:00:00Z' },
+    ] as never);
+    renderWithProviders(<DraftReviewWorkspace />);
+    await waitFor(() => expect(screen.getByDisplayValue('Person 1')).toBeInTheDocument());
+  };
+  const ctrlEnter = () => fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(estimateDraftExperience).mockResolvedValue({ relevantExperience: null });
+  });
+
+  it('sends one approval however often Ctrl+Enter is pressed, and holds the other actions back', async () => {
+    vi.mocked(approveCandidateDraft).mockReturnValue(new Promise(() => {}));
+    await open('Pending');
+    ctrlEnter();
+    await waitFor(() => expect(approveCandidateDraft).toHaveBeenCalledTimes(1));
+    ctrlEnter();
+    ctrlEnter();
+    expect(approveCandidateDraft).toHaveBeenCalledTimes(1);
+    expect(screen.getByTitle(/Approve and create candidate/)).toBeDisabled();
+    expect(screen.getByTitle('Save Changes')).toBeDisabled();
+    expect(screen.getByTitle('Discard Draft')).toBeDisabled();
+  });
+
+  it.each(['Approved', 'Discarded'])('offers no approve, save or discard on a draft that is %s', async (status) => {
+    await open(status);
+    ctrlEnter();
+    expect(approveCandidateDraft).not.toHaveBeenCalled();
+    expect(screen.queryByTitle(/Approve and create candidate/)).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Save Changes')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Discard Draft')).not.toBeInTheDocument();
+  });
+
+  it('shows why and reloads the list when someone else finished the draft first', async () => {
+    vi.mocked(approveCandidateDraft).mockRejectedValue({ response: { status: 409, data: 'This draft has already been approved.' } });
+    await open('Pending');
+    const before = vi.mocked(getCandidateDrafts).mock.calls.length;
+    ctrlEnter();
+    expect(await screen.findByText('This draft has already been approved.')).toBeInTheDocument();
+    await waitFor(() => expect(vi.mocked(getCandidateDrafts).mock.calls.length).toBeGreaterThan(before));
+  });
+});

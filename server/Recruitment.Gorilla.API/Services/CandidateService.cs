@@ -615,22 +615,27 @@ public class CandidateService(
         if (candidate is null) return false;
         if (ownerUserId is int owner && candidate.OwnerUserId != owner) return false;
 
-        foreach (var file in candidate.CVFiles)
+        var storedNames = candidate.CVFiles.Select(f => f.StoredFileName).Distinct().ToList();
+        db.Candidates.Remove(candidate);
+        await db.SaveChangesAsync();
+
+        // After the rows are gone, so a failed delete never leaves a candidate whose CV is missing.
+        foreach (var name in storedNames)
         {
+            // Approving a draft twice used to give two candidates the same file (#268). It stays while anyone needs it.
+            if (await db.CVFiles.AnyAsync(f => f.StoredFileName == name)) continue;
+
             // Contained to the uploads folder, so deleting a candidate can only remove its own CV.
-            var path = UploadPaths.Resolve(env.ContentRootPath, file.StoredFileName);
+            var path = UploadPaths.Resolve(env.ContentRootPath, name);
             try
             {
                 if (path is not null && File.Exists(path)) File.Delete(path);
             }
             catch
             {
-                // Best-effort file cleanup; proceed with the DB delete regardless.
+                // Best-effort file cleanup; the candidate is deleted regardless.
             }
         }
-
-        db.Candidates.Remove(candidate);
-        await db.SaveChangesAsync();
         return true;
     }
 

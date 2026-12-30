@@ -29,6 +29,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Segmented, SegmentedItem } from '@/components/ui/segmented';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { serverErrorMessage } from '@/lib/evaluationShares';
 import { useToast } from '../ToastStack';
 import { initials } from '../../utils/initials';
 import EmptyState from '../common/EmptyState';
@@ -387,6 +388,15 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
     return () => window.removeEventListener('keydown', handleKeyDown);
   });
 
+  // A 409 means someone else, or an earlier click, already finished this draft (#268). Show what it is now.
+  const showDraftError = (err: any, fallback: string) => {
+    addToast(serverErrorMessage(err, fallback), 'danger');
+    if (err?.response?.status === 409) {
+      void queryClient.invalidateQueries({ queryKey: ['candidate-drafts'] });
+      void queryClient.invalidateQueries({ queryKey: ['draft-batches'] });
+    }
+  };
+
   // Mutations
   const approveMutation = useMutation({
     mutationFn: async ({ id, payload }: { id: number; payload: ApproveCandidateDraftRequest }) => {
@@ -405,8 +415,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
       }
     },
     onError: (err: any) => {
-      const msg = err?.response?.data || err.message || 'Failed to approve draft.';
-      addToast(msg, 'danger');
+      showDraftError(err, 'Failed to approve draft.');
     },
   });
 
@@ -424,8 +433,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
       }
     },
     onError: (err: any) => {
-      const msg = err?.response?.data || err.message || 'Failed to discard draft.';
-      addToast(msg, 'danger');
+      showDraftError(err, 'Failed to discard draft.');
     },
   });
 
@@ -438,7 +446,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
       void queryClient.invalidateQueries({ queryKey: ['candidate-drafts'] });
     },
     onError: (err: any) => {
-      addToast(err?.response?.data || 'Failed to update draft.', 'danger');
+      showDraftError(err, 'Failed to update draft.');
     },
   });
 
@@ -497,9 +505,13 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
     },
   });
 
+  // One action on a draft at a time: approving while a save is on its way would race it.
+  const busy = approveMutation.isPending || updateMutation.isPending || discardMutation.isPending;
+
   // Handle Approve Action
   const handleApprove = () => {
-    if (!activeDraft) return;
+    // Ctrl+Enter gets here without the button, so the button being disabled is not enough (#268).
+    if (!activeDraft || activeDraft.status !== 'Pending' || busy) return;
 
     const errors: Record<string, string> = {};
     const fullNameError = validatePersonName(editForm.fullName, 'Full name');
@@ -589,8 +601,9 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
   };
 
   const selectedDraftsList = useMemo(() => drafts.filter((d) => selectedIds.has(d.id)), [drafts, selectedIds]);
-  const showApproveBulk = selectedDraftsList.some((d) => d.status !== 'Approved');
-  const showDiscardBulk = selectedDraftsList.some((d) => d.status !== 'Discarded');
+  // The server acts on pending drafts only (#268), so neither is offered for a selection without one.
+  const showApproveBulk = selectedDraftsList.some((d) => d.status === 'Pending');
+  const showDiscardBulk = showApproveBulk;
   // Deleting is permanent, so it is offered only when every selected draft is already discarded.
   const showDeleteBulk = selectedDraftsList.length > 0 && selectedDraftsList.every((d) => d.status === 'Discarded');
 
@@ -1642,12 +1655,16 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                     <span className="hidden sm:inline">Delete Draft</span>
                     <span className="sm:hidden">Delete</span>
                   </Button>
+                ) : activeDraft.status !== 'Pending' ? (
+                  <span className="text-[length:var(--text-sm)] text-muted-foreground">
+                    Approved. Edit the candidate instead.
+                  </span>
                 ) : (
                   <Button
                     variant="ghostDestructive"
                     size="sm"
                     className="gap-1 px-2 sm:px-3 shrink-0 text-xs sm:text-sm"
-                    disabled={discardMutation.isPending}
+                    disabled={busy}
                     onClick={() => discardMutation.mutate(activeDraft.id)}
                     title="Discard Draft"
                   >
@@ -1657,43 +1674,45 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                   </Button>
                 )}
 
-                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="px-2.5 sm:px-3 text-xs sm:text-sm"
-                    disabled={updateMutation.isPending}
-                    onClick={() =>
-                      updateMutation.mutate({
-                        id: activeDraft.id,
-                        payload: editForm,
-                      })
-                    }
-                    title="Save Changes"
-                  >
-                    {updateMutation.isPending && <Spinner />}
-                    <span className="hidden sm:inline">Save Changes</span>
-                    <span className="sm:hidden">Save</span>
-                  </Button>
+                {activeDraft.status === 'Pending' && (
+                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="px-2.5 sm:px-3 text-xs sm:text-sm"
+                      disabled={busy}
+                      onClick={() =>
+                        updateMutation.mutate({
+                          id: activeDraft.id,
+                          payload: editForm,
+                        })
+                      }
+                      title="Save Changes"
+                    >
+                      {updateMutation.isPending && <Spinner />}
+                      <span className="hidden sm:inline">Save Changes</span>
+                      <span className="sm:hidden">Save</span>
+                    </Button>
 
-                  <Button
-                    size="sm"
-                    className="gap-1 px-2.5 sm:px-4 text-xs sm:text-sm font-medium"
-                    disabled={approveMutation.isPending || activeDraft.status === 'Approved'}
-                    onClick={handleApprove}
-                    title="Approve and create candidate (Ctrl+Enter)"
-                  >
-                    {approveMutation.isPending ? <Spinner /> : <UserCheck size={14} />}
-                    {approveMutation.isPending ? (
-                      'Approving…'
-                    ) : (
-                      <>
-                        <span className="hidden sm:inline">Approve &amp; Create Candidate</span>
-                        <span className="sm:hidden">Approve</span>
-                      </>
-                    )}
-                  </Button>
-                </div>
+                    <Button
+                      size="sm"
+                      className="gap-1 px-2.5 sm:px-4 text-xs sm:text-sm font-medium"
+                      disabled={busy}
+                      onClick={handleApprove}
+                      title="Approve and create candidate (Ctrl+Enter)"
+                    >
+                      {approveMutation.isPending ? <Spinner /> : <UserCheck size={14} />}
+                      {approveMutation.isPending ? (
+                        'Approving…'
+                      ) : (
+                        <>
+                          <span className="hidden sm:inline">Approve &amp; Create Candidate</span>
+                          <span className="sm:hidden">Approve</span>
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
           )}

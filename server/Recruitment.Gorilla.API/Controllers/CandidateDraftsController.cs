@@ -37,7 +37,8 @@ public class CandidateDraftsController(
     [HttpPut("{id:int}")]
     public async Task<ActionResult<CandidateDraftDto>> Update(int id, [FromBody] UpdateCandidateDraftDto dto)
     {
-        var (updated, error) = await draftService.UpdateDraftAsync(id, dto);
+        var (updated, error, conflict) = await draftService.UpdateDraftAsync(id, dto);
+        if (conflict) return Conflict(error);
         if (error != null) return BadRequest(error);
         if (updated == null) return NotFound($"Candidate draft #{id} not found.");
         return Ok(updated);
@@ -46,7 +47,8 @@ public class CandidateDraftsController(
     [HttpPost("{id:int}/approve")]
     public async Task<IActionResult> Approve(int id, [FromBody] ApproveCandidateDraftDto dto)
     {
-        var (candidate, error) = await draftService.ApproveDraftAsync(id, dto);
+        var (candidate, error, conflict) = await draftService.ApproveDraftAsync(id, dto);
+        if (conflict) return Conflict(error);
         if (error != null) return BadRequest(error);
         await candidateEmails.OnCandidateCreatedAsync(candidate!.Id);
         return Ok(new { candidateId = candidate!.Id, message = $"Successfully created candidate '{candidate.FullName}'." });
@@ -70,9 +72,12 @@ public class CandidateDraftsController(
     [HttpPost("{id:int}/discard")]
     public async Task<IActionResult> Discard(int id)
     {
-        var success = await draftService.DiscardDraftAsync(id);
-        if (!success) return NotFound($"Candidate draft #{id} not found.");
-        return Ok(new { message = $"Draft #{id} marked as discarded." });
+        return await draftService.DiscardDraftAsync(id) switch
+        {
+            CandidateDraftService.DiscardDraftResult.NotFound => NotFound($"Candidate draft #{id} not found."),
+            CandidateDraftService.DiscardDraftResult.NotPending => Conflict("Only a pending draft can be discarded."),
+            _ => Ok(new { message = $"Draft #{id} marked as discarded." }),
+        };
     }
 
     [HttpDelete("{id:int}")]
