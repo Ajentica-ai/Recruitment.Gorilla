@@ -1,4 +1,5 @@
 import axios, { isAxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { endSession } from './session';
 import type {
   AssignableUser,
   AuditLogEntry,
@@ -102,6 +103,8 @@ const api = axios.create({ baseURL, withCredentials: true });
 // XSS exposure. Session persistence across reloads comes from the httpOnly refresh
 // cookie via refreshSession().
 let accessToken: string | null = null;
+// Whose token that is. The refresh cookie is shared by all tabs, so another tab can sign in as someone else (#281).
+let sessionUserId: number | null = null;
 export const getAccessToken = () => accessToken;
 
 interface RetriableConfig extends InternalAxiosRequestConfig {
@@ -126,6 +129,7 @@ export const refreshSession = async (canWait = true): Promise<LoginResult | null
       withCredentials: true,
     });
     accessToken = data.token;
+    sessionUserId = data.userId;
     return data;
   } catch (err) {
     // Too many refreshes from this address (#267). The session is still good, so wait as told and ask once more
@@ -136,6 +140,7 @@ export const refreshSession = async (canWait = true): Promise<LoginResult | null
       return refreshSession(false);
     }
     accessToken = null;
+    sessionUserId = null;
     return null;
   }
 };
@@ -149,14 +154,22 @@ api.interceptors.response.use(
 
     if (status === 401 && original && !original._retry && !isAuthUrl(original.url)) {
       original._retry = true;
+      const askedBy = sessionUserId;
       refreshPromise = refreshPromise ?? refreshSession();
       const result = await refreshPromise;
       refreshPromise = null;
 
+      if (result && askedBy !== null && result.userId !== askedBy) {
+        // This page belongs to the person before. Start over as the new one, and never send the old one's request as them.
+        endSession();
+        window.location.assign(import.meta.env.BASE_URL);
+        return Promise.reject(err);
+      }
       if (result) {
         original.headers.Authorization = `Bearer ${result.token}`;
         return api(original);
       }
+      endSession();
       const loginPath = `${import.meta.env.BASE_URL}login`;
       if (window.location.pathname !== loginPath) {
         window.location.assign(loginPath);
@@ -169,6 +182,7 @@ api.interceptors.response.use(
 export const login = async (payload: LoginPayload): Promise<LoginResult> => {
   const { data } = await api.post<LoginResult>('/auth/login', payload);
   accessToken = data.token;
+  sessionUserId = data.userId;
   return data;
 };
 
@@ -179,6 +193,7 @@ export const logout = async (): Promise<void> => {
     // ignore network errors on logout
   }
   accessToken = null;
+  sessionUserId = null;
 };
 
 export const changePassword = async (payload: ChangePasswordPayload): Promise<LoginResult> => {

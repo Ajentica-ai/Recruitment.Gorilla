@@ -892,3 +892,9 @@
 - 2026-12-30T11:33Z [claude] RG-280 PHASE PLAN→CONSTRUCT @6e9a5ca: plan approved
 - 2026-12-30T11:33Z [claude] RG-280 DONE @6e9a5ca: ids and masks, masked output, 30-day cleanup; dotnet 1429
 - 2026-12-30T11:33Z [claude] RG-280 SIDE-EFFECT @6e9a5ca: pushed the branch and opened a PR onto feature/RG-279/Audit-trail-gaps
+- 2026-12-30T11:35Z [claude] RG-281 CREATED @5488e81: assigned to FHShubho, set to In Development
+- 2026-12-30T11:35Z [claude] RG-281 DECISION @5488e81: A small registry in services/session.ts, so the cache and the hub each clean up after themselves
+- 2026-12-30T11:35Z [claude] RG-281 BRANCH @5488e81: fix/RG-281/Clear-cache-on-logout off fix/RG-280/Personal-data-in-logs (user confirmed)
+- 2026-12-30T11:35Z [claude] RG-281 PHASE PLAN→CONSTRUCT @5488e81: plan approved
+- 2026-12-30T11:35Z [claude] RG-281 DONE @5488e81: cache and hub cleared whenever a session ends; vitest 580, e2e spec fails without the fix
+- 2026-12-30T11:35Z [claude] RG-281 SIDE-EFFECT @5488e81: pushed the branch and opened a PR onto fix/RG-280/Personal-data-in-logs

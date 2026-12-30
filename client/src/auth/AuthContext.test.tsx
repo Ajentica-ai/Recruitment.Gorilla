@@ -9,7 +9,10 @@ vi.mock('../services/api', () => ({
   login: vi.fn(),
   logout: vi.fn(),
 }));
-import { refreshSession } from '../services/api';
+import { login, logout, refreshSession } from '../services/api';
+import { queryClient } from '../queryClient';
+import { onSessionEnd } from '../services/session';
+import userEvent from '@testing-library/user-event';
 
 function Flags() {
   const { isSuperAdmin, isAdminOrAbove, canWriteCandidates, isInterviewerOnly, loading } = useAuth();
@@ -85,5 +88,82 @@ describe('AuthContext role derivation', () => {
     await renderWithRoles(['Recruiter', 'Interviewer']);
     expect(flag('write')).toBe('true');
     expect(flag('intonly')).toBe('false');
+  });
+});
+
+describe('AuthContext: one person never sees what another left behind (#281)', () => {
+  const session = (userId: number) => ({
+    token: 't', userId, name: `User ${userId}`, email: `u${userId}@x.io`, roles: ['Admin'] as Role[], mustChangePassword: false, expiresAt: '',
+  });
+
+  /** Reads the cache as a page would, and notes what it held when each user first appeared. */
+  const seen: Record<string, unknown> = {};
+  function Page() {
+    const { user, login: signIn, logout: signOut, refresh } = useAuth();
+    if (user && !(user.id in seen)) seen[user.id] = queryClient.getQueryData(['notifications']);
+    return (
+      <div>
+        <span data-testid="user">{user?.name ?? 'nobody'}</span>
+        <button onClick={() => void signIn({ email: 'b', password: 'b' })}>Sign in</button>
+        <button onClick={() => void signOut()}>Sign out</button>
+        <button onClick={() => void refresh()}>Refresh</button>
+      </div>
+    );
+  }
+
+  async function open(asUser: number) {
+    vi.mocked(refreshSession).mockResolvedValue(session(asUser));
+    render(<AuthProvider><Page /></AuthProvider>);
+    await screen.findByText(`User ${asUser}`);
+    queryClient.setQueryData(['notifications'], 'private to user 1');
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queryClient.clear();
+    for (const key of Object.keys(seen)) delete seen[key];
+    vi.mocked(logout).mockResolvedValue(undefined);
+    vi.mocked(login).mockResolvedValue(session(2));
+  });
+
+  it('empties the cache and tells everything else when signing out', async () => {
+    const ended = vi.fn();
+    const stop = onSessionEnd(ended);
+    await open(1);
+    expect(ended).not.toHaveBeenCalled(); // restoring a session is not the end of one
+
+    await userEvent.click(screen.getByText('Sign out'));
+
+    await screen.findByText('nobody');
+    expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+    expect(ended).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it('starts a new user with an empty cache even without a sign-out first', async () => {
+    await open(1);
+    await userEvent.click(screen.getByText('Sign in'));
+
+    await screen.findByText('User 2');
+    expect(seen).toHaveProperty('2', undefined);
+    expect(queryClient.getQueryData(['notifications'])).toBeUndefined();
+  });
+
+  it('empties it when the session cannot be renewed or belongs to someone else, and keeps it for the same person', async () => {
+    await open(1);
+    await userEvent.click(screen.getByText('Refresh'));
+    await waitFor(() => expect(refreshSession).toHaveBeenCalledTimes(2));
+    expect(queryClient.getQueryData(['notifications'])).toBe('private to user 1');
+
+    vi.mocked(refreshSession).mockResolvedValue(session(2));
+    await userEvent.click(screen.getByText('Refresh'));
+    await screen.findByText('User 2');
+    expect(queryClient.getQueryData(['notifications'])).toBeUndefined();
+
+    queryClient.setQueryData(['notifications'], 'private to user 2');
+    vi.mocked(refreshSession).mockResolvedValue(null);
+    await userEvent.click(screen.getByText('Refresh'));
+    await screen.findByText('nobody');
+    await waitFor(() => expect(queryClient.getQueryData(['notifications'])).toBeUndefined());
   });
 });

@@ -1,5 +1,6 @@
 import * as signalR from '@microsoft/signalr';
 import { getAccessToken } from './api';
+import { onSessionEnd } from './session';
 
 export interface CVUploadProgressEvent {
   batchId: string;
@@ -12,6 +13,12 @@ export interface CVUploadProgressEvent {
 }
 
 let connection: signalR.HubConnection | null = null;
+
+// The connection is tied to the person who opened it, so the next one gets their own (#281).
+onSessionEnd(() => {
+  void connection?.stop();
+  connection = null;
+});
 
 const getCVUploadHubConnection = (): signalR.HubConnection => {
   if (connection) return connection;

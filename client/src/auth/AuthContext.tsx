@@ -3,10 +3,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { login as apiLogin, logout as apiLogout, refreshSession } from '../services/api';
+import { endSession } from '../services/session';
 import type { AuthUser, LoginPayload, LoginResult, Role } from '../types';
 
 interface AuthContextValue {
@@ -67,6 +69,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Signed out, or the session could not be renewed. An effect, so the pages reading the cache are gone first; clearing it
+  // under them would make them ask again (#281).
+  const signedInId = user?.id ?? null;
+  const previousId = useRef<number | null>(null);
+  useEffect(() => {
+    if (signedInId === null && previousId.current !== null) endSession();
+    previousId.current = signedInId;
+  }, [signedInId]);
+
   const value = useMemo<AuthContextValue>(() => {
     const roles = user?.roles ?? [];
     const hasRole = (role: Role) => roles.includes(role);
@@ -78,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login: async (payload) => {
         const res = await apiLogin(payload);
         const u = toUser(res);
+        endSession(); // Whatever is left belongs to someone else. Before the new user's pages open and start asking.
         setLoggedOut(false);
         setUser(u);
         return u;
@@ -94,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       refresh: async () => {
         const res = await refreshSession();
+        if (res && user && res.userId !== user.id) endSession();
         setUser(res ? toUser(res) : null);
       },
       hasRole,
