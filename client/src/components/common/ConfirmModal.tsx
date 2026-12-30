@@ -30,6 +30,7 @@ export default function ConfirmModal({
   title,
   children,
   confirmLabel = 'Delete',
+  cancelLabel = 'Cancel',
   pendingLabel,
   confirmVariant = 'destructive',
   pending = false,
@@ -41,6 +42,7 @@ export default function ConfirmModal({
   title: string;
   children: ReactNode;
   confirmLabel?: string;
+  cancelLabel?: string;
   /**
    * The in-flight label. Defaults to a naive "-ing" of `confirmLabel`, which
    * is right for the single-verb labels ("Delete" → "Deleting…") but not for a
@@ -75,7 +77,7 @@ export default function ConfirmModal({
         </DialogBody>
         <DialogFooter>
           <Button variant="outline" onClick={onCancel}>
-            Cancel
+            {cancelLabel}
           </Button>
           <Button variant={confirmVariant} disabled={pending} onClick={onConfirm}>
             {pending ? busyLabel : confirmLabel}

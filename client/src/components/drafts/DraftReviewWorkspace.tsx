@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import type * as React from 'react';
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, XCircle, Layers, FileText, ChevronLeft, ChevronRight, RotateCw, Trash2, UserCheck, CheckSquare, Square, Globe, Clock, Sparkles, Copy, Briefcase, Mail, Phone, Plus } from 'lucide-react';
+import { CheckCircle2, XCircle, Layers, FileText, ChevronLeft, ChevronRight, RotateCw, Trash2, UserCheck, CheckSquare, Square, Globe, Clock, Sparkles, Copy, Briefcase, Keyboard, Mail, Phone, Plus } from 'lucide-react';
 import {
   getCandidateDrafts,
   getCandidateDraft,
@@ -28,6 +28,8 @@ import { InputGroup, InputGroupAddon } from '@/components/ui/input-group';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Segmented, SegmentedItem } from '@/components/ui/segmented';
 import { Spinner } from '@/components/ui/spinner';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { shortcutsPaused } from '@/utils/shortcutTarget';
 import { Textarea } from '@/components/ui/textarea';
 import { Link } from 'react-router-dom';
 import { serverErrorMessage } from '@/lib/evaluationShares';
@@ -72,6 +74,18 @@ type ReferralFields = {
 };
 
 type DraftEditForm = Partial<CandidateDraft> & Partial<ReferralFields>;
+
+/** Compares two forms by what is on screen: a field that was typed in and emptied again is the same as one never filled. */
+const sameForm = (a: DraftEditForm, b: DraftEditForm) => {
+  const text = (form: DraftEditForm) => JSON.stringify(form, (_key, value) => value ?? '');
+  return text(a) === text(b);
+};
+
+const SHORTCUTS = [
+  ['Ctrl/⌘ + Enter', 'Approve'],
+  ['Ctrl/⌘ + ←', 'Previous draft'],
+  ['Ctrl/⌘ + →', 'Next draft'],
+];
 
 export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreated }: Props) {
   const queryClient = useQueryClient();
@@ -144,6 +158,10 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
   // Form editing state for currently loaded draft
   const [editForm, setEditForm] = useState<DraftEditForm>({});
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  // The form as last loaded or saved, and for which draft. Null once there is nothing left to lose (#286).
+  const [savedForm, setSavedForm] = useState<{ draftId: number; form: DraftEditForm } | null>(null);
+  // The draft the reviewer asked for while this one has unsaved changes.
+  const [leavingFor, setLeavingFor] = useState<number | null>(null);
   // A candidate already has this email (#269). Tied to the draft it was found for, so it never shows on another.
   const [duplicate, setDuplicate] = useState<(DuplicateCandidate & { draftId: number }) | null>(null);
   const [skipped, setSkipped] = useState<SkippedDraft[]>([]);
@@ -226,8 +244,22 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
   const drafts = useMemo(() => draftsDataPage?.pages.flatMap((page) => page.items) ?? [], [draftsDataPage]);
   const draftsData = draftsDataPage?.pages[0];
 
+  // Fetch full details of the currently selected draft
+  const { data: activeDraft, isLoading: isLoadingActiveDraft } = useQuery({
+    queryKey: ['candidate-draft', selectedDraftId],
+    queryFn: () => (selectedDraftId ? getCandidateDraft(selectedDraftId) : null),
+    enabled: selectedDraftId !== null,
+  });
+
+  const dirty =
+    activeDraft?.status === 'Pending' &&
+    savedForm?.draftId === activeDraft.id &&
+    !sameForm(editForm, savedForm.form);
+
   // Auto-select first draft if none selected or if selected is not in current list
   useEffect(() => {
+    // A filter or a refresh can take the open draft out of the list. Its unsaved changes stay on screen.
+    if (dirty) return;
     if (drafts.length > 0) {
       if (!selectedDraftId || !drafts.some((d) => d.id === selectedDraftId)) {
         setSelectedDraftId(drafts[0].id);
@@ -235,7 +267,17 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
     } else {
       setSelectedDraftId(null);
     }
-  }, [drafts, selectedDraftId]);
+  }, [drafts, selectedDraftId, dirty]);
+
+  const showDraft = (id: number) => {
+    setSelectedDraftId(id);
+    setMobileDetailOpen(true);
+  };
+  /** Opens a draft, asking first when that would drop unsaved changes. */
+  const openDraft = (id: number) => {
+    if (dirty && id !== selectedDraftId) setLeavingFor(id);
+    else showDraft(id);
+  };
 
   const handleScroll = useCallback(
     (e: React.UIEvent<HTMLDivElement>) => {
@@ -249,16 +291,10 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
     [fetchNextPage, hasNextPage, isFetchingNextPage]
   );
 
-  // Fetch full details of the currently selected draft
-  const { data: activeDraft, isLoading: isLoadingActiveDraft } = useQuery({
-    queryKey: ['candidate-draft', selectedDraftId],
-    queryFn: () => (selectedDraftId ? getCandidateDraft(selectedDraftId) : null),
-    enabled: selectedDraftId !== null,
-  });
-
   // Populate edit form when active draft changes
   useEffect(() => {
-    if (activeDraft) {
+    // The same draft arriving again (a refresh, the openings loading late) must not wipe what was typed (#286).
+    if (activeDraft && !dirty) {
       const defaultName =
         activeDraft.fullName?.trim() ||
         activeDraft.originalFileName
@@ -266,7 +302,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
           .replace(/_/g, ' ')
           .replace(/-/g, ' ');
 
-      setEditForm({
+      const form: DraftEditForm = {
         fullName: defaultName,
         email: activeDraft.email || '',
         phone: activeDraft.phone || '',
@@ -292,9 +328,12 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
         referenceName: '',
         referenceEmail: '',
         referenceEmployeeId: '',
-      });
+      };
+      setEditForm(form);
+      setSavedForm({ draftId: activeDraft.id, form });
       setFormErrors({});
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `dirty` is only read: becoming clean must not reload the form
   }, [activeDraft, roles]);
 
   useEffect(() => {
@@ -363,22 +402,15 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
   const hasPrev = currentIndex > 0;
   const hasNext = currentIndex >= 0 && currentIndex < drafts.length - 1;
 
-  const navigateQueue = useCallback(
-    (direction: 'prev' | 'next') => {
-      if (direction === 'prev' && hasPrev) {
-        setSelectedDraftId(drafts[currentIndex - 1].id);
-        setMobileDetailOpen(true);
-      } else if (direction === 'next' && hasNext) {
-        setSelectedDraftId(drafts[currentIndex + 1].id);
-        setMobileDetailOpen(true);
-      }
-    },
-    [currentIndex, drafts, hasNext, hasPrev]
-  );
+  const navigateQueue = (direction: 'prev' | 'next') => {
+    if (direction === 'prev' && hasPrev) openDraft(drafts[currentIndex - 1].id);
+    else if (direction === 'next' && hasNext) openDraft(drafts[currentIndex + 1].id);
+  };
 
   // Keyboard navigation shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (shortcutsPaused(e)) return;
       if ((e.ctrlKey || e.metaKey) && e.key === 'ArrowLeft') {
         e.preventDefault();
         navigateQueue('prev');
@@ -399,6 +431,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
   const showDraftError = (err: any, fallback: string) => {
     addToast(serverErrorMessage(err, fallback), 'danger');
     if (err?.response?.status === 409) {
+      setSavedForm(null); // The draft is finished, so changes to it can no longer be saved.
       void queryClient.invalidateQueries({ queryKey: ['candidate-drafts'] });
       void queryClient.invalidateQueries({ queryKey: ['draft-batches'] });
     }
@@ -415,6 +448,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
         return;
       }
       setDuplicate(null);
+      setSavedForm(null);
       setSkipped((all) => all.filter((d) => d.draftId !== id));
       addToast(data.message || 'Candidate approved & created successfully!', 'success');
       void queryClient.invalidateQueries({ queryKey: ['candidate-drafts'] });
@@ -438,6 +472,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
     },
     onSuccess: () => {
       addToast('Draft marked as discarded.', 'info');
+      setSavedForm(null);
       void queryClient.invalidateQueries({ queryKey: ['candidate-drafts'] });
       void queryClient.invalidateQueries({ queryKey: ['draft-batches'] });
 
@@ -454,8 +489,24 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
     mutationFn: async ({ id, payload }: { id: number; payload: UpdateCandidateDraftRequest }) => {
       return updateCandidateDraft(id, payload);
     },
-    onSuccess: () => {
+    onSuccess: (saved, { id, payload }) => {
       addToast('Draft changes saved.', 'success');
+      // A referral is only sent with the approval, so one entered here is still unsaved.
+      setSavedForm((before) =>
+        before?.draftId === id
+          ? {
+              draftId: id,
+              form: {
+                ...payload,
+                isReferred: before.form.isReferred,
+                referenceName: before.form.referenceName,
+                referenceEmail: before.form.referenceEmail,
+                referenceEmployeeId: before.form.referenceEmployeeId,
+              },
+            }
+          : before,
+      );
+      queryClient.setQueryData(['candidate-draft', id], saved);
       void queryClient.invalidateQueries({ queryKey: ['candidate-drafts'] });
     },
     onError: (err: any) => {
@@ -473,6 +524,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
     onSuccess: (data) => {
       const left = data.skipped.length;
       setSkipped(data.skipped);
+      if (activeDraft && selectedIds.has(activeDraft.id) && !data.skipped.some((d) => d.draftId === activeDraft.id)) setSavedForm(null);
       addToast(
         `Approved ${data.approvedCount} draft${data.approvedCount === 1 ? '' : 's'}.` + (left > 0 ? ` ${left} could not be approved.` : ''),
         left > 0 ? 'warning' : 'success',
@@ -496,6 +548,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
     },
     onSuccess: (data) => {
       addToast(`Discarded ${data.discardedCount} draft(s).`, 'info');
+      if (activeDraft && selectedIds.has(activeDraft.id)) setSavedForm(null);
       setSelectedIds(new Set());
       void queryClient.invalidateQueries({ queryKey: ['candidate-drafts'] });
       void queryClient.invalidateQueries({ queryKey: ['draft-batches'] });
@@ -726,6 +779,26 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
             >
               <RotateCw />
             </Button>
+
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="iconSm" className="hidden shrink-0 lg:inline-flex" aria-label="Keyboard shortcuts">
+                    <Keyboard />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" align="end">
+                  <ul className="flex flex-col gap-0.5">
+                    {SHORTCUTS.map(([keys, does]) => (
+                      <li key={keys}>
+                        <strong>{keys}</strong> {does}
+                      </li>
+                    ))}
+                    <li>They pause while you type in a field.</li>
+                  </ul>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
         </div>
       </div>
@@ -747,10 +820,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                   <button
                     type="button"
                     className="font-medium underline outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--focus-ring)]"
-                    onClick={() => {
-                      setSelectedDraftId(d.draftId);
-                      setMobileDetailOpen(true);
-                    }}
+                    onClick={() => openDraft(d.draftId)}
                   >
                     {d.name}
                   </button>
@@ -827,10 +897,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                   <div
                     key={d.id}
                     className={`draft-item-card ${isSelected ? 'draft-item-card--active' : ''} ${isChecked ? 'draft-item-card--checked' : ''} flex items-stretch border-b border-border p-0`}
-                    onClick={() => {
-                      setSelectedDraftId(d.id);
-                      setMobileDetailOpen(true);
-                    }}
+                    onClick={() => openDraft(d.id)}
                   >
                     {/* Dedicated Checkbox Column */}
                     <div 
@@ -1892,6 +1959,21 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        show={leavingFor !== null}
+        title="Discard unsaved changes?"
+        confirmLabel="Discard changes"
+        cancelLabel="Keep editing"
+        onCancel={() => setLeavingFor(null)}
+        onConfirm={() => {
+          setSavedForm(null);
+          showDraft(leavingFor!);
+          setLeavingFor(null);
+        }}
+      >
+        Your changes to <strong>{editForm.fullName || activeDraft?.originalFileName}</strong> have not been saved.
+      </ConfirmModal>
 
       <ConfirmModal
         show={deleteTarget !== null}

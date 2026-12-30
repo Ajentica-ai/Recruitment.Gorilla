@@ -930,3 +930,12 @@
 - 2026-12-30T12:10Z [claude] RG-285 PHASE PLAN→CONSTRUCT @dfa5993: plan approved
 - 2026-12-30T12:10Z [claude] RG-285 DONE @dfa5993: two regression tests, no product change; vitest 601
 - 2026-12-30T12:10Z [claude] RG-285 SIDE-EFFECT @dfa5993: pushed the branch and opened a PR onto fix/RG-284/Cross-tab-session
+- 2026-12-30T12:12Z [claude] RG-286 CREATED @ddc7b61: assigned to FHShubho, set to In Development
+- 2026-12-30T12:12Z [claude] RG-286 DECISION @ddc7b61: Shortcuts pause in every field, Ctrl+Enter included, as the issue asks
+- 2026-12-30T12:12Z [claude] RG-286 DECISION @ddc7b61: A filter or refresh never replaces unsaved changes; they stay on screen instead of raising a question
+- 2026-12-30T12:12Z [claude] RG-286 DECISION @ddc7b61: A referral is only sent with the approval, so it still counts as unsaved after Save Changes
+- 2026-12-30T12:12Z [claude] RG-286 DECISION @ddc7b61: The approve guard is already there since #268, and so is its test
+- 2026-12-30T12:12Z [claude] RG-286 BRANCH @ddc7b61: fix/RG-286/Draft-review-shortcuts off fix/RG-285/Upload-listener-test (user confirmed)
+- 2026-12-30T12:12Z [claude] RG-286 PHASE PLAN→CONSTRUCT @ddc7b61: plan approved
+- 2026-12-30T12:12Z [claude] RG-286 DONE @ddc7b61: shortcuts pause while typing, unsaved edits are asked about; vitest 609, e2e 4
+- 2026-12-30T12:12Z [claude] RG-286 SIDE-EFFECT @ddc7b61: pushed the branch and opened a PR onto fix/RG-285/Upload-listener-test
