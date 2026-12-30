@@ -792,3 +792,9 @@
 - 2026-12-30T08:27Z [claude] RG-15 BRANCH @d091d10: feature/RG-15/Candidate-emails off feature/RG-14 (user confirmed)
 - 2026-12-30T08:27Z [claude] RG-15 PHASE PLAN→CONSTRUCT @d091d10: plan approved
 - 2026-12-30T08:34Z [claude] RG-15 DONE @d091d10: templates, tick box, log, interview changes; dotnet 1192, vitest 508; not sent through a real mail server
+- 2026-12-30T08:35Z [claude] RG-15 SIDE-EFFECT @f7a739f: pushed feature/RG-15/Candidate-emails, opened PR 333 onto feature/RG-14
+- 2026-12-30T08:35Z [claude] RG-157 CREATED @f7a739f: referrer employee lookup; #157 set to In Development
+- 2026-12-30T08:35Z [claude] RG-157 DECISION @f7a739f: ReferenceSource included; http only for localhost in Development (user confirmed)
+- 2026-12-30T08:35Z [claude] RG-157 BRANCH @f7a739f: feature/RG-157/Referrer-employee-lookup off feature/RG-15 (user confirmed)
+- 2026-12-30T08:35Z [claude] RG-157 PHASE PLAN→CONSTRUCT @f7a739f: plan approved
+- 2026-12-30T08:43Z [claude] RG-157 DONE @f7a739f: lookup, settings, stamp, contract spec; dotnet 1251, vitest 525, run against a local mock

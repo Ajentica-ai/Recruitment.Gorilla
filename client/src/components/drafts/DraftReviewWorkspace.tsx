@@ -17,6 +17,7 @@ import {
   getActiveRoleOptions,
   getActiveSourceOptions,
 } from '../../services/api';
+import ReferrerLookupField from '../ReferrerLookupField';
 import { SearchableSelect } from '../SearchableSelect';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -1206,64 +1207,27 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                     />
 
                     {editForm.isReferred && (
-                      <>
-                        <Field
-                          className="col-span-12 md:col-span-4"
-                          label="Referrer Name"
-                          required
-                          error={formErrors.referenceName}
-                        >
-                          {(p) => (
-                            <Input
-                              {...p}
-                              placeholder="e.g. Nusrat Jahan"
-                              value={editForm.referenceName || ''}
-                              onChange={(e) => {
-                                setEditForm((prev) => ({ ...prev, referenceName: e.target.value }));
-                                if (formErrors.referenceName)
-                                  setFormErrors((fe) => ({ ...fe, referenceName: '' }));
-                              }}
-                            />
-                          )}
-                        </Field>
-
-                        <Field
-                          className="col-span-12 md:col-span-4"
-                          label="Referrer Email"
-                          required
-                          error={formErrors.referenceEmail}
-                        >
-                          {(p) => (
-                            <Input
-                              {...p}
-                              type="email"
-                              placeholder="e.g. nusrat.jahan@ajentica.ai"
-                              value={editForm.referenceEmail || ''}
-                              onChange={(e) => {
-                                setEditForm((prev) => ({ ...prev, referenceEmail: e.target.value }));
-                                if (formErrors.referenceEmail)
-                                  setFormErrors((fe) => ({ ...fe, referenceEmail: '' }));
-                              }}
-                            />
-                          )}
-                        </Field>
-
-                        <Field className="col-span-12 md:col-span-4" label="Employee ID">
-                          {(p) => (
-                            <Input
-                              {...p}
-                              placeholder="Optional"
-                              value={editForm.referenceEmployeeId || ''}
-                              onChange={(e) =>
-                                setEditForm((prev) => ({
-                                  ...prev,
-                                  referenceEmployeeId: e.target.value,
-                                }))
-                              }
-                            />
-                          )}
-                        </Field>
-                      </>
+                      <div className="col-span-12">
+                        <ReferrerLookupField
+                          // Keyed by draft: a search or "enter manually" belongs to the candidate it was made for.
+                          key={activeDraft?.id}
+                          value={{
+                            name: editForm.referenceName || '',
+                            email: editForm.referenceEmail || '',
+                            employeeId: editForm.referenceEmployeeId || '',
+                          }}
+                          onChange={(r) => {
+                            setEditForm((prev) => ({
+                              ...prev,
+                              referenceName: r.name,
+                              referenceEmail: r.email,
+                              referenceEmployeeId: r.employeeId,
+                            }));
+                            setFormErrors((fe) => ({ ...fe, referenceName: '', referenceEmail: '' }));
+                          }}
+                          errors={{ name: formErrors.referenceName, email: formErrors.referenceEmail }}
+                        />
+                      </div>
                     )}
                   </div>
                 </div>

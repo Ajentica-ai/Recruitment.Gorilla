@@ -561,4 +561,27 @@ public class ControllerAuthorizationTests(ApiFixture fx)
             token: null, new { experiences = Array.Empty<object>() });
         Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
     }
+
+    // The employee lookup (#157): recruiters use it, interviewers never see candidates' referrers, and the connection
+    // holds a credential, so only a Super Admin reaches it.
+    [Theory]
+    [InlineData("SuperAdmin", HttpStatusCode.OK, HttpStatusCode.OK)]
+    [InlineData("Admin", HttpStatusCode.OK, HttpStatusCode.Forbidden)]
+    [InlineData("Recruiter", HttpStatusCode.OK, HttpStatusCode.Forbidden)]
+    [InlineData("Interviewer", HttpStatusCode.Forbidden, HttpStatusCode.Forbidden)]
+    [InlineData(null, HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized)]
+    public async Task Employee_directory_endpoints(string? role, HttpStatusCode lookup, HttpStatusCode settings)
+    {
+        var token = role is null ? null : await TokenFor(role);
+        foreach (var url in new[] { "/api/candidates/referrer-options?q=nusrat", "/api/candidates/referrer-options/AJ-1" })
+        {
+            var resp = await fx.SendAsync(HttpMethod.Get, url, token);
+            Assert.Equal(lookup, resp.StatusCode);
+            if (lookup == HttpStatusCode.OK) Assert.Contains("not_configured", await resp.Content.ReadAsStringAsync());
+        }
+        Assert.Equal(settings, (await fx.SendAsync(HttpMethod.Get, "/api/config/hr-directory", token)).StatusCode);
+        Assert.Equal(settings, (await fx.SendAsync(HttpMethod.Post, "/api/config/hr-directory/test", token)).StatusCode);
+        Assert.Equal(settings, (await fx.SendAsync(HttpMethod.Put, "/api/config/hr-directory", token,
+            new { enabled = false, baseUrl = "", apiKey = "" })).StatusCode);
+    }
 }

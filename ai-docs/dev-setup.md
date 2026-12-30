@@ -120,6 +120,11 @@ cd client && npx tsc -b
 ```
 Smoke-test through the proxy: `http://localhost:5173/api/...` should behave like the API (401 without a token, 200 after login).
 
+## 4a. Try the employee directory lookup locally
+Run any small HTTP server that answers `GET /v1/employees/search?q=` and `GET /v1/employees/{id}` as described in
+[hr-employee-directory-referrer-lookup.md](specs/hr-employee-directory-referrer-lookup.md), then set it at Configuration >
+Employee directory. `http://localhost:<port>` is accepted only while the API runs in Development.
+
 ## 4b. Run the tests
 ```bash
 # Backend (service-layer, real MySQL)

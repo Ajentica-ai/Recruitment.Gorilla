@@ -227,7 +227,8 @@ public record CandidateDetailDto(
     string? HackerRankUrl = null,
     string? GitLabUrl = null,
     List<CandidateEducationDto>? Educations = null,
-    List<CandidateExperienceDto>? Experiences = null
+    List<CandidateExperienceDto>? Experiences = null,
+    string? ReferenceSource = null   // see ReferenceSources; set by the server
 );
 
 public record CVFileDto(

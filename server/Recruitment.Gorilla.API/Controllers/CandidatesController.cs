@@ -16,6 +16,7 @@ public class CandidatesController(
     ConfigurationService config,
     AuditService audit,
     CandidateEmailService candidateEmails,
+    EmployeeDirectoryService directory,
     CurrentUser currentUser,
     ILogger<CandidatesController> logger) : ControllerBase
 {
@@ -218,6 +219,16 @@ public class CandidatesController(
     [Authorize(Roles = Roles.CanWriteCandidate)]
     [HttpGet("source-options")]
     public async Task<IActionResult> GetSourceOptions() => Ok(await config.GetActiveSourcesAsync());
+
+    // The employee lookup for the referrer fields (#157). Always 200: see ReferrerOptionsDto.
+    [Authorize(Roles = Roles.CanWriteCandidate)]
+    [HttpGet("referrer-options")]
+    public async Task<IActionResult> SearchReferrers([FromQuery] string? q, [FromQuery] int limit = 10) =>
+        Ok(await directory.SearchAsync(q, limit));
+
+    [Authorize(Roles = Roles.CanWriteCandidate)]
+    [HttpGet("referrer-options/{employeeId}")]
+    public async Task<IActionResult> GetReferrer(string employeeId) => Ok(await directory.GetAsync(employeeId));
 
     [Authorize(Roles = Roles.CanWriteCandidate)]
     [HttpGet("batches")]

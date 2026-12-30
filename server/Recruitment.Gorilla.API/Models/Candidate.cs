@@ -33,6 +33,8 @@ public class Candidate
     public string? ReferenceName { get; set; }
     public string? ReferenceEmail { get; set; }
     public string? ReferenceEmployeeId { get; set; }
+    /// <summary>One of <see cref="ReferenceSources"/>, stamped by the server (#157). Null when not referred, or saved before it existed.</summary>
+    public string? ReferenceSource { get; set; }
     public string CurrentStatus { get; set; } = "Uploaded";
 
     public string? BatchId { get; set; }

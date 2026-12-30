@@ -22,6 +22,7 @@ import OptionChipsTab, { type OptionApi } from './configuration/OptionChipsTab';
 import EmailSettingsTab from './configuration/EmailSettingsTab';
 import CandidateEmailsTab from './configuration/CandidateEmailsTab';
 import EmailDeliveryTab from './configuration/EmailDeliveryTab';
+import HrDirectorySettingsTab from './configuration/HrDirectorySettingsTab';
 import SlackSettingsTab from './configuration/SlackSettingsTab';
 import EvaluationRubricsTab from './configuration/EvaluationRubricsTab';
 
@@ -66,6 +67,7 @@ export default function ConfigurationPage() {
     ...(isSuperAdmin ? [{ id: 'email', label: 'Email' }] : []),
     ...(isSuperAdmin ? [{ id: 'email-delivery', label: 'Email delivery' }] : []),
     ...(isSuperAdmin ? [{ id: 'slack', label: 'Slack' }] : []),
+    ...(isSuperAdmin ? [{ id: 'hr-directory', label: 'Employee directory' }] : []),
     { id: 'jobs', label: 'Job openings' },
     { id: 'job-fields', label: 'Job opening fields' },
   ];
@@ -151,6 +153,12 @@ export default function ConfigurationPage() {
       {active === 'slack' && isSuperAdmin && (
         <TabPanel id="slack">
           <SlackSettingsTab />
+        </TabPanel>
+      )}
+
+      {active === 'hr-directory' && isSuperAdmin && (
+        <TabPanel id="hr-directory">
+          <HrDirectorySettingsTab />
         </TabPanel>
       )}
     </Page>

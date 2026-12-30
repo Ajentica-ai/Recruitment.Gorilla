@@ -36,6 +36,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<CandidateEmailTemplate> CandidateEmailTemplates => Set<CandidateEmailTemplate>();
     public DbSet<CandidateEmail> CandidateEmails => Set<CandidateEmail>();
     public DbSet<SlackSetting> SlackSettings => Set<SlackSetting>();
+    public DbSet<HrDirectorySetting> HrDirectorySettings => Set<HrDirectorySetting>();
     public DbSet<NotificationChannelSetting> NotificationChannelSettings => Set<NotificationChannelSetting>();
     public DbSet<Offer> Offers => Set<Offer>();
     public DbSet<OfferApproval> OfferApprovals => Set<OfferApproval>();
@@ -78,6 +79,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(c => c.ReferenceName).HasMaxLength(200);
             e.Property(c => c.ReferenceEmail).HasMaxLength(200);
             e.Property(c => c.ReferenceEmployeeId).HasMaxLength(100);
+            e.Property(c => c.ReferenceSource).HasMaxLength(20);
+            e.HasIndex(c => c.ReferenceEmployeeId);
             e.Property(c => c.CurrentStatus).HasMaxLength(100).IsRequired();
             e.Property(c => c.BatchId).HasMaxLength(100);
             e.Property(c => c.BatchName).HasMaxLength(255);
@@ -175,6 +178,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.HasKey(s => s.Id);
             e.Property(s => s.BotTokenEncrypted).HasMaxLength(1000);
+        });
+
+        modelBuilder.Entity<HrDirectorySetting>(e =>
+        {
+            e.HasKey(s => s.Id);
+            e.Property(s => s.BaseUrl).HasMaxLength(500);
+            e.Property(s => s.ApiKeyEncrypted).HasMaxLength(1000);
         });
 
         modelBuilder.Entity<OutboundEmail>(e =>

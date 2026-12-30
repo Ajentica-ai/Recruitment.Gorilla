@@ -7,6 +7,8 @@ import type {
   ImportCandidateResult,
   CandidateDetail,
   CandidateEmail,
+  HrDirectorySettings,
+  ReferrerOptions,
   CandidateEmailOption,
   CandidateEmailTemplates,
   CandidateEvaluationReport,
@@ -565,6 +567,37 @@ export const saveEmailSettings = async (payload: UpsertEmailSettings): Promise<E
 
 export const sendTestEmail = async (toEmail: string): Promise<TestEmailResult> => {
   const { data } = await api.post<TestEmailResult>('/config/email/test', { toEmail });
+  return data;
+};
+
+// ----- Employee directory (#157) -----
+export const searchReferrers = async (q: string): Promise<ReferrerOptions> => {
+  const { data } = await api.get<ReferrerOptions>('/candidates/referrer-options', { params: { q } });
+  return data;
+};
+
+export const getReferrer = async (employeeId: string): Promise<ReferrerOptions> => {
+  const { data } = await api.get<ReferrerOptions>(`/candidates/referrer-options/${encodeURIComponent(employeeId)}`);
+  return data;
+};
+
+export const getHrDirectorySettings = async (): Promise<HrDirectorySettings> => {
+  const { data } = await api.get<HrDirectorySettings>('/config/hr-directory');
+  return data;
+};
+
+/** A null key keeps the stored one. */
+export const saveHrDirectorySettings = async (payload: {
+  enabled: boolean;
+  baseUrl: string | null;
+  apiKey: string | null;
+}): Promise<HrDirectorySettings> => {
+  const { data } = await api.put<HrDirectorySettings>('/config/hr-directory', payload);
+  return data;
+};
+
+export const testHrDirectory = async (): Promise<{ ok: boolean; error: string | null }> => {
+  const { data } = await api.post<{ ok: boolean; error: string | null }>('/config/hr-directory/test');
   return data;
 };
 

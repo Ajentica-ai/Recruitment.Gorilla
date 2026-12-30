@@ -1,9 +1,9 @@
 # AI-DLC Nano State
-- Active work item: work-items/RG-15
+- Active work item: work-items/RG-157
 - Phase: CONSTRUCT
-- Branch: feature/RG-15/Candidate-emails (stacked on feature/RG-14)
-- Base SHA: d091d10
-- Next step: build #15, then stack #157, #165, #267, #268, #269 in that order
+- Branch: feature/RG-157/Referrer-employee-lookup (stacked on feature/RG-15)
+- Base SHA: f7a739f
+- Next step: build #157, then stack #165, #267, #268, #269 in that order
 - Paused work items: none
 - Uncommitted code: yes
-- Last updated: 2026-12-30T08:30Z by claude
+- Last updated: 2026-12-30T09:00Z by claude

@@ -118,6 +118,18 @@ builder.Services.AddScoped<ISlackSettingsResolver, SlackSettingsResolver>();
 builder.Services.AddScoped<SlackSettingsService>();
 builder.Services.AddScoped<SlackService>();
 builder.Services.AddSingleton<ISlackQueue, SlackQueue>();
+builder.Services.AddMemoryCache();
+builder.Services.Configure<HrDirectoryOptions>(builder.Configuration.GetSection("HrDirectory"));
+builder.Services.AddHttpClient<IHrDirectoryTransport, HttpHrDirectoryTransport>((sp, http) =>
+{
+    http.Timeout = TimeSpan.FromSeconds(sp.GetRequiredService<IOptions<HrDirectoryOptions>>().Value.TimeoutSeconds);
+    http.MaxResponseContentBufferSize = 1024 * 1024;
+})
+    // No redirects, as for the email API: one would forward the key to a host nobody approved.
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<IHrDirectorySettingsResolver, HrDirectorySettingsResolver>();
+builder.Services.AddScoped<HrDirectorySettingsService>();
+builder.Services.AddScoped<EmployeeDirectoryService>();
 builder.Services.AddHostedService<SlackQueueWorker>();
 builder.Services.Configure<EvaluationReminderOptions>(builder.Configuration.GetSection(EvaluationReminderOptions.Section));
 builder.Services.AddScoped<EvaluationReminderService>();

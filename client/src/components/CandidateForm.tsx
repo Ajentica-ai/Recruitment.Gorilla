@@ -8,6 +8,7 @@ import {
   getActiveSkillOptions,
   getActiveSourceOptions,
 } from '../services/api';
+import ReferrerLookupField from './ReferrerLookupField';
 import { SearchableSelect, SearchableMultiSelect } from './SearchableSelect';
 import NoJobOpeningNotice from './common/NoJobOpeningNotice';
 import { offerableJobOpenings } from '../utils/jobOpenings';
@@ -328,34 +329,19 @@ export default function CandidateForm({ draft, onSaved, onCancel }: Props) {
           <CheckboxField id="is-referred" label="Referred by an employee" checked={isReferred} onCheckedChange={(checked) => setIsReferred(checked)} />
         </div>
         {isReferred && (
-          <>
-            <div className="col-span-12 md:col-span-6">
-              <Label>Reference name <Req /></Label>
-              <Input
-                value={referenceName}
-                onChange={(e) => { setReferenceName(e.target.value); clearFE('referenceName'); }}
-                aria-invalid={!!fieldErrors.referenceName || undefined}
-              />
-              {fieldErrors.referenceName ? <p className="text-[length:var(--text-sm)] text-[var(--danger-text)]">{fieldErrors.referenceName}</p> : null}
-            </div>
-            <div className="col-span-12 md:col-span-6">
-              <Label>Reference email <Req /></Label>
-              <Input
-                type="email"
-                value={referenceEmail}
-                onChange={(e) => { setReferenceEmail(e.target.value); clearFE('referenceEmail'); }}
-                aria-invalid={!!fieldErrors.referenceEmail || undefined}
-              />
-              {fieldErrors.referenceEmail ? <p className="text-[length:var(--text-sm)] text-[var(--danger-text)]">{fieldErrors.referenceEmail}</p> : null}
-            </div>
-            <div className="col-span-12 md:col-span-6">
-              <Label>Employee ID</Label>
-              <Input
-                value={referenceEmployeeId}
-                onChange={(e) => setReferenceEmployeeId(e.target.value)}
-              />
-            </div>
-          </>
+          <div className="col-span-12">
+            <ReferrerLookupField
+              value={{ name: referenceName, email: referenceEmail, employeeId: referenceEmployeeId }}
+              onChange={(r) => {
+                setReferenceName(r.name);
+                setReferenceEmail(r.email);
+                setReferenceEmployeeId(r.employeeId);
+                clearFE('referenceName');
+                clearFE('referenceEmail');
+              }}
+              errors={{ name: fieldErrors.referenceName, email: fieldErrors.referenceEmail }}
+            />
+          </div>
         )}
       </div>
 

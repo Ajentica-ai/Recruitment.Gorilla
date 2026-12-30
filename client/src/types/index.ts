@@ -450,6 +450,8 @@ export interface CandidateDetail {
   referenceName: string | null;
   referenceEmail: string | null;
   referenceEmployeeId: string | null;
+  /** Set by the server: Directory, DirectoryUnverified or Manual. Null on older rows (#157). */
+  referenceSource?: string | null;
   roleAppliedOptionId: number | null;
   roleApplied: string | null;
   skillOptions: SkillOption[];
@@ -893,6 +895,32 @@ export interface OutboundEmail {
   createdAt: string;
   sentAt: string | null;
   updatedAt: string;
+}
+
+// ----- Employee directory (#157) -----
+export interface ReferrerOption {
+  employeeId: string;
+  fullName: string;
+  workEmail: string;
+  jobTitle: string | null;
+  department: string | null;
+  isActive: boolean;
+}
+
+/** Always a 200: `available: false` means "use the text fields", not an error. */
+export interface ReferrerOptions {
+  available: boolean;
+  reason: 'not_configured' | 'unavailable' | 'invalid_query' | null;
+  items: ReferrerOption[];
+  truncated: boolean;
+}
+
+export interface HrDirectorySettings {
+  enabled: boolean;
+  baseUrl: string;
+  apiKeySet: boolean;
+  configFallback: boolean;
+  updatedAt: string | null;
 }
 
 // ----- Candidate emails (#15) -----
