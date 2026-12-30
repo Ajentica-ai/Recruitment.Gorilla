@@ -80,6 +80,16 @@ public class ControllerAuthorizationTests(ApiFixture fx)
     public Task Get_role_options(string role, HttpStatusCode expected) =>
         AssertStatus(role, HttpMethod.Get, "/api/candidates/role-options", expected);
 
+    // ---- Everyone's name and email, for the schedule forms: CanWriteCandidate (Interviewer excluded, #278) ----
+
+    [Theory]
+    [InlineData("SuperAdmin", HttpStatusCode.OK)]
+    [InlineData("Admin", HttpStatusCode.OK)]
+    [InlineData("Recruiter", HttpStatusCode.OK)]
+    [InlineData("Interviewer", HttpStatusCode.Forbidden)]
+    public Task Get_assignable_users(string role, HttpStatusCode expected) =>
+        AssertStatus(role, HttpMethod.Get, "/api/interviews/assignable-users", expected);
+
     // ---- Candidate evaluation report: Recruiter+ (Interviewer 403); candidate-access-scoped ----
     // Admin+ reach any candidate (200); a Recruiter is authorized but this admin-owned, no-role
     // candidate is outside their access scope (404) — proving the scope, not an auth failure.
