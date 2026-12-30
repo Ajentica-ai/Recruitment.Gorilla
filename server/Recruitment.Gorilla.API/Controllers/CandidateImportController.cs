@@ -58,9 +58,8 @@ public class CandidateImportController(
             return StatusCode(status, message);
         }
 
-        // The draft's BatchId and BatchName columns; longer would be a database failure, not a readable 400.
-        if (bId.Length > 100 || batchName?.Length > 200)
-            return await Reject(StatusCodes.Status400BadRequest, "The batch id or batch label is too long.");
+        if (CvFileIntake.ValidateBatch(bId, batchName) is string batchError)
+            return await Reject(StatusCodes.Status400BadRequest, batchError);
 
         if (await draftService.ValidateJobOpeningForCallerAsync(roleAppliedOptionId, required: true) is string roleError)
             return await Reject(StatusCodes.Status400BadRequest, roleError);

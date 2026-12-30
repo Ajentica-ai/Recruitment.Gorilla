@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Recruitment.Gorilla.API.Auth;
 using Recruitment.Gorilla.API.DTOs;
+using Recruitment.Gorilla.API.Models;
 using Recruitment.Gorilla.API.Services;
 
 namespace Recruitment.Gorilla.API.Controllers;
@@ -32,7 +33,7 @@ public class CVUploadController(
         var idx = fileIndex ?? 0;
         var total = totalFiles ?? 1;
 
-        var invalid = CvFileIntake.Validate(file);
+        var invalid = CvFileIntake.ValidateBatch(bId, batchName) ?? CvFileIntake.Validate(file);
         if (invalid is not null)
         {
             logger.LogWarning("Rejected upload '{FileName}': {Reason}", file?.FileName, invalid);
@@ -95,37 +96,38 @@ public class CVUploadController(
         if (string.IsNullOrWhiteSpace(name)) name = fallbackName;
 
         // Persist draft to MySQL database for long-term review
-        var draftEntity = await draftService.CreateDraftAsync(
-            file.FileName, storedName, fileType, file.Length,
-            bId, batchName, name, parsed.Email, parsed.Phone, parsed.LinkedIn, parsed.Github, parsed.Skills, parsed.Summary,
-            parsed.Location, parsed.LeetCode, parsed.Codeforces, parsed.HackerRank, parsed.GitLab,
-            parsed.Educations, parsed.Experiences,
-            roleAppliedOptionId: roleAppliedOptionId,
-            fileHash: fileHash,
-            relevantExperience: CVParserService.EstimateRelevantExperience(parsed.Experiences, DateTime.UtcNow),
-            readFromScan: readFromScan,
-            rawText: rawText);
+        CandidateDraft draftEntity;
+        try
+        {
+            draftEntity = await draftService.CreateDraftAsync(
+                file.FileName, storedName, fileType, file.Length,
+                bId, batchName, name, parsed.Email, parsed.Phone, parsed.LinkedIn, parsed.Github, parsed.Skills, parsed.Summary,
+                parsed.Location, parsed.LeetCode, parsed.Codeforces, parsed.HackerRank, parsed.GitLab,
+                parsed.Educations, parsed.Experiences,
+                roleAppliedOptionId: roleAppliedOptionId,
+                fileHash: fileHash,
+                relevantExperience: CVParserService.EstimateRelevantExperience(parsed.Experiences, DateTime.UtcNow),
+                readFromScan: readFromScan,
+                rawText: rawText,
+                currentTitle: fallbackTitle);
+        }
+        catch
+        {
+            // Without a draft nothing points at the file, so nothing would ever remove it (#273).
+            intake.Delete(storedName);
+            throw;
+        }
 
         var eduDtos = parsed.Educations.Select((e, i) => new CandidateEducationDto(i + 1, e.Degree, e.Institution, e.GraduationYear, e.Cgpa)).ToList();
         var expDtos = parsed.Experiences.Select((e, i) => new CandidateExperienceDto(i + 1, e.JobTitle, e.Company, e.Duration, e.Description)).ToList();
 
-        if (draftEntity.CurrentTitle == null && fallbackTitle != null)
-        {
-            draftEntity.CurrentTitle = fallbackTitle;
-            await draftService.UpdateDraftAsync(draftEntity.Id, new UpdateCandidateDraftDto(
-                draftEntity.FullName, draftEntity.Email, draftEntity.Phone, fallbackTitle,
-                draftEntity.RelevantExperience, draftEntity.Skills, draftEntity.Summary,
-                draftEntity.LinkedInUrl, draftEntity.GithubUrl, draftEntity.PortfolioUrl,
-                draftEntity.RoleAppliedOptionId, draftEntity.SourceOptionId, draftEntity.SourceDetail,
-                draftEntity.Location, draftEntity.LeetCodeUrl, draftEntity.CodeforcesUrl, draftEntity.HackerRankUrl, draftEntity.GitLabUrl,
-                eduDtos, expDtos));
-        }
-
+        // What was stored, which may be shorter than what was parsed.
         var draft = new CVDraftDto(
-            name, parsed.Email, parsed.Phone, fallbackTitle, parsed.Skills, parsed.Summary, parsed.LinkedIn, parsed.Github,
+            draftEntity.FullName, draftEntity.Email, draftEntity.Phone, draftEntity.CurrentTitle, parsed.Skills, parsed.Summary,
+            draftEntity.LinkedInUrl, draftEntity.GithubUrl,
             file.FileName, storedName, fileType, file.Length,
             draftEntity.Id, bId, batchName,
-            parsed.Location, parsed.LeetCode, parsed.Codeforces, parsed.HackerRank, parsed.GitLab,
+            draftEntity.Location, draftEntity.LeetCodeUrl, draftEntity.CodeforcesUrl, draftEntity.HackerRankUrl, draftEntity.GitLabUrl,
             eduDtos, expDtos, readFromScan);
 
         logger.LogInformation(

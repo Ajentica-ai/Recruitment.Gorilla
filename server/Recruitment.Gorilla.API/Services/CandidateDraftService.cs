@@ -326,8 +326,14 @@ public class CandidateDraftService(
         string? fileHash = null,
         string? relevantExperience = null,
         bool readFromScan = false,
-        string? rawText = null)
+        string? rawText = null,
+        string? currentTitle = null)
     {
+        // The parser can take a whole paragraph for a name or a title. A cut one is still a useful hint for the reviewer;
+        // a cut email address or link is a wrong one, so those are left out instead (#273).
+        static string? Cut(string? value, int max) => value?.Length > max ? value[..(char.IsHighSurrogate(value[max - 1]) ? max - 1 : max)] : value;
+        static string? OrNone(string? value, int max) => value?.Length > max ? null : value;
+
         var eduDtos = educations?.Select((e, idx) => new CandidateEducationDto(idx + 1, e.Degree, e.Institution, e.GraduationYear, e.Cgpa)).ToList();
         var expDtos = experiences?.Select((e, idx) => new CandidateExperienceDto(idx + 1, e.JobTitle, e.Company, e.Duration, e.Description, e.StartMonth, e.EndMonth)).ToList();
 
@@ -342,19 +348,20 @@ public class CandidateDraftService(
             RawText = rawText,
             BatchId = batchId,
             BatchName = batchName,
-            FullName = fullName,
-            Email = email,
-            Phone = phone,
-            LinkedInUrl = linkedIn,
-            GithubUrl = github,
+            FullName = Cut(fullName, 200),
+            Email = OrNone(email, CandidateFieldLimits.Email),
+            Phone = OrNone(phone, CandidateFieldLimits.Phone),
+            CurrentTitle = Cut(currentTitle, CandidateFieldLimits.CurrentTitle),
+            LinkedInUrl = OrNone(linkedIn, CandidateFieldLimits.Url),
+            GithubUrl = OrNone(github, CandidateFieldLimits.Url),
             Skills = skills,
             Summary = summary,
-            RelevantExperience = relevantExperience,
-            Location = location,
-            LeetCodeUrl = leetCode,
-            CodeforcesUrl = codeforces,
-            HackerRankUrl = hackerRank,
-            GitLabUrl = gitLab,
+            RelevantExperience = Cut(relevantExperience, CandidateFieldLimits.RelevantExperience),
+            Location = Cut(location, CandidateFieldLimits.Location),
+            LeetCodeUrl = OrNone(leetCode, CandidateFieldLimits.Url),
+            CodeforcesUrl = OrNone(codeforces, CandidateFieldLimits.Url),
+            HackerRankUrl = OrNone(hackerRank, CandidateFieldLimits.Url),
+            GitLabUrl = OrNone(gitLab, CandidateFieldLimits.Url),
             EducationJson = eduDtos is { Count: > 0 } ? JsonSerializer.Serialize(eduDtos) : null,
             ExperienceJson = expDtos is { Count: > 0 } ? JsonSerializer.Serialize(expDtos) : null,
             RoleAppliedOptionId = roleAppliedOptionId,

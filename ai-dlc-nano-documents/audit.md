@@ -840,3 +840,9 @@
 - 2026-12-30T11:18Z [claude] RG-272 PHASE PLAN→CONSTRUCT @13bb41e: plan approved
 - 2026-12-30T11:18Z [claude] RG-272 DONE @13bb41e: values shortened, refused batch saved row by row; dotnet 1392
 - 2026-12-30T11:18Z [claude] RG-272 SIDE-EFFECT @13bb41e: pushed the branch and opened a PR onto fix/RG-271/Evaluation-save-errors
+- 2026-12-30T11:21Z [claude] RG-273 CREATED @819237e: assigned to FHShubho, set to In Development
+- 2026-12-30T11:21Z [claude] RG-273 DECISION @819237e: Cut names, titles and locations; leave out emails, phones and links that do not fit
+- 2026-12-30T11:21Z [claude] RG-273 BRANCH @819237e: fix/RG-273/Upload-orphaned-files off fix/RG-272/Audit-batch-loss (user confirmed)
+- 2026-12-30T11:21Z [claude] RG-273 PHASE PLAN→CONSTRUCT @819237e: plan approved
+- 2026-12-30T11:21Z [claude] RG-273 DONE @819237e: limits first, values fitted, file removed on failure; dotnet 1398, vitest 573
+- 2026-12-30T11:21Z [claude] RG-273 SIDE-EFFECT @819237e: pushed the branch and opened a PR onto fix/RG-272/Audit-batch-loss
