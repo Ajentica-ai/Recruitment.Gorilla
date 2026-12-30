@@ -172,6 +172,15 @@ export interface ApproveCandidateDraftRequest {
   gitLabUrl?: string | null;
   educations?: CandidateEducation[] | null;
   experiences?: CandidateExperience[] | null;
+  /** The reviewer saw that a candidate with this email exists and wants this one too (#269). */
+  allowDuplicate?: boolean;
+}
+
+/** A draft a bulk approval left out, and why. `name` is null when the caller may not see it. */
+export interface SkippedDraft {
+  draftId: number;
+  name: string | null;
+  reason: string;
 }
 
 export interface BulkApproveDraftsRequest {

@@ -29,7 +29,9 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Segmented, SegmentedItem } from '@/components/ui/segmented';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { Link } from 'react-router-dom';
 import { serverErrorMessage } from '@/lib/evaluationShares';
+import { FIELD_LIMITS } from '@/utils/candidateFieldLimits';
 import { useToast } from '../ToastStack';
 import { initials } from '../../utils/initials';
 import EmptyState from '../common/EmptyState';
@@ -45,6 +47,8 @@ import type {
   ApproveCandidateDraftRequest,
   UpdateCandidateDraftRequest,
   ExperienceEstimateItem,
+  DuplicateCandidate,
+  SkippedDraft,
 } from '../../types';
 
 interface Props {
@@ -140,6 +144,9 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
   // Form editing state for currently loaded draft
   const [editForm, setEditForm] = useState<DraftEditForm>({});
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  // A candidate already has this email (#269). Tied to the draft it was found for, so it never shows on another.
+  const [duplicate, setDuplicate] = useState<(DuplicateCandidate & { draftId: number }) | null>(null);
+  const [skipped, setSkipped] = useState<SkippedDraft[]>([]);
 
   useEffect(() => {
     const el = bulkBarRef.current;
@@ -402,7 +409,13 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
     mutationFn: async ({ id, payload }: { id: number; payload: ApproveCandidateDraftRequest }) => {
       return approveCandidateDraft(id, payload);
     },
-    onSuccess: (data) => {
+    onSuccess: (data, { id }) => {
+      if (data.kind === 'duplicate') {
+        setDuplicate({ ...data.duplicate, draftId: id });
+        return;
+      }
+      setDuplicate(null);
+      setSkipped((all) => all.filter((d) => d.draftId !== id));
       addToast(data.message || 'Candidate approved & created successfully!', 'success');
       void queryClient.invalidateQueries({ queryKey: ['candidate-drafts'] });
       void queryClient.invalidateQueries({ queryKey: ['draft-batches'] });
@@ -458,7 +471,12 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
       });
     },
     onSuccess: (data) => {
-      addToast(`Batch approved ${data.approvedCount} candidate(s)!`, 'success');
+      const left = data.skipped.length;
+      setSkipped(data.skipped);
+      addToast(
+        `Approved ${data.approvedCount} draft${data.approvedCount === 1 ? '' : 's'}.` + (left > 0 ? ` ${left} could not be approved.` : ''),
+        left > 0 ? 'warning' : 'success',
+      );
       setSelectedIds(new Set());
       void queryClient.invalidateQueries({ queryKey: ['candidate-drafts'] });
       void queryClient.invalidateQueries({ queryKey: ['draft-batches'] });
@@ -466,7 +484,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
       onCandidateCreated?.();
     },
     onError: (err: any) => {
-      addToast(err?.response?.data || 'Bulk approval failed.', 'danger');
+      addToast(serverErrorMessage(err, 'Bulk approval failed.'), 'danger');
     },
   });
 
@@ -509,7 +527,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
   const busy = approveMutation.isPending || updateMutation.isPending || discardMutation.isPending;
 
   // Handle Approve Action
-  const handleApprove = () => {
+  const handleApprove = (allowDuplicate = false) => {
     // Ctrl+Enter gets here without the button, so the button being disabled is not enough (#268).
     if (!activeDraft || activeDraft.status !== 'Pending' || busy) return;
 
@@ -572,6 +590,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
         referenceEmployeeId: editForm.isReferred
           ? editForm.referenceEmployeeId?.trim() || null
           : null,
+        allowDuplicate,
       },
     });
   };
@@ -710,6 +729,40 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
           </div>
         </div>
       </div>
+
+      {skipped.length > 0 && (
+        <section className="alert-warning-soft" aria-label="Drafts that were not approved">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-semibold">
+              {skipped.length} draft{skipped.length === 1 ? ' was' : 's were'} not approved
+            </h3>
+            <Button size="sm" variant="ghost" onClick={() => setSkipped([])}>
+              Dismiss
+            </Button>
+          </div>
+          <ul className="mt-2 flex max-h-48 flex-col gap-1 overflow-y-auto">
+            {skipped.map((d) => (
+              <li key={d.draftId} className="flex flex-wrap items-baseline gap-x-2">
+                {drafts.some((x) => x.id === d.draftId) ? (
+                  <button
+                    type="button"
+                    className="font-medium underline outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--focus-ring)]"
+                    onClick={() => {
+                      setSelectedDraftId(d.draftId);
+                      setMobileDetailOpen(true);
+                    }}
+                  >
+                    {d.name}
+                  </button>
+                ) : (
+                  <span className="font-medium">{d.name ?? `Draft ${d.draftId}`}</span>
+                )}
+                <span>{d.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* 2. Workspace Split-Screen: Master Rail + Studio */}
       <div className="draft-split-view" ref={splitViewRef}>
@@ -984,6 +1037,30 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
 
               {/* Studio Body Form */}
               <div className="draft-editor-studio__body">
+                {duplicate?.draftId === activeDraft.id && (
+                  <div className="alert-warning-soft mb-6" role="alert">
+                    <p>
+                      {duplicate.message}
+                      {duplicate.existing && (
+                        <>
+                          {' '}
+                          <Link to={`/candidates/${duplicate.existing.id}`} target="_blank" rel="noopener noreferrer" className="font-medium underline">
+                            Open {duplicate.existing.fullName}
+                          </Link>
+                          .
+                        </>
+                      )}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => handleApprove(true)}>
+                        Approve anyway
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setDuplicate(null)}>
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                )}
                 <div className="draft-form-section">
                   <h6 className="draft-form-section__title">
                     <Briefcase size={14} className="text-brand me-1.5" />
@@ -1002,6 +1079,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                         <Input
                           {...p}
                           placeholder="Candidate full name"
+                          maxLength={FIELD_LIMITS.fullName}
                           value={editForm.fullName || ''}
                           onChange={(e) => {
                             setEditForm((prev) => ({ ...prev, fullName: e.target.value }));
@@ -1027,9 +1105,11 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                             {...p}
                             type="email"
                             placeholder="candidate@example.com"
+                            maxLength={FIELD_LIMITS.email}
                             value={editForm.email || ''}
                             onChange={(e) => {
                               setEditForm((prev) => ({ ...prev, email: e.target.value }));
+                              setDuplicate(null); // The warning was about the other email.
                               if (formErrors.email) setFormErrors((fe) => ({ ...fe, email: '' }));
                             }}
                           />
@@ -1059,6 +1139,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                         <Input
                           {...p}
                           placeholder="e.g. Senior Backend Engineer"
+                          maxLength={FIELD_LIMITS.currentTitle}
                           value={editForm.currentTitle || ''}
                           onChange={(e) =>
                             setEditForm((prev) => ({ ...prev, currentTitle: e.target.value }))
@@ -1077,6 +1158,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                           <Input
                             {...p}
                             placeholder="+880 1700-000000"
+                            maxLength={FIELD_LIMITS.phone}
                             value={editForm.phone || ''}
                             onChange={(e) => setEditForm((prev) => ({ ...prev, phone: e.target.value }))}
                           />
@@ -1090,6 +1172,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                         <Input
                           {...p}
                           placeholder="e.g. Dhaka, Bangladesh"
+                          maxLength={FIELD_LIMITS.location}
                           value={editForm.location || ''}
                           onChange={(e) =>
                             setEditForm((prev) => ({ ...prev, location: e.target.value }))
@@ -1170,6 +1253,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                               className="mt-2 h-[var(--control-h-sm)] text-[length:var(--text-sm)]"
                               placeholder="e.g. 4 Years"
                               aria-label="Relevant experience, free text"
+                              maxLength={FIELD_LIMITS.relevantExperience}
                               value={editForm.relevantExperience || ''}
                               onChange={(e) =>
                                 setEditForm((prev) => ({ ...prev, relevantExperience: e.target.value }))
@@ -1200,6 +1284,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                         <Input
                           {...p}
                           placeholder="e.g. LinkedIn Inbound, Campus 2026"
+                          maxLength={FIELD_LIMITS.sourceDetail}
                           value={editForm.sourceDetail || ''}
                           onChange={(e) =>
                             setEditForm((prev) => ({ ...prev, sourceDetail: e.target.value }))
@@ -1285,6 +1370,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                         <Input
                           {...p}
                           placeholder="linkedin.com/in/..."
+                          maxLength={FIELD_LIMITS.url}
                           value={editForm.linkedInUrl || ''}
                           onChange={(e) =>
                             setEditForm((prev) => ({ ...prev, linkedInUrl: e.target.value }))
@@ -1298,6 +1384,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                         <Input
                           {...p}
                           placeholder="github.com/..."
+                          maxLength={FIELD_LIMITS.url}
                           value={editForm.githubUrl || ''}
                           onChange={(e) =>
                             setEditForm((prev) => ({ ...prev, githubUrl: e.target.value }))
@@ -1311,6 +1398,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                         <Input
                           {...p}
                           placeholder="gitlab.com/..."
+                          maxLength={FIELD_LIMITS.url}
                           value={editForm.gitLabUrl || ''}
                           onChange={(e) =>
                             setEditForm((prev) => ({ ...prev, gitLabUrl: e.target.value }))
@@ -1324,6 +1412,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                         <Input
                           {...p}
                           placeholder="leetcode.com/u/..."
+                          maxLength={FIELD_LIMITS.url}
                           value={editForm.leetCodeUrl || ''}
                           onChange={(e) =>
                             setEditForm((prev) => ({ ...prev, leetCodeUrl: e.target.value }))
@@ -1337,6 +1426,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                         <Input
                           {...p}
                           placeholder="codeforces.com/profile/..."
+                          maxLength={FIELD_LIMITS.url}
                           value={editForm.codeforcesUrl || ''}
                           onChange={(e) =>
                             setEditForm((prev) => ({ ...prev, codeforcesUrl: e.target.value }))
@@ -1350,6 +1440,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                         <Input
                           {...p}
                           placeholder="hackerrank.com/profile/..."
+                          maxLength={FIELD_LIMITS.url}
                           value={editForm.hackerRankUrl || ''}
                           onChange={(e) =>
                             setEditForm((prev) => ({ ...prev, hackerRankUrl: e.target.value }))
@@ -1363,6 +1454,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                         <Input
                           {...p}
                           placeholder="https://..."
+                          maxLength={FIELD_LIMITS.url}
                           value={editForm.portfolioUrl || ''}
                           onChange={(e) =>
                             setEditForm((prev) => ({ ...prev, portfolioUrl: e.target.value }))
@@ -1438,6 +1530,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                                 <Input
                                   {...p}
                                   placeholder="e.g. BSc in Computer Science & Engineering"
+                                  maxLength={FIELD_LIMITS.rowText}
                                   value={edu.degree}
                                   onChange={(e) => {
                                     const val = e.target.value;
@@ -1456,6 +1549,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                                 <Input
                                   {...p}
                                   placeholder="e.g. BUET, DU, NSU, BRAC University"
+                                  maxLength={FIELD_LIMITS.rowText}
                                   value={edu.institution}
                                   onChange={(e) => {
                                     const val = e.target.value;
@@ -1474,6 +1568,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                                 <Input
                                   {...p}
                                   placeholder="e.g. 2024"
+                                  maxLength={FIELD_LIMITS.shortText}
                                   value={edu.graduationYear || ''}
                                   onChange={(e) => {
                                     const val = e.target.value;
@@ -1492,6 +1587,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                                 <Input
                                   {...p}
                                   placeholder="e.g. 3.85 / 4.00"
+                                  maxLength={FIELD_LIMITS.shortText}
                                   value={edu.cgpa || ''}
                                   onChange={(e) => {
                                     const val = e.target.value;
@@ -1564,6 +1660,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                                 <Input
                                   {...p}
                                   placeholder="e.g. Senior Backend Engineer"
+                                  maxLength={FIELD_LIMITS.rowText}
                                   value={exp.jobTitle}
                                   onChange={(e) => {
                                     const val = e.target.value;
@@ -1582,6 +1679,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                                 <Input
                                   {...p}
                                   placeholder="e.g. Tech Innovations Ltd"
+                                  maxLength={FIELD_LIMITS.rowText}
                                   value={exp.company}
                                   onChange={(e) => {
                                     const val = e.target.value;
@@ -1600,6 +1698,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                                 <Input
                                   {...p}
                                   placeholder="e.g. Jan 2022 - Present"
+                                  maxLength={FIELD_LIMITS.duration}
                                   value={exp.duration || ''}
                                   onChange={(e) => {
                                     const val = e.target.value;
@@ -1698,7 +1797,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                       size="sm"
                       className="gap-1 px-2.5 sm:px-4 text-xs sm:text-sm font-medium"
                       disabled={busy}
-                      onClick={handleApprove}
+                      onClick={() => handleApprove()}
                       title="Approve and create candidate (Ctrl+Enter)"
                     >
                       {approveMutation.isPending ? <Spinner /> : <UserCheck size={14} />}

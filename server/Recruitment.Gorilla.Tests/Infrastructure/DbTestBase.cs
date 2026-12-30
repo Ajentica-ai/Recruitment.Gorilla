@@ -50,7 +50,7 @@ public abstract class DbTestBase : IDisposable
     protected EmailOutboxProcessor OutboxProcessor(IEmailDispatcher? dispatcher = null, TimeProvider? time = null) =>
         new(Db, dispatcher ?? new FixedEmailDispatcher(), time ?? TimeProvider.System, NullLogger<EmailOutboxProcessor>.Instance);
     protected CandidateDraftService CandidateDrafts(CurrentUser? user = null) =>
-        new(Db, Audit(), user ?? new CurrentUser(new FixedHttpContextAccessor(null)), new TestWebHostEnvironment(), NullLogger<CandidateDraftService>.Instance);
+        new(Db, Audit(), user ?? new CurrentUser(new FixedHttpContextAccessor(null)), new TestWebHostEnvironment(), NullLogger<CandidateDraftService>.Instance, Candidates());
     protected CandidateImportService CandidateImports(CurrentUser? user = null) =>
         new(Db, CandidateDrafts(user), Candidates(), Audit());
 

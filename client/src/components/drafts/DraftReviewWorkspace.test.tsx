@@ -24,6 +24,7 @@ import {
   getCandidateDrafts,
   getCandidateDraft,
   deleteCandidateDraft,
+  bulkApproveCandidateDrafts,
   bulkDeleteCandidateDrafts,
   approveCandidateDraft,
   estimateDraftExperience,
@@ -481,5 +482,68 @@ describe('DraftReviewWorkspace: a draft is approved once (#268)', () => {
     ctrlEnter();
     expect(await screen.findByText('This draft has already been approved.')).toBeInTheDocument();
     await waitFor(() => expect(vi.mocked(getCandidateDrafts).mock.calls.length).toBeGreaterThan(before));
+  });
+});
+
+describe('DraftReviewWorkspace: duplicates and skipped drafts (#269)', () => {
+  const ready = (id: number) => ({ ...detail(item(id, 'Pending')), roleAppliedOptionId: 4, relevantExperience: '3-5 Years' }) as CandidateDraft;
+  const existing = { id: 77, fullName: 'Ada First' } as never;
+  const open = async () => {
+    renderWithProviders(<DraftReviewWorkspace />);
+    await waitFor(() => expect(screen.getByDisplayValue('Person 1')).toBeInTheDocument());
+  };
+  const approve = () => userEvent.click(screen.getByTitle(/Approve and create candidate/));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(estimateDraftExperience).mockResolvedValue({ relevantExperience: null });
+    vi.mocked(getCandidateDrafts).mockImplementation(async () => page([item(1, 'Pending'), item(2, 'Pending')]));
+    vi.mocked(getCandidateDraft).mockImplementation(async (id) => ready(id));
+    vi.mocked(getActiveRoleOptions).mockResolvedValue([
+      { id: 4, name: 'Backend', sortOrder: 1, isActive: true, endDate: '2099-01-01T00:00:00Z' },
+    ] as never);
+    vi.mocked(approveCandidateDraft).mockResolvedValue({ kind: 'duplicate', duplicate: { message: 'A candidate with this email exists.', existing } });
+  });
+
+  it('warns about a duplicate, links to it, and approves only when told to', async () => {
+    await open();
+    await approve();
+    expect(await screen.findByText(/A candidate with this email exists/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Ada First' })).toHaveAttribute('href', '/candidates/77');
+    expect(vi.mocked(approveCandidateDraft).mock.calls[0][1]).toMatchObject({ allowDuplicate: false });
+
+    vi.mocked(approveCandidateDraft).mockResolvedValue({ kind: 'approved', candidateId: 9, message: 'Created.' });
+    await userEvent.click(screen.getByRole('button', { name: 'Approve anyway' }));
+    await waitFor(() => expect(vi.mocked(approveCandidateDraft).mock.calls[1][1]).toMatchObject({ allowDuplicate: true }));
+    await waitFor(() => expect(screen.queryByText(/A candidate with this email exists/)).not.toBeInTheDocument());
+  });
+
+  it('names nobody when the reviewer may not open the duplicate, and forgets it when the email changes', async () => {
+    vi.mocked(approveCandidateDraft).mockResolvedValue({ kind: 'duplicate', duplicate: { message: 'Exists.', existing: null } });
+    await open();
+    await approve();
+    expect(await screen.findByText('Exists.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Open / })).not.toBeInTheDocument();
+    await userEvent.type(screen.getByDisplayValue('p1@test.com'), 'x');
+    expect(screen.queryByText('Exists.')).not.toBeInTheDocument();
+  });
+
+  it('lists what a bulk approval skipped, opens one, and can be dismissed', async () => {
+    vi.mocked(bulkApproveCandidateDrafts).mockResolvedValue({
+      approvedCount: 1, candidateIds: [5],
+      skipped: [{ draftId: 2, name: 'Person 2', reason: 'Email already exists.' }, { draftId: 99, name: null, reason: 'Not available.' }],
+    });
+    await open();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Person 2' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Approve Selected/ }));
+
+    const panel = await screen.findByRole('region', { name: 'Drafts that were not approved' });
+    expect(within(panel).getByText('2 drafts were not approved')).toBeInTheDocument();
+    expect(within(panel).getByText('Email already exists.')).toBeInTheDocument();
+    expect(within(panel).getByText('Draft 99')).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole('button', { name: 'Person 2' }));
+    await waitFor(() => expect(screen.getByDisplayValue('Person 2')).toBeInTheDocument());
+    await userEvent.click(within(panel).getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByRole('region', { name: 'Drafts that were not approved' })).not.toBeInTheDocument();
   });
 });

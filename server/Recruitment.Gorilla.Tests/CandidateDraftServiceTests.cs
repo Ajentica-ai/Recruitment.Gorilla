@@ -377,7 +377,7 @@ public class CandidateDraftServiceTests(MySqlDatabaseFixture fixture) : DbTestBa
         var approved = await intruder.BulkApproveAsync(new BulkApproveDraftsDto([ownersDraft.Id], role.Id));
         var discarded = await intruder.BulkDiscardAsync([ownersDraft.Id, intrudersDraft.Id]);
 
-        Assert.Empty(approved);
+        Assert.Empty(approved.CandidateIds);
         Assert.Equal(1, discarded); // only the intruder's own draft
         Assert.Equal("Pending", (await CandidateDrafts(owner).GetDraftByIdAsync(ownersDraft.Id))!.Status);
     }

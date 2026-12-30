@@ -107,8 +107,16 @@ public record ApproveCandidateDraftDto(
     string? HackerRankUrl = null,
     string? GitLabUrl = null,
     List<CandidateEducationDto>? Educations = null,
-    List<CandidateExperienceDto>? Experiences = null
+    List<CandidateExperienceDto>? Experiences = null,
+    // The reviewer saw that a candidate with this email exists and wants this one too (#269).
+    bool AllowDuplicate = false
 );
+
+/// <summary>What a bulk approval did. Every requested draft is either approved or in <c>Skipped</c> with the reason (#269).</summary>
+public record BulkApproveResultDto(int ApprovedCount, List<int> CandidateIds, List<SkippedDraftDto> Skipped);
+
+/// <summary><c>Name</c> is null when the caller may not see the draft.</summary>
+public record SkippedDraftDto(int DraftId, string? Name, string Reason);
 
 public record BulkApproveDraftsDto(
     List<int> DraftIds,

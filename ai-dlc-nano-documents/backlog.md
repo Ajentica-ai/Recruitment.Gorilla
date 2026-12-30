@@ -1,5 +1,6 @@
 # Backlog
 <!-- Out-of-scope findings, newest first. Delete a line when it is resolved. -->
+- [2026-12-30] e2e/bulk-upload-10-cvs - the discard after an approve hung once in 23 runs, cause unknown (found: RG-269)
 - [2026-12-30] client/ReadOnlyCandidateProfile - CATEGORY_LABEL has `:s*` for `:\s*`, so "Tools:selenium" shows "elenium" (found: RG-157)
 - [2026-11-23] ci/deploy - recruitment-deploy.sh admin_state guard is obsolete after #265, remove it (found: RG-265)
 - [2026-11-17] CVUploadController - CurrentTitle falls back to the file name, so a numbered or generated name becomes the job title (found: RG-260)
@@ -38,7 +39,6 @@
 - [2026-10-14] client/index.css - .interview-grid + its >=992px block are dead CSS; Harbor (#35) moved the page to .interview-studio-container (found: RG-68)
 - [2026-10-14] client/e2e - responsive-card-header skips its interview leg; the new E2E_INTERVIEWER_* pair would let it run (found: RG-68)
 - [2026-10-13] client/e2e/test-cvs - Alex_Rivera CV is rejected on upload, "Could not parse 1 file" (found: RG-156)
-- [2026-10-11] CandidateDraftService.ApproveDraftAsync - no duplicate-email check at all (the real create path; POST /api/candidates has one but is unused by the UI) (found: RG-98)
 - [2026-10-10] client/CountBarChart - Insights bar chart keeps a fixed tall height even with one bar (found: RG-134)
 - [2026-10-10] client/DashboardPage - KPI figures are org-wide but a Recruiter's drill-through list is owner-scoped (found: RG-134)
 - [2026-10-02] Tests/ControllerAuthorizationTests - delete audit-row test flaky under full suite; 500ms poll too short (found: RG-101)

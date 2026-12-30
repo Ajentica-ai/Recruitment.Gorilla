@@ -47,7 +47,8 @@ public class CandidateDraftsController(
     [HttpPost("{id:int}/approve")]
     public async Task<IActionResult> Approve(int id, [FromBody] ApproveCandidateDraftDto dto)
     {
-        var (candidate, error, conflict) = await draftService.ApproveDraftAsync(id, dto);
+        var (candidate, error, conflict, duplicate) = await draftService.ApproveDraftAsync(id, dto);
+        if (duplicate is not null) return Conflict(duplicate);
         if (conflict) return Conflict(error);
         if (error != null) return BadRequest(error);
         await candidateEmails.OnCandidateCreatedAsync(candidate!.Id);
@@ -64,9 +65,9 @@ public class CandidateDraftsController(
         if (dto.DraftIds is null or { Count: 0 })
             return BadRequest("At least one draft ID must be provided.");
 
-        var candidateIds = await draftService.BulkApproveAsync(dto);
-        foreach (var id in candidateIds) await candidateEmails.OnCandidateCreatedAsync(id);
-        return Ok(new { approvedCount = candidateIds.Count, candidateIds });
+        var result = await draftService.BulkApproveAsync(dto);
+        foreach (var id in result.CandidateIds) await candidateEmails.OnCandidateCreatedAsync(id);
+        return Ok(result);
     }
 
     [HttpPost("{id:int}/discard")]
