@@ -7,6 +7,7 @@ import CandidateDetailPage from './CandidateDetailPage';
 
 vi.mock('../services/api', () => ({
   getCandidate: vi.fn(),
+  getCandidateEmails: vi.fn().mockResolvedValue([]),
   getActiveRoleOptions: vi.fn().mockResolvedValue([]),
   getActiveSkillOptions: vi.fn().mockResolvedValue([]),
   getActiveSourceOptions: vi.fn().mockResolvedValue([]),

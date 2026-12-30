@@ -223,6 +223,15 @@ public class EmailOutboxProcessor(
     public async Task PurgeOldAsync(TimeSpan retention, CancellationToken ct = default)
     {
         var cutoff = time.GetUtcNow().UtcDateTime - retention;
+        // A candidate's email log outlives the outbox, so it keeps the final status (#15).
+        foreach (var status in new[] { OutboundEmailStatus.Sent, OutboundEmailStatus.Failed })
+            await db.CandidateEmails
+                .Where(c => db.OutboundEmails.Any(o => o.Id == c.OutboundEmailId && o.Status == status && o.UpdatedAt < cutoff))
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(c => c.Status, status)
+                    .SetProperty(c => c.SentAt, c => db.OutboundEmails
+                        .Where(o => o.Id == c.OutboundEmailId).Select(o => o.SentAt).FirstOrDefault()), ct);
+
         await db.OutboundEmails
             .Where(e => (e.Status == OutboundEmailStatus.Sent || e.Status == OutboundEmailStatus.Failed) && e.UpdatedAt < cutoff)
             .ExecuteDeleteAsync(ct);

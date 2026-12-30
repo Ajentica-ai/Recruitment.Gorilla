@@ -68,6 +68,9 @@ One row per uploaded file. The physical file is on disk under `Uploads/` as `{GU
 
 **Duplicate CVs are blocked.** `CandidateDrafts.FileHash` holds the same hash. `POST /api/cvupload` returns **409** when an identical file is in a `Pending` draft or attached to a candidate (`CandidateDraftService.FindDuplicateUploadAsync`). Discarded drafts and deleted candidates do not block. The check is global, not owner-scoped, and its message names no candidate.
 
+### CandidateEmail (`CandidateEmails`) and CandidateEmailTemplate (`CandidateEmailTemplates`)
+Emails sent to a candidate, and the six editable texts they come from (#15). A `CandidateEmail` cascades with its candidate and points at its `OutboundEmail`, which is purged after 30 days; the purge first copies the final `Status` and `SentAt` here. See [candidate-emails.md](specs/candidate-emails.md).
+
 ### StatusHistory (`StatusHistories`)
 **Append-only** audit log of status changes; never updated/deleted (except via candidate cascade). The timeline UI reads this newest-first.
 

@@ -372,6 +372,8 @@ export interface StatusChangePayload {
   interviewDurationMinutes?: number | null;
   // Optional when status === 'Interview Scheduled' (#187): share earlier rounds' evaluations with the panel.
   shareEarlierRoundsWithPanel?: boolean;
+  // The recruiter ticked "Email the candidate" (#15). Left out means no email.
+  emailCandidate?: boolean;
 }
 
 export interface CandidateListItem {
@@ -891,6 +893,45 @@ export interface OutboundEmail {
   createdAt: string;
   sentAt: string | null;
   updatedAt: string;
+}
+
+// ----- Candidate emails (#15) -----
+export interface CandidateEmailTemplate {
+  key: string;
+  name: string;
+  when: string;
+  tags: string[];
+  subject: string;
+  body: string;
+  enabled: boolean;
+  updatedAt: string;
+}
+
+export interface CandidateEmailTemplates {
+  templates: CandidateEmailTemplate[];
+  deliveryWarning: string | null;
+}
+
+/** A template a recruiter can use. `statuses` are the status changes it goes with; StatusUpdate covers the rest. */
+export interface CandidateEmailOption {
+  key: string;
+  name: string;
+  enabled: boolean;
+  statuses: string[];
+}
+
+export interface CandidateEmail {
+  id: number;
+  templateKey: string | null;
+  templateName: string | null;
+  toEmail: string;
+  subject: string;
+  body: string;
+  status: OutboundEmailStatus;
+  sentByName: string;
+  createdAt: string;
+  sentAt: string | null;
+  canResend: boolean;
 }
 
 export interface OutboundEmailQuery {

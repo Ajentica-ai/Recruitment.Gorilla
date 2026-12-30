@@ -8,11 +8,13 @@ import {
   getNextStatusOptions,
   getAssignableUsers,
   getActiveInterviewTypes,
+  getCandidateEmailOptions,
   getEvaluationShareOptions,
 } from '../services/api';
 
 vi.mock('../services/api', () => ({
   addStatus: vi.fn(),
+  getCandidateEmailOptions: vi.fn().mockResolvedValue([]),
   getNextStatusOptions: vi.fn(),
   getAssignableUsers: vi.fn(),
   getActiveInterviewTypes: vi.fn(),
@@ -35,6 +37,7 @@ describe('AddStatusModal', () => {
       { id: 9, name: 'Recommended', sortOrder: 11, isInitial: false },
     ]);
     vi.mocked(getAssignableUsers).mockResolvedValue([]);
+    vi.mocked(getCandidateEmailOptions).mockResolvedValue([]);
     vi.mocked(getActiveInterviewTypes).mockResolvedValue([]);
     vi.mocked(addStatus).mockResolvedValue({} as never);
   });
@@ -85,6 +88,53 @@ describe('AddStatusModal', () => {
 
     await waitFor(() => {
       expect(addStatus).toHaveBeenCalledWith(42, expect.objectContaining({ status: 'Recommended' }));
+    });
+  });
+
+  describe('emailing the candidate (#15)', () => {
+    const options = (enabled: boolean) => [
+      { key: 'StatusUpdate', name: 'Status update', enabled: false, statuses: [] },
+      { key: 'Rejection', name: 'Rejection', enabled, statuses: ['Reject', 'Not Recommended'] },
+    ];
+    const box = () => screen.findByRole('checkbox', { name: /Email the candidate/ });
+    const open = (status: string) =>
+      renderWithProviders(<AddStatusModal candidateId={42} initialStatus={status} show onHide={vi.fn()} onAdded={vi.fn()} />);
+    const save = async () => {
+      await userEvent.click(screen.getByRole('button', { name: /save status/i }));
+      await waitFor(() => expect(addStatus).toHaveBeenCalledTimes(1));
+      return vi.mocked(addStatus).mock.calls[0][1];
+    };
+
+    beforeEach(() => {
+      vi.mocked(getNextStatusOptions).mockResolvedValue([
+        { id: 9, name: 'Recommended', sortOrder: 11, isInitial: false },
+        { id: 11, name: 'Not Recommended', sortOrder: 13, isInitial: false },
+      ]);
+    });
+
+    it('starts unticked and sends nothing while the template is off', async () => {
+      vi.mocked(getCandidateEmailOptions).mockResolvedValue(options(false));
+      open('Not Recommended');
+      expect(await box()).not.toBeChecked();
+      expect(await save()).toMatchObject({ emailCandidate: false });
+    });
+
+    it('starts ticked when an admin switched the template on, and can be unticked', async () => {
+      vi.mocked(getCandidateEmailOptions).mockResolvedValue(options(true));
+      open('Not Recommended');
+      expect(await box()).toBeChecked();
+      await userEvent.click(await box());
+      expect(await save()).toMatchObject({ emailCandidate: false });
+    });
+
+    it('forgets the choice when another status is picked, so a tick never carries over to a rejection', async () => {
+      vi.mocked(getCandidateEmailOptions).mockResolvedValue(options(false));
+      open('Recommended');
+      await userEvent.click(await box());
+      expect(await box()).toBeChecked();
+      await screen.findByRole('option', { name: 'Not Recommended' });
+      await userEvent.selectOptions(screen.getByRole('combobox'), 'Not Recommended');
+      expect(await box()).not.toBeChecked();
     });
   });
 

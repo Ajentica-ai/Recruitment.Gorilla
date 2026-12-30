@@ -41,6 +41,7 @@ filters.
 | **Skills** | Skill tags offered on candidate profiles and in filters. |
 | **Candidate sources** | Where candidates come from (LinkedIn, Employee referral...), used in Analytics. |
 | **Interview types** | Tags recruiters attach when scheduling (Technical, HR, 1st Level...). |
+| **Candidate emails** | The wording of emails candidates receive, with a live preview. All start **off**. On means **Email the candidate** starts ticked in Add status, and **Application received** is sent to every new candidate by itself. |
 | **Job openings** | Each opening's name, **Closes** date (required), priority, location, department, **rubric**, **recruiters** and Active flag. |
 
 For skills, sources and interview types, deleting an item that is already in use deactivates it

@@ -9,7 +9,8 @@ namespace Recruitment.Gorilla.API.Controllers;
 [ApiController]
 [Authorize(Roles = Roles.CanWriteCandidate)]
 [Route("api/candidate-drafts")]
-public class CandidateDraftsController(CandidateDraftService draftService) : ControllerBase
+public class CandidateDraftsController(
+    CandidateDraftService draftService, CandidateEmailService candidateEmails) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<PagedDraftsResultDto>> GetDrafts([FromQuery] DraftsFilterQuery query)
@@ -47,6 +48,7 @@ public class CandidateDraftsController(CandidateDraftService draftService) : Con
     {
         var (candidate, error) = await draftService.ApproveDraftAsync(id, dto);
         if (error != null) return BadRequest(error);
+        await candidateEmails.OnCandidateCreatedAsync(candidate!.Id);
         return Ok(new { candidateId = candidate!.Id, message = $"Successfully created candidate '{candidate.FullName}'." });
     }
 
@@ -61,6 +63,7 @@ public class CandidateDraftsController(CandidateDraftService draftService) : Con
             return BadRequest("At least one draft ID must be provided.");
 
         var candidateIds = await draftService.BulkApproveAsync(dto);
+        foreach (var id in candidateIds) await candidateEmails.OnCandidateCreatedAsync(id);
         return Ok(new { approvedCount = candidateIds.Count, candidateIds });
     }
 

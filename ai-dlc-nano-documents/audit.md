@@ -786,3 +786,9 @@
 - 2026-12-30T08:18Z [claude] RG-14 BRANCH @b610d9b: feature/RG-14/Full-text-CV-search off origin/develop (user confirmed)
 - 2026-12-30T08:18Z [claude] RG-14 PHASE PLAN→CONSTRUCT @b610d9b: plan approved
 - 2026-12-30T08:24Z [claude] RG-14 DONE @8e63ca1: CV text column + FULLTEXT, boolean search, Text view, backfill; dotnet 1167 and vitest 498 ok
+- 2026-12-30T08:25Z [claude] RG-14 SIDE-EFFECT @d091d10: pushed feature/RG-14/Full-text-CV-search, opened PR 332 to develop
+- 2026-12-30T08:25Z [claude] RG-15 CREATED @d091d10: candidate emails; #15 set to In Development
+- 2026-12-30T08:27Z [claude] RG-15 DECISION @d091d10: tick box per send, all templates off at first; times in UTC (user confirmed)
+- 2026-12-30T08:27Z [claude] RG-15 BRANCH @d091d10: feature/RG-15/Candidate-emails off feature/RG-14 (user confirmed)
+- 2026-12-30T08:27Z [claude] RG-15 PHASE PLAN→CONSTRUCT @d091d10: plan approved
+- 2026-12-30T08:34Z [claude] RG-15 DONE @d091d10: templates, tick box, log, interview changes; dotnet 1192, vitest 508; not sent through a real mail server

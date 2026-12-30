@@ -102,6 +102,7 @@ builder.Services.AddScoped<EmailSettingsService>();
 builder.Services.AddScoped<IEmailDispatcher, EmailDispatcher>();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddScoped<EmailOutboxService>();
+builder.Services.AddScoped<CandidateEmailService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<EmailOutboxProcessor>();
 builder.Services.AddSingleton<IEmailOutboxSignal, EmailOutboxSignal>();

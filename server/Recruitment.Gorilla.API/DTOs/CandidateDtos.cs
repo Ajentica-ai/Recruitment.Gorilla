@@ -147,7 +147,9 @@ public record StatusChangeDto(
     int? InterviewDurationMinutes = null,
     // Optional when Status == "Interview Scheduled" (#187): share the earlier rounds' submitted evaluations
     // with this panel. Appended last so existing positional construction is unaffected.
-    bool ShareEarlierRoundsWithPanel = false
+    bool ShareEarlierRoundsWithPanel = false,
+    // The recruiter ticked "Email the candidate" (#15). Left out means no email.
+    bool EmailCandidate = false
 );
 
 public record CandidateListItemDto(

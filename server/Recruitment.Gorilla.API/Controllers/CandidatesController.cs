@@ -15,6 +15,7 @@ public class CandidatesController(
     InterviewService interviewService,
     ConfigurationService config,
     AuditService audit,
+    CandidateEmailService candidateEmails,
     CurrentUser currentUser,
     ILogger<CandidatesController> logger) : ControllerBase
 {
@@ -123,6 +124,7 @@ public class CandidatesController(
             created!.Id, created.FullName, currentUser.Name);
         await audit.RecordAsync("Candidate.Created", "Candidate", created.Id,
             $"Created candidate '{created.FullName}' (#{created.Id})");
+        await candidateEmails.OnCandidateCreatedAsync(created.Id);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
@@ -282,6 +284,7 @@ public class CandidatesController(
         await audit.RecordAsync("Candidate.StatusChanged", "Candidate", id,
             $"Status changed to '{dto.Status}' (candidate #{id})",
             JsonSerializer.Serialize(new { to = dto.Status }));
+        if (dto.EmailCandidate) await candidateEmails.OnStatusAddedAsync(id, dto, entry.InterviewId);
         return Ok(entry);
     }
 }

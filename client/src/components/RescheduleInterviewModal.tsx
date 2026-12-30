@@ -141,6 +141,7 @@ export default function RescheduleInterviewModal({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['candidates'] });
       void queryClient.invalidateQueries({ queryKey: ['candidate', candidateId] });
+      void queryClient.invalidateQueries({ queryKey: ['candidate-emails', candidateId] });
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
       void queryClient.invalidateQueries({ queryKey: ['my-interviews'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });

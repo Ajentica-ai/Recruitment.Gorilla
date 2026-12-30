@@ -25,5 +25,6 @@ A spec captures the intent, data/API contract, and acceptance criteria so any ag
 | [slack-notifications.md](slack-notifications.md) | Implemented | Slack bot DMs for interview assigned, evaluation submitted, and recruiter assigned to a job opening; per-category routing, SuperAdmin-only settings. |
 | [email-outbox-and-notification-api.md](email-outbox-and-notification-api.md) | Implemented | Durable DB-backed email outbox + delivery log with Resend, plus a second HTTP notification-API provider (idempotency key, status-check-before-resend) alongside SMTP. |
 | [interview-reschedule-and-cancel.md](interview-reschedule-and-cancel.md) | Implemented | Move or cancel a booked interview in place, with interviewer notifications, an updated calendar invite, and a readable trace on the timeline. |
+| [candidate-emails.md](candidate-emails.md) | Implemented | Editable candidate email templates, sent on status and interview changes or by hand, with a log on the candidate page. |
 | [full-text-cv-search.md](full-text-cv-search.md) | Implemented | CV text kept and indexed; keyword and boolean search on the candidates list; matches marked in the CV viewer. |
 | [in-app-user-guide.md](in-app-user-guide.md) | Implemented | User guide rendered as a native page, chapters cut to the reader's role, reachable from the sidebar and avatar menu. |

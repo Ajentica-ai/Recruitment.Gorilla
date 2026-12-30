@@ -167,6 +167,19 @@ are never offered in the dropdown, so this cannot be worked around by picking on
 
 Admins are not restricted this way and can upload against any open opening.
 
+### Emailing the candidate
+
+**Add status** has an **Email the candidate** box. Tick it and the candidate gets the email that goes with
+that status. Your comment is never included. An Admin decides whether the box starts ticked, so look at it
+before you save.
+
+If you emailed an interview invitation, the candidate is also told when you move or cancel that interview.
+Interview times in emails are in UTC; the attached calendar invite shows the candidate's own time.
+
+The **Emails** card on the profile lists everything the candidate was sent and whether it was delivered.
+Select one to read it, or **Write email** to send your own message. Replies go to the sender's mailbox, not
+to Recruitment Gorilla.
+
 ## 2.7 Scheduling interviews
 
 Choose **Interview Scheduled** in Add status and the form expands:

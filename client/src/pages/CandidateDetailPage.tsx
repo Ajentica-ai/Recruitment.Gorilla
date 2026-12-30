@@ -31,6 +31,7 @@ import LoadingPanel from '../components/common/Loading';
 import RowActions, { RowAction, RowActionSeparator } from '../components/common/RowActions';
 import EvaluationReportDrawer from '../components/EvaluationReportDrawer';
 import ShareEvaluationsControl from '../components/ShareEvaluationsControl';
+import CandidateEmailsCard from '../components/CandidateEmailsCard';
 import OfferCard from '../components/offers/OfferCard';
 import { useAuth } from '../auth/AuthContext';
 import type { CandidateDetail, UpdateCandidatePayload } from '../types';
@@ -319,6 +320,7 @@ export default function CandidateDetailPage() {
               }}
             />
             {canWrite && <OfferCard candidate={data} />}
+            {canWriteCandidates && <CandidateEmailsCard candidateId={candidateId} email={data.email} />}
           </div>
         </div>
       )}

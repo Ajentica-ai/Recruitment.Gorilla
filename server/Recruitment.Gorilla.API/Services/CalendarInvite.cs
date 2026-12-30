@@ -58,7 +58,8 @@ public static class CalendarInvite
     {
         var start = d.ScheduledAtUtc.ToUniversalTime();
         var end = start.AddMinutes(d.DurationMinutes <= 0 ? 60 : d.DurationMinutes);
-        var description = $"Interview details and evaluation form: {d.InterviewUrl}";
+        // A candidate's invite has no address: the app is internal (#15).
+        var hasUrl = !string.IsNullOrEmpty(d.InterviewUrl);
         var method = cancelled ? "CANCEL" : "PUBLISH";
 
         // METHOD:PUBLISH, not REQUEST. REQUEST asks the recipient to accept or decline, and those
@@ -81,11 +82,16 @@ public static class CalendarInvite
             $"SEQUENCE:{d.Sequence}",
             cancelled ? "STATUS:CANCELLED" : "STATUS:CONFIRMED",
             $"SUMMARY:{Escape(Summary(d.CandidateName, d.RoleName))}",
-            $"DESCRIPTION:{Escape(description)}",
-            $"URL:{Escape(d.InterviewUrl)}",
             "END:VEVENT",
             "END:VCALENDAR",
         };
+
+        if (hasUrl)
+            lines.InsertRange(lines.IndexOf("END:VEVENT"),
+            [
+                $"DESCRIPTION:{Escape($"Interview details and evaluation form: {d.InterviewUrl}")}",
+                $"URL:{Escape(d.InterviewUrl)}",
+            ]);
 
         if (cancelled)
         {

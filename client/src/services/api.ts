@@ -6,6 +6,9 @@ import type {
   CVDraft,
   ImportCandidateResult,
   CandidateDetail,
+  CandidateEmail,
+  CandidateEmailOption,
+  CandidateEmailTemplates,
   CandidateEvaluationReport,
   CreateEvaluationSharesPayload,
   CreateEvaluationSharesResult,
@@ -562,6 +565,54 @@ export const saveEmailSettings = async (payload: UpsertEmailSettings): Promise<E
 
 export const sendTestEmail = async (toEmail: string): Promise<TestEmailResult> => {
   const { data } = await api.post<TestEmailResult>('/config/email/test', { toEmail });
+  return data;
+};
+
+// ----- Candidate emails (#15) -----
+export const getCandidateEmailTemplates = async (): Promise<CandidateEmailTemplates> => {
+  const { data } = await api.get<CandidateEmailTemplates>('/config/candidate-emails');
+  return data;
+};
+
+export const saveCandidateEmailTemplate = async (
+  key: string,
+  payload: { subject: string; body: string; enabled: boolean }
+): Promise<CandidateEmailTemplates> => {
+  const { data } = await api.put<CandidateEmailTemplates>(`/config/candidate-emails/${key}`, payload);
+  return data;
+};
+
+export const getCandidateEmailOptions = async (): Promise<CandidateEmailOption[]> => {
+  const { data } = await api.get<CandidateEmailOption[]>('/candidates/email-options');
+  return data;
+};
+
+export const getCandidateEmails = async (candidateId: number): Promise<CandidateEmail[]> => {
+  const { data } = await api.get<CandidateEmail[]>(`/candidates/${candidateId}/emails`);
+  return data;
+};
+
+export const getCandidateEmailDraft = async (
+  candidateId: number,
+  template: string
+): Promise<{ subject: string; body: string }> => {
+  const { data } = await api.get<{ subject: string; body: string }>(`/candidates/${candidateId}/emails/draft`, {
+    params: { template },
+  });
+  return data;
+};
+
+/** Queues an email and returns the updated log. */
+export const sendCandidateEmail = async (
+  candidateId: number,
+  payload: { templateKey: string | null; subject: string; body: string }
+): Promise<CandidateEmail[]> => {
+  const { data } = await api.post<CandidateEmail[]>(`/candidates/${candidateId}/emails`, payload);
+  return data;
+};
+
+export const resendCandidateEmail = async (candidateId: number, emailId: number): Promise<CandidateEmail[]> => {
+  const { data } = await api.post<CandidateEmail[]>(`/candidates/${candidateId}/emails/${emailId}/resend`);
   return data;
 };
 
