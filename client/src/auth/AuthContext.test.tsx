@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { AuthProvider, useAuth } from './AuthContext';
 import type { Role } from '../types';
@@ -8,10 +8,11 @@ vi.mock('../services/api', () => ({
   refreshSession: vi.fn(),
   login: vi.fn(),
   logout: vi.fn(),
+  forgetSession: vi.fn(),
 }));
-import { login, logout, refreshSession } from '../services/api';
+import { forgetSession, login, logout, refreshSession } from '../services/api';
 import { queryClient } from '../queryClient';
-import { onSessionEnd } from '../services/session';
+import { onSessionEnd, type SessionNews } from '../services/session';
 import userEvent from '@testing-library/user-event';
 
 function Flags() {
@@ -165,5 +166,55 @@ describe('AuthContext: one person never sees what another left behind (#281)', (
     await userEvent.click(screen.getByText('Refresh'));
     await screen.findByText('nobody');
     await waitFor(() => expect(queryClient.getQueryData(['notifications'])).toBeUndefined());
+  });
+
+  describe('and follows the other tabs (#284)', () => {
+    let otherTab: BroadcastChannel;
+    const heard: SessionNews[] = [];
+    beforeEach(() => {
+      heard.length = 0;
+      otherTab = new BroadcastChannel('rg-session');
+      otherTab.onmessage = (event) => heard.push((event as MessageEvent<SessionNews>).data);
+    });
+    afterEach(() => otherTab.close());
+
+    it('signs out when another tab does', async () => {
+      await open(1);
+      otherTab.postMessage({ type: 'signed-out' });
+
+      await screen.findByText('nobody');
+      expect(forgetSession).toHaveBeenCalled();
+      expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+      expect(refreshSession).toHaveBeenCalledTimes(1); // only the one on load
+      expect(heard).toEqual([]); // following is not news: tabs would echo each other for ever
+    });
+
+    it('becomes whoever signed in on another tab, with nothing left of the person before', async () => {
+      await open(1);
+      vi.mocked(refreshSession).mockResolvedValue(session(2));
+      otherTab.postMessage({ type: 'signed-in', userId: 2 });
+
+      await screen.findByText('User 2');
+      expect(seen).toHaveProperty('2', undefined);
+    });
+
+    it('is left alone when the same person signs in again elsewhere', async () => {
+      await open(1);
+      otherTab.postMessage({ type: 'signed-in', userId: 1 });
+      otherTab.postMessage({ type: 'signed-in', userId: 1 });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(screen.getByTestId('user')).toHaveTextContent('User 1');
+      expect(forgetSession).not.toHaveBeenCalled();
+    });
+
+    it('tells the others when signing in and out here', async () => {
+      await open(1);
+      await userEvent.click(screen.getByText('Sign in'));
+      await screen.findByText('User 2');
+      await userEvent.click(screen.getByText('Sign out'));
+
+      await waitFor(() => expect(heard).toEqual([{ type: 'signed-in', userId: 2 }, { type: 'signed-out' }]));
+    });
   });
 });

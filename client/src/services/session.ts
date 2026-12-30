@@ -13,3 +13,19 @@ export function onSessionEnd(handler: () => void): () => void {
 export function endSession(): void {
   handlers.forEach((handler) => handler());
 }
+
+/** What a tab tells the others, which share its refresh cookie and so its session (#284). */
+export type SessionNews = { type: 'signed-in'; userId: number } | { type: 'signed-out' };
+
+const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('rg-session');
+
+export function tellOtherTabs(news: SessionNews): void {
+  channel?.postMessage(news);
+}
+
+/** Runs `handler` when another tab signs in or out. Returns a function that stops it. */
+export function onOtherTab(handler: (news: SessionNews) => void): () => void {
+  const listener = (event: MessageEvent<SessionNews>) => handler(event.data);
+  channel?.addEventListener('message', listener);
+  return () => channel?.removeEventListener('message', listener);
+}

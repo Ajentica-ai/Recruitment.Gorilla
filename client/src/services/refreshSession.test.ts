@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import axios, { type AxiosAdapter } from 'axios';
-import { getAccessToken, refreshSession } from './api';
+import { forgetSession, getAccessToken, refreshSession } from './api';
 
 const refused = (status: number, data: object = {}) => ({ isAxiosError: true, response: { status, data } });
 
@@ -80,5 +80,51 @@ describe('when a request has to renew the session (#281)', () => {
     expect(outcome).toBe('refused');
     expect(sent).toEqual(['Bearer token-1']);
     expect(ended).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('one session, several askers (#284)', () => {
+  const answer = (token: string) => ({ data: { token, userId: 1 } });
+  /** A POST that waits until the test answers it. */
+  const held = () => {
+    let release!: (value: unknown) => void;
+    const post = vi.spyOn(axios, 'post').mockReturnValueOnce(new Promise((resolve) => { release = resolve; }));
+    return { post, release };
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('asks once for everyone who asks at the same moment, as StrictMode does', async () => {
+    const { post, release } = held();
+    const both = Promise.all([refreshSession(), refreshSession()]);
+    release(answer('one'));
+    expect(await both).toEqual([{ token: 'one', userId: 1 }, { token: 'one', userId: 1 }]);
+    expect(post).toHaveBeenCalledTimes(1);
+
+    post.mockResolvedValueOnce(answer('two'));
+    expect(await refreshSession()).toMatchObject({ token: 'two' });
+  });
+
+  it('takes its turn among the tabs where the browser has locks', async () => {
+    const request = vi.fn((_name: string, work: () => Promise<unknown>) => work());
+    vi.stubGlobal('navigator', { ...navigator, locks: { request } });
+    vi.spyOn(axios, 'post').mockResolvedValue(answer('t'));
+    await refreshSession();
+    expect(request).toHaveBeenCalledWith('rg-session', expect.any(Function));
+  });
+
+  it('stays signed out when an answer arrives after signing out', async () => {
+    const { post, release } = held();
+    const late = refreshSession();
+    forgetSession();
+    // Someone signs in meanwhile. The late answer must not take their place either.
+    post.mockResolvedValueOnce(answer('new'));
+    await refreshSession();
+    release(answer('late'));
+    expect(await late).toBeNull();
+    expect(getAccessToken()).toBe('new');
   });
 });

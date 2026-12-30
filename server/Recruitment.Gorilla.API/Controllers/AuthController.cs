@@ -87,7 +87,7 @@ public class AuthController(
             return Unauthorized(new { message = "Invalid or expired refresh token." });
         }
 
-        SetRefreshCookie(pair.RefreshToken, pair.RefreshExpiresAt);
+        if (pair.SetsCookie) SetRefreshCookie(pair.RefreshToken, pair.RefreshExpiresAt);
         return Ok(ToResult(pair));
     }
 

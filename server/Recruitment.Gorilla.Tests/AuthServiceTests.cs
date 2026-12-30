@@ -99,6 +99,66 @@ public class AuthServiceTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture
         Assert.Contains(tokens, t => t.RevokedAt != null && t.ReplacedByTokenHash != null);
     }
 
+    // ----- Two tabs, one cookie (#284) -----
+
+    [Fact]
+    public async Task A_token_replaced_a_moment_ago_gets_access_but_no_new_refresh_token()
+    {
+        var user = SeedUser("pw");
+        var pair = await Auth().CreateTokenPairAsync(user);
+        var first = await Auth().RefreshAsync(pair.RefreshToken);
+
+        var second = await Auth().RefreshAsync(pair.RefreshToken);
+
+        Assert.True(first!.SetsCookie);
+        Assert.NotNull(second);
+        Assert.False(second!.SetsCookie);
+        Assert.Equal(2, await Db.RefreshTokens.CountAsync(t => t.Username == user.Id.ToString()));
+        // And still when the other tab has renewed once more in the meantime.
+        Assert.NotNull(await Auth().RefreshAsync(first.RefreshToken));
+        Assert.NotNull(await Auth().RefreshAsync(pair.RefreshToken));
+    }
+
+    [Fact]
+    public async Task A_replaced_token_stops_working_after_the_grace_period()
+    {
+        var user = SeedUser("pw");
+        var pair = await Auth().CreateTokenPairAsync(user);
+        await Auth().RefreshAsync(pair.RefreshToken);
+
+        var past = DateTime.UtcNow - AuthService.RotationGrace - TimeSpan.FromSeconds(1);
+        await Db.RefreshTokens.Where(t => t.ReplacedByTokenHash != null && t.Username == user.Id.ToString())
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, past));
+
+        Assert.Null(await Auth().RefreshAsync(pair.RefreshToken));
+    }
+
+    [Theory]
+    [InlineData("sign out")]
+    [InlineData("sign out with the replaced token")]
+    [InlineData("password change")]
+    [InlineData("deactivation")]
+    public async Task A_replaced_token_does_not_outlive_its_session(string how)
+    {
+        var user = SeedUser("old-pw");
+        var pair = await Auth().CreateTokenPairAsync(user);
+        var next = await Auth().RefreshAsync(pair.RefreshToken);
+
+        switch (how)
+        {
+            case "sign out": await Auth().RevokeAsync(next!.RefreshToken); break;
+            case "sign out with the replaced token": await Auth().RevokeAsync(pair.RefreshToken); break;
+            case "password change": await Auth().ChangePasswordAsync(user.Id, "old-pw", "new-pw"); break;
+            default:
+                await new UserService(Db, TestEmail()).UpdateAsync(
+                    user.Id, new Recruitment.Gorilla.API.DTOs.UpdateUserDto(user.Name, [Roles.Recruiter], false));
+                break;
+        }
+
+        Assert.Null(await Auth().RefreshAsync(pair.RefreshToken));
+        Assert.Null(await Auth().RefreshAsync(next!.RefreshToken));
+    }
+
     [Fact]
     public async Task Refresh_returns_null_for_an_unknown_token()
     {

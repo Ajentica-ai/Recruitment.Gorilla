@@ -915,3 +915,12 @@
 - 2026-12-30T12:03Z [claude] RG-283 PHASE PLAN→CONSTRUCT @cc698d0: plan approved
 - 2026-12-30T12:03Z [claude] RG-283 DONE @cc698d0: date-only end to end, migration checked up and down; dotnet 1431, vitest 592
 - 2026-12-30T12:03Z [claude] RG-283 SIDE-EFFECT @cc698d0: pushed the branch and opened a PR onto origin/develop
+- 2026-12-30T12:09Z [claude] RG-284 CREATED @7375053: assigned to FHShubho, set to In Development
+- 2026-12-30T12:09Z [claude] RG-284 DECISION @7375053: Both a browser lock and a 30 s server grace period: browsers have no locks on plain http over the LAN
+- 2026-12-30T12:09Z [claude] RG-284 DECISION @7375053: A just-replaced token gets access only, never a second refresh token, and only while its replacement works
+- 2026-12-30T12:09Z [claude] RG-284 DECISION @7375053: Signing out ends the replacement too: before, a renewal under way at that moment kept the session alive
+- 2026-12-30T12:09Z [claude] RG-284 DECISION @7375053: Tabs also follow a sign-in, so a tab never keeps showing the person before
+- 2026-12-30T12:09Z [claude] RG-284 BRANCH @7375053: fix/RG-284/Cross-tab-session off fix/RG-283/Offer-date-timezone (user confirmed)
+- 2026-12-30T12:09Z [claude] RG-284 PHASE PLAN→CONSTRUCT @7375053: plan approved
+- 2026-12-30T12:09Z [claude] RG-284 DONE @7375053: parallel renewals succeed, sign-out reaches every tab; dotnet 1439, vitest 599, e2e 3
+- 2026-12-30T12:09Z [claude] RG-284 SIDE-EFFECT @7375053: pushed the branch and opened a PR onto fix/RG-283/Offer-date-timezone
