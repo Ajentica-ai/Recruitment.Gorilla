@@ -7,7 +7,7 @@ namespace Recruitment.Gorilla.API.Services;
 
 public class CandidateService(
     AppDbContext db, IWebHostEnvironment env, NotificationService notificationService, IConfiguration config,
-    PanelAutoShareService panelAutoShare, EmployeeDirectoryService? directory = null)
+    PanelAutoShareService panelAutoShare, EmployeeDirectoryService? directory = null, ILogger<CandidateService>? logger = null)
 {
     private const string Uploaded = "Uploaded";
     private const string TechnicalAssessment = "Technical Assessment";
@@ -625,14 +625,24 @@ public class CandidateService(
         if (ownerUserId is int owner && candidate.OwnerUserId != owner) return false;
 
         var storedNames = candidate.CVFiles.Select(f => f.StoredFileName).Distinct().ToList();
+
+        // The approved draft the candidate came from holds the same personal data, so it goes too (#275). Two candidates
+        // approved from one draft before #268 share it: it stays until the last of them is deleted.
+        var sourceDrafts = await db.CandidateDrafts
+            .Where(d => d.Status == "Approved" && storedNames.Contains(d.StoredFileName) &&
+                        !db.CVFiles.Any(f => f.StoredFileName == d.StoredFileName && f.CandidateId != id))
+            .ToListAsync();
+
+        db.CandidateDrafts.RemoveRange(sourceDrafts);
         db.Candidates.Remove(candidate);
         await db.SaveChangesAsync();
 
         // After the rows are gone, so a failed delete never leaves a candidate whose CV is missing.
         foreach (var name in storedNames)
         {
-            // Approving a draft twice used to give two candidates the same file (#268). It stays while anyone needs it.
-            if (await db.CVFiles.AnyAsync(f => f.StoredFileName == name)) continue;
+            // Another candidate (#268) or a draft still waiting for review may need it.
+            if (await db.CVFiles.AnyAsync(f => f.StoredFileName == name) ||
+                await db.CandidateDrafts.AnyAsync(d => d.StoredFileName == name)) continue;
 
             // Contained to the uploads folder, so deleting a candidate can only remove its own CV.
             var path = UploadPaths.Resolve(env.ContentRootPath, name);
@@ -640,9 +650,10 @@ public class CandidateService(
             {
                 if (path is not null && File.Exists(path)) File.Delete(path);
             }
-            catch
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Best-effort file cleanup; the candidate is deleted regardless.
+                // The candidate is deleted regardless, but the CV is still on disk and somebody has to know.
+                logger?.LogWarning(ex, "Could not remove CV file {File} of deleted candidate {Id}.", name, id);
             }
         }
         return true;
