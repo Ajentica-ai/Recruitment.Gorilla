@@ -1,4 +1,5 @@
 import axios, { isAxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { endSession } from './session';
 import type {
   AssignableUser,
   AuditLogEntry,
@@ -157,6 +158,7 @@ api.interceptors.response.use(
         original.headers.Authorization = `Bearer ${result.token}`;
         return api(original);
       }
+      endSession();
       const loginPath = `${import.meta.env.BASE_URL}login`;
       if (window.location.pathname !== loginPath) {
         window.location.assign(loginPath);

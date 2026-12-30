@@ -241,6 +241,7 @@ No `max-width` queries, and the phone is never the exception. Concretely:
 
 ## Data fetching (TanStack Query)
 - Reads: `useQuery` with array keys — `['dashboard']`, `['candidates', { search, status, page }]`, `['candidate', id]`, `['status-options']`, `['status-options', 'initial']`, `['status-options', 'next', id]`, `['notifications']` (60s `refetchInterval`), `['my-interviews']`, `['assignable-users']`, `['interview', id]`. Use `keepPreviousData` for paged lists.
+- **When a session ends (#281):** `services/session.ts` runs every handler registered with `onSessionEnd`: on sign-out, before a sign-in, when the session cannot be renewed, and when a refresh returns someone else. `queryClient.ts` clears the cache and `signalr.ts` stops the live connection there. Register anything new that keeps one person's data in memory.
 - Writes: `useMutation`; on success invalidate keys — e.g. after create/delete/status change, `invalidateQueries({ queryKey: ['candidates'] })` and/or `['candidate', id]`.
 - All calls go through `services/api.ts` functions; never call Axios in a component.
 
