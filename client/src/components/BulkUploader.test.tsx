@@ -1,10 +1,12 @@
-import { screen, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../test/renderWithProviders';
 import { getActiveRoleOptions, uploadCV } from '../services/api';
 import type { RoleAppliedOption } from '../types';
 import { readScanText } from '../lib/cvOcr/scanText';
+import { startCVUploadHub } from '../services/signalr';
 import BulkUploader from './BulkUploader';
 
 const openRole: RoleAppliedOption = {
@@ -45,6 +47,40 @@ describe('BulkUploader', () => {
 
     expect(hub.off).toHaveBeenCalledWith(event, handler);
     expect(hub.invoke).not.toHaveBeenCalled();
+  });
+
+  /** The shared connection, with the handlers it still holds. */
+  const countingHub = () => {
+    const handlers = new Set<unknown>();
+    hub.on.mockReset().mockImplementation((_event, handler) => handlers.add(handler));
+    hub.off.mockReset().mockImplementation((_event, handler) => handlers.delete(handler));
+    return handlers;
+  };
+
+  it('leaves no listener behind after several visits, also under StrictMode (#285)', async () => {
+    const handlers = countingHub();
+    const page = <StrictMode><BulkUploader onDraftsParsed={vi.fn()} /></StrictMode>;
+    for (let visit = 1; visit <= 3; visit++) {
+      const { unmount } = renderWithProviders(page);
+      await waitFor(() => expect(handlers.size).toBe(1));
+      unmount();
+      expect(hub.off).toHaveBeenCalledTimes(visit);
+      expect(handlers.size).toBe(0);
+    }
+    renderWithProviders(page);
+    await waitFor(() => expect(handlers.size).toBe(1));
+  });
+
+  it('does not start listening when the connection opens after the page was left (#285)', async () => {
+    const handlers = countingHub();
+    let connect!: () => void;
+    vi.mocked(startCVUploadHub).mockReturnValueOnce(new Promise((resolve) => { connect = () => resolve(hub as never); }));
+    const { unmount } = renderWithProviders(<BulkUploader onDraftsParsed={vi.fn()} />);
+    unmount();
+
+    await act(async () => connect());
+
+    expect(handlers.size).toBe(0);
   });
 
   it('requires a job opening before the dropzone is usable, and hides closed openings', async () => {
