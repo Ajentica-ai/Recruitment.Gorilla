@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../ToastStack';
 import { recordOfferDecision } from '../../services/api';
 import type { Offer } from '../../types';
+import { serverErrorMessage } from '@/lib/evaluationShares';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -53,7 +54,7 @@ export default function OfferDecisionModal({
       onHide();
     },
     onError: (err: any) => {
-      const msg = err?.response?.data || 'Failed to record decision.';
+      const msg = serverErrorMessage(err, 'Failed to record decision.');
       setError(typeof msg === 'string' ? msg : JSON.stringify(msg));
     },
   });
@@ -123,7 +124,7 @@ export default function OfferDecisionModal({
           <Button variant="secondary" onClick={onHide} disabled={mutation.isPending}>
             Cancel
           </Button>
-          <Button
+          <Button write
             
             type="submit"
             disabled={mutation.isPending}

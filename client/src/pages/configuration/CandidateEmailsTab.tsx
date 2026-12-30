@@ -137,7 +137,7 @@ function TemplateEditor({ template }: { template: CandidateEmailTemplate }) {
             </div>
             {error && <p role="alert" className="text-[length:var(--text-sm)] text-[var(--danger-text)]">{error}</p>}
             <div>
-              <Button type="submit" disabled={save.isPending || !subject.trim() || !body.trim()}>
+              <Button write type="submit" disabled={save.isPending || !subject.trim() || !body.trim()}>
                 {save.isPending ? 'Saving…' : 'Save email'}
               </Button>
             </div>

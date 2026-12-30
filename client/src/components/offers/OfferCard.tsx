@@ -156,7 +156,7 @@ export default function OfferCard({ candidate }: OfferCardProps) {
           {canStartOffer && (
             <div className="flex gap-1">
               {latestOffer ? (
-                <Button
+                <Button write
                   variant="outline"
                   size="sm"
                   className="flex items-center gap-1 py-1 px-2.5"
@@ -168,7 +168,7 @@ export default function OfferCard({ candidate }: OfferCardProps) {
                   <Plus size={14} /> New Version
                 </Button>
               ) : (
-                <Button
+                <Button write
  
                   size="sm"
                   className="flex items-center gap-1 py-1 px-2.5"
@@ -277,7 +277,7 @@ export default function OfferCard({ candidate }: OfferCardProps) {
 
                 {latestOffer.status === 'Draft' && (
                   <>
-                    <Button
+                    <Button write
                       variant="outline"
                       size="sm"
                       className="flex items-center gap-1.5"
@@ -288,7 +288,7 @@ export default function OfferCard({ candidate }: OfferCardProps) {
                     >
                       <Edit3 size={14} /> Edit
                     </Button>
-                    <Button
+                    <Button write
                       variant="outline"
                       size="sm"
                       className="flex items-center gap-1.5"
@@ -298,7 +298,7 @@ export default function OfferCard({ candidate }: OfferCardProps) {
                       <Send size={14} /> Request Approval
                     </Button>
                     {!rejection && (
-                    <Button
+                    <Button write
  
                       size="sm"
                       className="flex items-center gap-1.5"
@@ -313,7 +313,7 @@ export default function OfferCard({ candidate }: OfferCardProps) {
 
                 {latestOffer.status === 'PendingApproval' && isAdminOrAbove && (
                   <>
-                    <Button
+                    <Button write
                       variant="outlineDestructive"
                       size="sm"
                       className="flex items-center gap-1.5"
@@ -322,7 +322,7 @@ export default function OfferCard({ candidate }: OfferCardProps) {
                     >
                       <XCircle size={14} /> Reject
                     </Button>
-                    <Button
+                    <Button write
                       
                       size="sm"
                       className="flex items-center gap-1.5"
@@ -335,7 +335,7 @@ export default function OfferCard({ candidate }: OfferCardProps) {
                 )}
 
                 {latestOffer.status === 'Approved' && (
-                  <Button
+                  <Button write
  
                     size="sm"
                     className="flex items-center gap-1.5"
@@ -347,7 +347,7 @@ export default function OfferCard({ candidate }: OfferCardProps) {
                 )}
 
                 {latestOffer.status === 'Extended' && (
-                  <Button
+                  <Button write
  
                     size="sm"
                     className="flex items-center gap-1.5"

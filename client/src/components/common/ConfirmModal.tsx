@@ -34,6 +34,7 @@ export default function ConfirmModal({
   pendingLabel,
   confirmVariant = 'destructive',
   pending = false,
+  write = true,
   error,
   onConfirm,
   onCancel,
@@ -52,6 +53,8 @@ export default function ConfirmModal({
   pendingLabel?: string;
   confirmVariant?: 'destructive' | 'default';
   pending?: boolean;
+  /** Confirming changes data, so it is disabled in maintenance mode. False for a question that saves nothing. */
+  write?: boolean;
   /** Shown inside the dialog, so the failure appears where the action was taken. */
   error?: ReactNode;
   onConfirm: () => void;
@@ -84,7 +87,7 @@ export default function ConfirmModal({
           <Button variant="outline" onClick={onCancel}>
             {cancelLabel}
           </Button>
-          <Button variant={confirmVariant} disabled={pending} onClick={onConfirm}>
+          <Button write={write} variant={confirmVariant} disabled={pending} onClick={onConfirm}>
             {pending ? busyLabel : words.current.confirmLabel}
           </Button>
         </DialogFooter>

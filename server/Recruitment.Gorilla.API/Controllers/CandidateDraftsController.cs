@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Recruitment.Gorilla.API.Auth;
+using Recruitment.Gorilla.API.Authorization;
 using Recruitment.Gorilla.API.DTOs;
 using Recruitment.Gorilla.API.Services;
 
@@ -55,6 +56,7 @@ public class CandidateDraftsController(
         return Ok(new { candidateId = candidate!.Id, message = $"Successfully created candidate '{candidate.FullName}'." });
     }
 
+    [AllowDuringMaintenance]
     [HttpPost("estimate-experience")]
     public ActionResult<EstimateExperienceResultDto> EstimateExperience([FromBody] EstimateExperienceDto dto) =>
         Ok(new EstimateExperienceResultDto(draftService.EstimateRelevantExperience(dto.Experiences)));

@@ -337,7 +337,7 @@ export default function RescheduleInterviewModal({
             <Button type="button" variant="outline" onClick={handleHide}>
               Cancel
             </Button>
-            <Button type="submit" disabled={mutation.isPending || blocked || !schedule}>
+            <Button write type="submit" disabled={mutation.isPending || blocked || !schedule}>
               {mutation.isPending ? (
                 <>
                   <Spinner aria-hidden="true" /> Saving…

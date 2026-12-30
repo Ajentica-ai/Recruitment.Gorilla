@@ -200,7 +200,7 @@ export default function StatusTimeline({
                     )}
                     {canManageInterview && entry.interviewId && entry.interviewStatus === 'Scheduled' && (
                       <div className="mt-2 flex flex-wrap gap-2">
-                        <Button
+                        <Button write
                           type="button"
                           size="sm"
                           variant="outline"
@@ -208,7 +208,7 @@ export default function StatusTimeline({
                         >
                           <CalendarClock size={14} aria-hidden="true" /> Reschedule
                         </Button>
-                        <Button
+                        <Button write
                           type="button"
                           size="sm"
                           variant="ghost"

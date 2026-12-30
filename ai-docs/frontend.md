@@ -268,6 +268,12 @@ No `max-width` queries, and the phone is never the exception. Concretely:
 - Writes: `useMutation`; on success invalidate keys — e.g. after create/delete/status change, `invalidateQueries({ queryKey: ['candidates'] })` and/or `['candidate', id]`.
 - All calls go through `services/api.ts` functions; never call Axios in a component.
 
+## Maintenance mode (`src/maintenance/`)
+- `AppShell` polls `['maintenance']` every 30 seconds, shows `MaintenanceBanner` under the top bar and provides `ReadOnlyContext`. A write refused with the maintenance 503 refetches it at once (`queryClient.ts`), so a stale tab catches up on its first attempt.
+- **Mark every button that writes, or that opens a form which only writes, with `write`:** `<Button write>` and `<RowAction write>` are disabled while it is on. `ConfirmModal` always is, unless `write={false}` (the "Leave without saving?" question). Anything that is not one of those (drag and drop, a shortcut, a raw `<button>`) checks `useReadOnly()`.
+- The switch is Configuration > Maintenance (`MaintenanceTab`), whose own buttons are deliberately not `write`. Evaluation autosave waits until maintenance is over, then saves what was typed.
+- Show a failed write with `serverErrorMessage(err, fallback)`, never `err.response.data` itself: the refusal is an object, and React cannot render one.
+
 ## `services/api.ts`
 - Axios instance: `baseURL = '/api'` (same-origin → Vite proxies to backend), `withCredentials: true`.
 - **Auth interceptors**: attach in-memory access token on requests; on 401, do a single silent `/auth/refresh` and replay the request, else redirect to `/login`. See [auth.md](auth.md).
@@ -568,6 +574,7 @@ their tabs are absent, not disabled, for everyone else.
   action, mirroring the shape of the Audit log page.
 - **Slack** — bot token field, delivery toggle, and a per-category checklist
   (which notification types also go to Slack), plus the test-message sidebar.
+- **Maintenance**: the read-only switch, with a confirmation before turning it on.
 - **`sortOrder` is not in the UI.** It is still sent — auto-assigned `last + 1`
   on create, preserved on edit. Don't surface it again; if reordering is needed
   it should be drag-and-drop.

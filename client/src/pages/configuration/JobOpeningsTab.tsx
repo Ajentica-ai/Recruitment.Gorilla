@@ -247,7 +247,7 @@ export default function JobOpeningsTab() {
             ))}
           </div>
           <div className="toolbar-divider hidden sm:block" />
-          <Button size="sm" onClick={() => resetForm(null)} className="shrink-0 gap-1.5">
+          <Button write size="sm" onClick={() => resetForm(null)} className="shrink-0 gap-1.5">
             <Plus size={15} strokeWidth={2} aria-hidden="true" />
             <span>Add job opening</span>
           </Button>
@@ -269,7 +269,7 @@ export default function JobOpeningsTab() {
           }
           action={
             options.length === 0 ? (
-              <Button onClick={() => resetForm(null)}>Add job opening</Button>
+              <Button write onClick={() => resetForm(null)}>Add job opening</Button>
             ) : (
               <Button
                 variant="outline"
@@ -405,7 +405,7 @@ export default function JobOpeningsTab() {
           </SheetBody>
           <SheetFooter>
             <Button type="button" variant="outline" onClick={() => setShowModal(false)}>Cancel</Button>
-            <Button type="submit" disabled={saveMutation.isPending}>
+            <Button write type="submit" disabled={saveMutation.isPending}>
               {saveMutation.isPending ? 'Saving…' : 'Save'}
             </Button>
           </SheetFooter>
@@ -553,7 +553,7 @@ function JobRow({
             "delete this opening" the most emphatic control on the page. It
             turns red under the pointer, which is when the warning is useful. */}
         {canDelete && (
-          <Button
+          <Button write
             size="sm"
             variant="ghostDestructive"
             className="btn-icon"

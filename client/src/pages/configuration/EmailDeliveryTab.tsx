@@ -144,7 +144,7 @@ export default function EmailDeliveryTab() {
                       <td data-label="" className="text-right">
                         {canResend(e.status) && (
                           <RowActions label={`Actions for email to ${e.toEmail}`}>
-                            <RowAction onClick={() => setToResend(e)}>Resend</RowAction>
+                            <RowAction write onClick={() => setToResend(e)}>Resend</RowAction>
                           </RowActions>
                         )}
                       </td>

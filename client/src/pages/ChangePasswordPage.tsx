@@ -121,7 +121,7 @@ export default function ChangePasswordPage() {
                   required
                 />
               </div>
-              <Button type="submit" className="w-full" disabled={busy}>
+              <Button write={!mustChangePassword} type="submit" className="w-full" disabled={busy}>
                 {busy ? (
                   <>
                     <Spinner className="mr-2" aria-hidden="true" />

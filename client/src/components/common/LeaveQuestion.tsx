@@ -17,6 +17,7 @@ export default function LeaveQuestion({
       title={warning?.title ?? ''}
       confirmLabel={warning?.leaveLabel}
       cancelLabel="Stay"
+      write={false} // Nobody may be held on a page because nothing can be saved.
       onConfirm={onLeave}
       onCancel={onStay}
     >

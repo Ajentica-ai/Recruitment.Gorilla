@@ -37,6 +37,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<CandidateEmail> CandidateEmails => Set<CandidateEmail>();
     public DbSet<SlackSetting> SlackSettings => Set<SlackSetting>();
     public DbSet<HrDirectorySetting> HrDirectorySettings => Set<HrDirectorySetting>();
+    public DbSet<MaintenanceSetting> MaintenanceSettings => Set<MaintenanceSetting>();
     public DbSet<NotificationChannelSetting> NotificationChannelSettings => Set<NotificationChannelSetting>();
     public DbSet<Offer> Offers => Set<Offer>();
     public DbSet<OfferApproval> OfferApprovals => Set<OfferApproval>();
@@ -193,6 +194,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(s => s.BaseUrl).HasMaxLength(500);
             e.Property(s => s.ApiKeyEncrypted).HasMaxLength(1000);
         });
+
+        modelBuilder.Entity<MaintenanceSetting>(e => e.HasKey(s => s.Id));
 
         modelBuilder.Entity<OutboundEmail>(e =>
         {

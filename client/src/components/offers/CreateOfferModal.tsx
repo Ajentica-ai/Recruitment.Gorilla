@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../ToastStack';
 import { createOffer, updateOffer } from '../../services/api';
 import type { CreateOfferPayload, Offer } from '../../types';
+import { serverErrorMessage } from '@/lib/evaluationShares';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -95,7 +96,7 @@ export default function CreateOfferModal({
       onHide();
     },
     onError: (err: any) => {
-      const msg = err?.response?.data || 'Failed to save offer. Please check the inputs.';
+      const msg = serverErrorMessage(err, 'Failed to save offer. Please check the inputs.');
       setError(typeof msg === 'string' ? msg : JSON.stringify(msg));
     },
   });
@@ -236,7 +237,7 @@ export default function CreateOfferModal({
           <Button variant="secondary" onClick={onHide} disabled={mutation.isPending}>
             Cancel
           </Button>
-          <Button type="submit" disabled={mutation.isPending}>
+          <Button write type="submit" disabled={mutation.isPending}>
             {mutation.isPending ? 'Saving...' : existingOffer ? 'Save Changes' : 'Create Offer'}
           </Button>
         </SheetFooter>

@@ -23,6 +23,7 @@ import EmailSettingsTab from './configuration/EmailSettingsTab';
 import CandidateEmailsTab from './configuration/CandidateEmailsTab';
 import EmailDeliveryTab from './configuration/EmailDeliveryTab';
 import HrDirectorySettingsTab from './configuration/HrDirectorySettingsTab';
+import MaintenanceTab from './configuration/MaintenanceTab';
 import SlackSettingsTab from './configuration/SlackSettingsTab';
 import EvaluationRubricsTab from './configuration/EvaluationRubricsTab';
 
@@ -70,6 +71,7 @@ export default function ConfigurationPage() {
     ...(isSuperAdmin ? [{ id: 'hr-directory', label: 'Employee directory' }] : []),
     { id: 'jobs', label: 'Job openings' },
     { id: 'job-fields', label: 'Job opening fields' },
+    { id: 'maintenance', label: 'Maintenance' },
   ];
 
   const [active, setActive] = useTabs(tabs);
@@ -159,6 +161,12 @@ export default function ConfigurationPage() {
       {active === 'hr-directory' && isSuperAdmin && (
         <TabPanel id="hr-directory">
           <HrDirectorySettingsTab />
+        </TabPanel>
+      )}
+
+      {active === 'maintenance' && (
+        <TabPanel id="maintenance">
+          <MaintenanceTab />
         </TabPanel>
       )}
     </Page>

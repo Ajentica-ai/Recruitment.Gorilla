@@ -90,8 +90,8 @@ function SettingsForm({ settings }: { settings: HrDirectorySettings }) {
           </Field>
           {error && <p role="alert" className="text-[length:var(--text-sm)] text-[var(--danger-text)]">{error}</p>}
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save settings'}</Button>
-            <Button type="button" variant="outline" disabled={test.isPending} onClick={() => test.mutate()}>
+            <Button write type="submit" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save settings'}</Button>
+            <Button write type="button" variant="outline" disabled={test.isPending} onClick={() => test.mutate()}>
               {test.isPending ? 'Testing…' : 'Test saved connection'}
             </Button>
           </div>

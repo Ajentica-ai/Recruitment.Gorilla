@@ -10,6 +10,8 @@ import { offerableJobOpenings } from '../utils/jobOpenings';
 import NoJobOpeningNotice from './common/NoJobOpeningNotice';
 import UnsavedChangesGuard from './common/UnsavedChangesGuard';
 import type { CVDraft } from '../types';
+import { serverErrorMessage } from '@/lib/evaluationShares';
+import { useReadOnly } from '@/maintenance/readOnly';
 import { Alert } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
 import { Progress } from '@/components/ui/progress';
@@ -34,6 +36,7 @@ const ACCEPTED = {
 };
 
 export default function BulkUploader({ onDraftsParsed }: Props) {
+  const readOnly = useReadOnly();
   const [batchName, setBatchName] = useState('');
   const [selectedRoleId, setSelectedRoleId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -166,7 +169,7 @@ export default function BulkUploader({ onDraftsParsed }: Props) {
               next[i] = {
                 fileName: file.name,
                 status: isDuplicate ? 'duplicate' : 'error',
-                error: err?.response?.data || 'Failed to extract file',
+                error: serverErrorMessage(err, 'Failed to extract file'),
               };
             return next;
           });
@@ -189,7 +192,7 @@ export default function BulkUploader({ onDraftsParsed }: Props) {
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept: ACCEPTED,
-    disabled: busy || selectedRoleId == null || hasNoOpenings || rolesFailed,
+    disabled: readOnly || busy || selectedRoleId == null || hasNoOpenings || rolesFailed,
   });
 
   const className = [
@@ -197,7 +200,7 @@ export default function BulkUploader({ onDraftsParsed }: Props) {
     'dropzone',
     isDragActive && 'dropzone--active',
     busy && 'dropzone--busy',
-    selectedRoleId == null && !busy && 'dropzone--disabled',
+    (selectedRoleId == null || readOnly) && !busy && 'dropzone--disabled',
   ]
     .filter(Boolean)
     .join(' ');

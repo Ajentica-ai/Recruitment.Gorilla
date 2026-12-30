@@ -43,7 +43,7 @@ export default function ShareEvaluationsControl({
   return (
     <>
       <div className={className ?? 'inline-flex flex-wrap items-center gap-2 print:hidden'}>
-        <Button variant="ghost" className="btn-action-eval" onClick={() => setOpen(true)}>
+        <Button write variant="ghost" className="btn-action-eval" onClick={() => setOpen(true)}>
           <Share2 size={15} strokeWidth={1.75} aria-hidden="true" />
           Share evaluations
         </Button>

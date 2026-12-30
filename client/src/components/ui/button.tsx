@@ -3,6 +3,7 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/lib/utils';
+import { useReadOnly } from '@/maintenance/readOnly';
 
 /**
  * The button, on shadcn's anatomy and Harbor's geometry.
@@ -21,6 +22,9 @@ import { cn } from '@/lib/utils';
  *
  * `asChild` renders the styles onto a child element — the reason a router
  * <Link> can be a button without nesting an <a> inside a <button>.
+ *
+ * `write` marks a button that changes data, or opens a form that only does.
+ * It is disabled while the platform is in maintenance mode. Mark every new one.
  */
 const buttonVariants = cva(
   // Layout, type and interaction shared by every variant. `shrink-0` on the
@@ -71,14 +75,18 @@ function Button({
   variant,
   size,
   asChild = false,
+  write = false,
+  disabled,
   ...props
 }: React.ComponentProps<'button'> &
-  VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
+  VariantProps<typeof buttonVariants> & { asChild?: boolean; write?: boolean }) {
+  const readOnly = useReadOnly();
   const Comp = asChild ? Slot : 'button';
   return (
     <Comp
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      disabled={disabled || (write && readOnly)}
       {...props}
     />
   );

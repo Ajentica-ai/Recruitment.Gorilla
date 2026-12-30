@@ -510,7 +510,7 @@ export default function CandidatesPage() {
                     {isAdminOrAbove && (
                       <td className="col-actions">
                         <RowActions label={`Actions for ${c.fullName}`}>
-                          <RowAction
+                          <RowAction write
                             icon={<Trash2 size={15} strokeWidth={1.75} aria-hidden="true" />}
                             tone="danger"
                             onClick={() => setToDelete(c)}

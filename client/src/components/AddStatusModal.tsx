@@ -428,7 +428,7 @@ export default function AddStatusModal({
           <Button type="button" variant="outline" onClick={handleHide}>
             Cancel
           </Button>
-          <Button type="submit" disabled={mutation.isPending}>
+          <Button write type="submit" disabled={mutation.isPending}>
             {mutation.isPending ? (
               <>
                 <Spinner aria-hidden="true" /> Saving…

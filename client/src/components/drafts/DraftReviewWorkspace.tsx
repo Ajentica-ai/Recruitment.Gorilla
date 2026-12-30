@@ -33,6 +33,7 @@ import { shortcutsPaused } from '@/utils/shortcutTarget';
 import { Textarea } from '@/components/ui/textarea';
 import { Link } from 'react-router-dom';
 import { serverErrorMessage } from '@/lib/evaluationShares';
+import { useReadOnly } from '@/maintenance/readOnly';
 import { FIELD_LIMITS } from '@/utils/candidateFieldLimits';
 import { useToast } from '../ToastStack';
 import { initials } from '../../utils/initials';
@@ -563,7 +564,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
       void queryClient.invalidateQueries({ queryKey: queryKeys.drafts.batches });
     },
     onError: (err: any) => {
-      addToast(err?.response?.data || 'Bulk discard failed.', 'danger');
+      addToast(serverErrorMessage(err, 'Bulk discard failed.'), 'danger');
     },
   });
 
@@ -581,17 +582,18 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
     },
     onError: (err: any) => {
       setDeleteTarget(null);
-      addToast(err?.response?.data || 'Failed to delete the draft.', 'danger');
+      addToast(serverErrorMessage(err, 'Failed to delete the draft.'), 'danger');
     },
   });
 
   // One action on a draft at a time: approving while a save is on its way would race it.
+  const readOnly = useReadOnly();
   const busy = approveMutation.isPending || updateMutation.isPending || discardMutation.isPending;
 
   // Handle Approve Action
   const handleApprove = (allowDuplicate = false) => {
     // Ctrl+Enter gets here without the button, so the button being disabled is not enough (#268).
-    if (!activeDraft || activeDraft.status !== 'Pending' || busy) return;
+    if (!activeDraft || activeDraft.status !== 'Pending' || busy || readOnly) return;
 
     const errors: Record<string, string> = {};
     const fullNameError = validatePersonName(editForm.fullName, 'Full name');
@@ -1136,7 +1138,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                       )}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <Button size="sm" variant="outline" disabled={busy} onClick={() => handleApprove(true)}>
+                      <Button write size="sm" variant="outline" disabled={busy} onClick={() => handleApprove(true)}>
                         Approve anyway
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => setDuplicate(null)}>
@@ -1826,7 +1828,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
               {/* Studio Sticky Footer Actions */}
               <div className="draft-editor-studio__foot">
                 {activeDraft.status === 'Discarded' ? (
-                  <Button
+                  <Button write
                     variant="ghostDestructive"
                     size="sm"
                     className="gap-1 px-2 sm:px-3 shrink-0 text-xs sm:text-sm"
@@ -1843,7 +1845,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                     Approved. Edit the candidate instead.
                   </span>
                 ) : (
-                  <Button
+                  <Button write
                     variant="ghostDestructive"
                     size="sm"
                     className="gap-1 px-2 sm:px-3 shrink-0 text-xs sm:text-sm"
@@ -1859,7 +1861,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
 
                 {activeDraft.status === 'Pending' && (
                   <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <Button
+                    <Button write
                       variant="outline"
                       size="sm"
                       className="px-2.5 sm:px-3 text-xs sm:text-sm"
@@ -1877,7 +1879,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                       <span className="sm:hidden">Save</span>
                     </Button>
 
-                    <Button
+                    <Button write
                       size="sm"
                       className="gap-1 px-2.5 sm:px-4 text-xs sm:text-sm font-medium"
                       disabled={busy}
@@ -1926,7 +1928,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
             </NativeSelect>
 
             {showApproveBulk && (
-              <Button
+              <Button write
                 size="sm"
                 className="whitespace-nowrap"
                 disabled={bulkApproveMutation.isPending}
@@ -1940,7 +1942,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
             )}
 
             {showDiscardBulk && (
-              <Button
+              <Button write
                 variant="outlineDestructive"
                 size="sm"
                 className="whitespace-nowrap"
@@ -1953,7 +1955,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
             )}
 
             {showDeleteBulk && (
-              <Button
+              <Button write
                 variant="outlineDestructive"
                 size="sm"
                 className="whitespace-nowrap"

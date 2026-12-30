@@ -936,6 +936,12 @@ export interface ReferrerOptions {
   truncated: boolean;
 }
 
+/** Maintenance mode: the whole platform is read-only while `enabled`. */
+export interface MaintenanceStatus {
+  enabled: boolean;
+  updatedAt: string | null;
+}
+
 export interface HrDirectorySettings {
   enabled: boolean;
   baseUrl: string;

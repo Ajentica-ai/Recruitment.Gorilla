@@ -39,6 +39,7 @@ Add one typed function per endpoint in `client/src/services/api.ts` using the sh
 ### 9. Query/Mutation + UI
 - Reads: `useQuery` with a sensible array key.
 - Writes: `useMutation`; invalidate the affected keys on success.
+- Mark buttons that write with `write`, so maintenance mode disables them ([frontend.md](frontend.md#maintenance-mode-srcmaintenance)).
 - Build the page/component in `pages/`/`components/` with Tailwind utilities and shadcn/Radix primitives (`components/ui/`), following the existing component patterns; keep it theme-consistent (no hardcoded colors). Add confirm modals for destructive actions.
 
 ### 10. Tests

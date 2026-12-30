@@ -12,6 +12,7 @@ import type {
   Scorecard,
   ScorecardScore,
   HrDirectorySettings,
+  MaintenanceStatus,
   ReferrerOptions,
   CandidateEmailOption,
   CandidateEmailTemplates,
@@ -642,6 +643,17 @@ export const searchReferrers = async (q: string): Promise<ReferrerOptions> => {
 
 export const getReferrer = async (employeeId: string): Promise<ReferrerOptions> => {
   const { data } = await api.get<ReferrerOptions>(`/candidates/referrer-options/${encodeURIComponent(employeeId)}`);
+  return data;
+};
+
+// ----- Maintenance mode -----
+export const getMaintenance = async (): Promise<MaintenanceStatus> => {
+  const { data } = await api.get<MaintenanceStatus>('/maintenance');
+  return data;
+};
+
+export const setMaintenance = async (enabled: boolean): Promise<MaintenanceStatus> => {
+  const { data } = await api.put<MaintenanceStatus>('/maintenance', { enabled });
   return data;
 };
 

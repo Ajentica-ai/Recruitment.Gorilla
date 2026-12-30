@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { NativeSelect } from '@/components/ui/native-select';
+import { useReadOnly } from '@/maintenance/readOnly';
 import { queryKeys } from '@/queryKeys';
 
 type ItemMap = Record<string, { rating: number | null; comment: string }>;
@@ -453,7 +454,9 @@ export default function EvaluationForm({
     latest.current = { payload, sent: entered };
   });
   const busy = mutation.isPending || autosave.isPending;
-  const due = unsaved && !waitingForText && !confirmSubmit && !busy && !gaveUp;
+  // Waits out maintenance mode, and saves what was typed once that is over.
+  const readOnly = useReadOnly();
+  const due = unsaved && !readOnly && !waitingForText && !confirmSubmit && !busy && !gaveUp;
   const { mutate: autosaveNow, submittedAt: lastTry } = autosave;
   useEffect(() => {
     if (!due) return;
@@ -780,19 +783,19 @@ export default function EvaluationForm({
             </span>
           )}
           <SaveNote
-            state={autosave.isPending ? 'saving' : autosave.isError && unsaved ? (gaveUp ? 'refused' : 'failed') : unsaved ? 'unsaved' : 'saved'}
+            state={autosave.isPending ? 'saving' : autosave.isError && unsaved && !readOnly ? (gaveUp ? 'refused' : 'failed') : unsaved ? 'unsaved' : 'saved'}
             savedAt={savedAt}
           />
         </div>
         <div className="eval-form-actions__buttons">
-          <Button
+          <Button write
             variant="outline"
             disabled={mutation.isPending}
             onClick={() => save(false)}
           >
             Save draft
           </Button>
-          <Button
+          <Button write
             disabled={mutation.isPending}
             onClick={onSubmitClick}
           >

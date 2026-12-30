@@ -237,7 +237,7 @@ export default function CandidateDetailPage() {
           />
 
           {canWrite && !editing && (
-            <Button className="btn-action-advance" onClick={() => setAddingStatus(true)}>
+            <Button write className="btn-action-advance" onClick={() => setAddingStatus(true)}>
               <Plus size={15} strokeWidth={2.25} aria-hidden="true" />
               Add status
             </Button>
@@ -250,7 +250,7 @@ export default function CandidateDetailPage() {
           {((canWrite && !editing) || isAdminOrAbove) && (
             <RowActions label={`More actions for ${data.fullName}`}>
               {canWrite && !editing && (
-                <RowAction
+                <RowAction write
                   icon={<Pencil size={15} strokeWidth={1.75} aria-hidden="true" />}
                   onClick={() => setEditing(true)}
                 >
@@ -259,7 +259,7 @@ export default function CandidateDetailPage() {
               )}
               {canWrite && !editing && isAdminOrAbove && <RowActionSeparator />}
               {isAdminOrAbove && (
-                <RowAction
+                <RowAction write
                   icon={<Trash2 size={15} strokeWidth={1.75} aria-hidden="true" />}
                   tone="danger"
                   onClick={() => setConfirmDelete(true)}
@@ -372,7 +372,7 @@ export default function CandidateDetailPage() {
                 </div>
                 <StatusBadge status={data.currentStatus} />
               </div>
-              <Button
+              <Button write
                 size="sm"
  
                 onClick={() => {
@@ -753,7 +753,7 @@ function ProfileEditor({
       </fieldset>
 
       <div className="form-actions">
-        <Button type="submit" disabled={mutation.isPending}>
+        <Button write type="submit" disabled={mutation.isPending}>
           {mutation.isPending ? 'Saving…' : 'Save changes'}
         </Button>
         <Button variant="outline" type="button" disabled={mutation.isPending} onClick={handleCancel}>

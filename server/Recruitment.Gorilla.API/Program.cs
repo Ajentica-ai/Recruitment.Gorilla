@@ -37,7 +37,11 @@ var authenticatedAndPasswordChanged = new AuthorizationPolicyBuilder()
     .AddRequirements(new PasswordChangedRequirement())
     .Build();
 
-builder.Services.AddControllers(options => options.Filters.Add(new AuthorizeFilter(authenticatedAndPasswordChanged)));
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add(new AuthorizeFilter(authenticatedAndPasswordChanged));
+    options.Filters.Add<MaintenanceFilter>(); // Reads only while maintenance mode is on.
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -75,6 +79,7 @@ builder.Services.AddScoped<CvTextBackfillService>();
 builder.Services.AddHostedService<CvTextBackfillWorker>();
 builder.Services.AddScoped<CandidateImportService>();
 builder.Services.AddScoped<AuditService>();
+builder.Services.AddScoped<MaintenanceService>();
 builder.Services.AddSingleton<UserGuideService>();
 builder.Services.AddSingleton<IAuditLogQueue, AuditLogQueue>();
 builder.Services.AddHostedService<AuditLogBatchWorker>();

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Recruitment.Gorilla.API.Auth;
+using Recruitment.Gorilla.API.Authorization;
 using Recruitment.Gorilla.API.DTOs;
 using Recruitment.Gorilla.API.Services;
 
@@ -21,6 +22,7 @@ public class AuthController(
 
     [AllowAnonymous]
     [EnableRateLimiting(AuthRateLimits.Login)]
+    [AllowDuringMaintenance]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginDto dto)
     {
@@ -73,6 +75,7 @@ public class AuthController(
 
     [AllowAnonymous]
     [EnableRateLimiting(AuthRateLimits.Refresh)]
+    [AllowDuringMaintenance]
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh()
     {
@@ -92,6 +95,7 @@ public class AuthController(
     }
 
     [AllowAnonymous]
+    [AllowDuringMaintenance]
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
