@@ -96,7 +96,7 @@ public class EmailOutboxProcessor(
             row.Status = OutboundEmailStatus.Unknown;
             row.NeedsStatusCheck = false;
             row.UpdatedAt = time.GetUtcNow().UtcDateTime;
-            logger.LogError(ex, "Unexpected error checking delivery status for email {Id} to {ToEmail}.", row.Id, row.ToEmail);
+            logger.LogError(ex, "Unexpected error checking delivery status for email {Id}.", row.Id);
             await db.SaveChangesAsync(ct);
             return;
         }
@@ -166,7 +166,7 @@ public class EmailOutboxProcessor(
         {
             row.Provider = ex.Provider ?? row.Provider ?? SmtpProvider;
             Apply(row, ex.Outcome, ex.Code, ex.RetryAfter);
-            logger.LogWarning(ex, "Email {Id} to {ToEmail} failed ({Outcome}).", row.Id, row.ToEmail, ex.Outcome);
+            logger.LogWarning(ex, "Email {Id} failed ({Outcome}).", row.Id, ex.Outcome);
         }
         catch (Exception ex)
         {
@@ -174,7 +174,7 @@ public class EmailOutboxProcessor(
             // only ever overwrites a row that didn't already have one recorded.
             row.Provider ??= SmtpProvider;
             Apply(row, EmailOutcome.Retry, "unexpected_error", null);
-            logger.LogError(ex, "Unexpected error sending email {Id} to {ToEmail}.", row.Id, row.ToEmail);
+            logger.LogError(ex, "Unexpected error sending email {Id}.", row.Id);
         }
 
         row.UpdatedAt = time.GetUtcNow().UtcDateTime;

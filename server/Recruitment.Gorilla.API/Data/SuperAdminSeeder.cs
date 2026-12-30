@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Recruitment.Gorilla.API.Auth;
 using Recruitment.Gorilla.API.Models;
+using Recruitment.Gorilla.API.Services;
 
 namespace Recruitment.Gorilla.API.Data;
 
@@ -35,7 +36,7 @@ public static class SuperAdminSeeder
                     Roles = [new UserRole { Role = Roles.SuperAdmin }],
                 });
                 await db.SaveChangesAsync();
-                logger.LogInformation("Seeded initial Super Admin '{Email}'.", email);
+                logger.LogInformation("Seeded initial Super Admin '{Email}'.", LogPrivacy.MaskEmail(email));
             }
         }
         else if (config.GetValue<bool>("Auth:ResetSeedAdminPassword")
@@ -53,7 +54,7 @@ public static class SuperAdminSeeder
             await db.SaveChangesAsync();
             logger.LogWarning(
                 "Auth:ResetSeedAdminPassword is on: Super Admin '{Email}' password was reset from configuration, " +
-                "a password change is required at next sign-in and its sessions were ended. Remove the setting.", email);
+                "a password change is required at next sign-in and its sessions were ended. Remove the setting.", LogPrivacy.MaskEmail(email));
         }
     }
 }

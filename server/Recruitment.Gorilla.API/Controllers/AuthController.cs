@@ -29,7 +29,7 @@ public class AuthController(
             if (justBlocked)
             {
                 var blockedEmail = SanitizeEmail(dto.Email);
-                logger.LogWarning("Sign-in for '{Email}' is paused after repeated failures.", blockedEmail);
+                logger.LogWarning("Sign-in for '{Email}' is paused after repeated failures.", LogPrivacy.MaskEmail(blockedEmail));
                 await audit.RecordAsync("Auth.LoginThrottled", actorUserId: null, actorName: blockedEmail,
                     summary: $"Sign-in for '{blockedEmail}' paused after {LoginThrottle.MaxFailures} failed attempts");
             }
@@ -43,7 +43,7 @@ public class AuthController(
         if (check.Status == LoginStatus.AccountInactive)
         {
             var safeEmail = SanitizeEmail(dto.Email);
-            logger.LogWarning("Login refused for inactive account '{Email}'.", safeEmail);
+            logger.LogWarning("Login refused for inactive account '{Email}'.", LogPrivacy.MaskEmail(safeEmail));
             await audit.RecordAsync("Auth.LoginFailed", actorUserId: null, actorName: safeEmail,
                 summary: $"Login refused for inactive account '{safeEmail}'");
             return StatusCode(StatusCodes.Status403Forbidden, new
@@ -57,7 +57,7 @@ public class AuthController(
         if (user is null)
         {
             var safeEmail = SanitizeEmail(dto.Email);
-            logger.LogWarning("Failed login attempt for '{Email}'.", safeEmail);
+            logger.LogWarning("Failed login attempt for '{Email}'.", LogPrivacy.MaskEmail(safeEmail));
             await audit.RecordAsync("Auth.LoginFailed", actorUserId: null, actorName: safeEmail,
                 summary: $"Failed login for '{safeEmail}'");
             return Unauthorized(new { message = "Invalid email or password." });
@@ -66,7 +66,7 @@ public class AuthController(
         var pair = await auth.CreateTokenPairAsync(user);
         SetRefreshCookie(pair.RefreshToken, pair.RefreshExpiresAt);
 
-        logger.LogInformation("User '{Email}' logged in.", user.Email);
+        logger.LogInformation("User {UserId} logged in.", user.Id);
         await audit.RecordAsync("Auth.Login", user.Id, user.Name, "User", user.Id, $"'{user.Email}' logged in");
         return Ok(ToResult(pair));
     }

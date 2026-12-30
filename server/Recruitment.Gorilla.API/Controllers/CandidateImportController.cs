@@ -52,7 +52,8 @@ public class CandidateImportController(
 
         async Task<IActionResult> Reject(int status, string message)
         {
-            logger.LogWarning("Rejected JSON import of '{FileName}': {Reason}", fileName, message);
+            // Not the reason: it can quote the entry's own values. The person importing sees it.
+            logger.LogWarning("Rejected JSON import of file {FileIndex} in batch {BatchId} ({Status}).", idx, bId, status);
             await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), new CVUploadProgressEvent(
                 bId, idx, total, fileName, "error", 0, message));
             return StatusCode(status, message);
@@ -99,8 +100,8 @@ public class CandidateImportController(
         }
 
         logger.LogInformation(
-            "Imported JSON entry for '{FileName}' as Draft #{DraftId} stored as {StoredName}.",
-            file.FileName, draft.Id, stored.StoredFileName);
+            "Imported a JSON entry as Draft #{DraftId} stored as {StoredName}.",
+            draft.Id, stored.StoredFileName);
 
         await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), new CVUploadProgressEvent(
             bId, idx, total, file.FileName, "completed", 100, null));

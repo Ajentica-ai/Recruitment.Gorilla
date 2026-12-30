@@ -36,7 +36,7 @@ public class CVUploadController(
         var invalid = CvFileIntake.ValidateBatch(bId, batchName) ?? CvFileIntake.Validate(file);
         if (invalid is not null)
         {
-            logger.LogWarning("Rejected upload '{FileName}': {Reason}", file?.FileName, invalid);
+            logger.LogWarning("Rejected file {FileIndex} of batch {BatchId}: {Reason}", idx, bId, invalid);
             await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), new CVUploadProgressEvent(
                 bId, idx, total, file?.FileName ?? "unknown", "error", 0, invalid));
             return BadRequest(invalid);
@@ -44,7 +44,7 @@ public class CVUploadController(
 
         if (await draftService.ValidateJobOpeningForCallerAsync(roleAppliedOptionId, required: true) is string roleError)
         {
-            logger.LogWarning("Rejected upload '{FileName}': {Reason}", file.FileName, roleError);
+            logger.LogWarning("Rejected file {FileIndex} of batch {BatchId}: {Reason}", idx, bId, roleError);
             await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), new CVUploadProgressEvent(
                 bId, idx, total, file.FileName, "error", 0, roleError));
             return BadRequest(roleError);
@@ -53,7 +53,7 @@ public class CVUploadController(
         var (fileHash, duplicateError) = await intake.CheckDuplicateAsync(file);
         if (duplicateError is not null)
         {
-            logger.LogWarning("Rejected upload '{FileName}': duplicate of an already uploaded CV.", file.FileName);
+            logger.LogWarning("Rejected file {FileIndex} of batch {BatchId}: duplicate of an already uploaded CV.", idx, bId);
             await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), new CVUploadProgressEvent(
                 bId, idx, total, file.FileName, "error", 0, duplicateError));
             return Conflict(duplicateError);
@@ -72,7 +72,7 @@ public class CVUploadController(
         string rawText;
         try
         {
-            (parsed, readFromScan, rawText) = parser.ParseDetailed(fullPath, fileType, UsableOcrText(ocrText, file.FileName));
+            (parsed, readFromScan, rawText) = parser.ParseDetailed(fullPath, fileType, UsableOcrText(ocrText, bId, idx));
         }
         catch (Exception ex)
         {
@@ -85,7 +85,7 @@ public class CVUploadController(
             var unreadableMessage = fileType == "PDF"
                 ? "This PDF could not be read. It may be damaged or password-protected."
                 : "This Word document could not be read. It may be damaged or password-protected.";
-            logger.LogWarning(ex, "Rejected upload '{FileName}': could not be parsed as {FileType}.", file.FileName, fileType);
+            logger.LogWarning(ex, "Rejected file {FileIndex} of batch {BatchId}: could not be parsed as {FileType}.", idx, bId, fileType);
             await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), new CVUploadProgressEvent(
                 bId, idx, total, file.FileName, "error", 0, unreadableMessage));
             return BadRequest(unreadableMessage);
@@ -131,8 +131,8 @@ public class CVUploadController(
             eduDtos, expDtos, readFromScan);
 
         logger.LogInformation(
-            "Parsed & persisted CV '{FileName}' ({FileType}, {Size} bytes) as Draft #{DraftId} stored as {StoredName}.",
-            file.FileName, fileType, file.Length, draftEntity.Id, storedName);
+            "Parsed & persisted a CV ({FileType}, {Size} bytes) as Draft #{DraftId} stored as {StoredName}.",
+            fileType, file.Length, draftEntity.Id, storedName);
 
         // Broadcast successful extraction via SignalR
         await progressNotifier.NotifyProgressAsync(currentUser.UserId?.ToString(), new CVUploadProgressEvent(
@@ -144,11 +144,11 @@ public class CVUploadController(
     /// <summary>The browser's OCR text is a hint for scanned files, so it is capped; anything larger is ignored, not rejected.</summary>
     internal const int MaxOcrTextChars = 200_000;
 
-    private string? UsableOcrText(string? ocrText, string fileName)
+    private string? UsableOcrText(string? ocrText, string batchId, int fileIndex)
     {
         if (string.IsNullOrWhiteSpace(ocrText)) return null;
         if (ocrText.Length <= MaxOcrTextChars) return ocrText;
-        logger.LogWarning("Ignored OCR text for '{FileName}': {Length} characters is over the {Max} limit.", fileName, ocrText.Length, MaxOcrTextChars);
+        logger.LogWarning("Ignored OCR text for file {FileIndex} of batch {BatchId}: {Length} characters is over the {Max} limit.", fileIndex, batchId, ocrText.Length, MaxOcrTextChars);
         return null;
     }
 }

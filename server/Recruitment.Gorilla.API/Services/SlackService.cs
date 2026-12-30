@@ -38,7 +38,7 @@ public class SlackService(
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Failed to enqueue Slack DM to {ToEmail}.", toEmail);
+            logger.LogWarning(ex, "Failed to enqueue Slack DM to {ToEmail}.", LogPrivacy.MaskEmail(toEmail));
         }
     }
 

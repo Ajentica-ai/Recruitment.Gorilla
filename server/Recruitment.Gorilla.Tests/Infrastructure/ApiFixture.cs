@@ -278,6 +278,26 @@ public sealed class ApiFixture : IAsyncLifetime
         };
     }
 
+    /// <summary>A client for a second instance of the API on the same database, and everything that instance logs (#280). Dispose the host.</summary>
+    public (HttpClient Client, IReadOnlyCollection<string> Lines, IDisposable Host) ClientWithLog()
+    {
+        var log = new CapturedLog();
+        var host = _factory.WithWebHostBuilder(b => b.ConfigureServices(s =>
+            s.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider>(log)));
+        return (host.CreateClient(), log.Lines, host);
+    }
+
+    private sealed class CapturedLog : Microsoft.Extensions.Logging.ILoggerProvider, Microsoft.Extensions.Logging.ILogger
+    {
+        public System.Collections.Concurrent.ConcurrentQueue<string> Lines { get; } = new();
+        public Microsoft.Extensions.Logging.ILogger CreateLogger(string categoryName) => this;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId,
+            TState state, Exception? exception, Func<TState, Exception?, string> formatter) => Lines.Enqueue($"{formatter(state, exception)} {exception}");
+        public void Dispose() { }
+    }
+
     /// <summary>Opens a web socket to the API, for the SignalR hub.</summary>
     public Task<System.Net.WebSockets.WebSocket> ConnectWebSocketAsync(string pathAndQuery) =>
         _factory.Server.CreateWebSocketClient().ConnectAsync(new Uri(_factory.Server.BaseAddress, pathAndQuery), CancellationToken.None);

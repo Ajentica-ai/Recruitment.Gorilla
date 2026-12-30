@@ -115,17 +115,15 @@ public class CandidatesController(
 
         if (duplicateExists)
         {
-            logger.LogWarning(
-                "Duplicate candidate email '{Email}' — matches existing candidate{Detail}.",
-                dto.Email, duplicate is not null ? $" {duplicate.Id}" : " (outside caller's access scope)");
+            logger.LogWarning("Candidate not created by user {UserId}: the email matches existing candidate{Detail}.",
+                currentUser.UserId, duplicate is not null ? $" {duplicate.Id}" : " (outside caller's access scope)");
             var message = duplicate is not null
                 ? $"A candidate with email '{duplicate.Email}' already exists."
                 : "A candidate with this email already exists.";
             return Conflict(new DuplicateCandidateDto(message, duplicate));
         }
 
-        logger.LogInformation("Created candidate {Id} ('{Name}') by {ChangedBy}.",
-            created!.Id, created.FullName, currentUser.Name);
+        logger.LogInformation("Created candidate {Id} by user {UserId}.", created!.Id, currentUser.UserId);
         await audit.RecordAsync("Candidate.Created", "Candidate", created.Id,
             $"Created candidate '{created.FullName}' (#{created.Id})");
         await candidateEmails.OnCandidateCreatedAsync(created.Id);
@@ -307,8 +305,8 @@ public class CandidatesController(
         }
         if (entry is null) return NotFound();
 
-        logger.LogInformation("Candidate {Id} status changed to '{Status}' by {ChangedBy}.",
-            id, dto.Status, currentUser.Name);
+        logger.LogInformation("Candidate {Id} status changed to '{Status}' by user {UserId}.",
+            id, dto.Status, currentUser.UserId);
         await audit.RecordAsync("Candidate.StatusChanged", "Candidate", id,
             $"Status changed to '{dto.Status}' (candidate #{id})",
             JsonSerializer.Serialize(new { to = dto.Status }));

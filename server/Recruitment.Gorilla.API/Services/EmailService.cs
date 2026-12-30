@@ -119,7 +119,7 @@ public class EmailService(
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Failed to queue email '{Subject}' to {ToEmail}.", subject, toEmail);
+            logger.LogWarning(ex, "Failed to queue an email to {ToEmail}.", LogPrivacy.MaskEmail(toEmail));
         }
     }
 

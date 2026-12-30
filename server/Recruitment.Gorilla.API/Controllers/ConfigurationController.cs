@@ -90,7 +90,7 @@ public class ConfigurationController(
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Test email to {ToEmail} failed.", dto.ToEmail);
+            logger.LogWarning(ex, "Test email to {ToEmail} failed.", LogPrivacy.MaskEmail(dto.ToEmail));
             return Ok(new TestEmailResultDto(false, ex.Message));
         }
     }
@@ -152,7 +152,7 @@ public class ConfigurationController(
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Test Slack DM to {ToEmail} failed.", toEmail);
+            logger.LogWarning(ex, "Test Slack DM to {ToEmail} failed.", LogPrivacy.MaskEmail(toEmail));
             return Ok(new TestSlackResultDto(false, ex.Message));
         }
     }

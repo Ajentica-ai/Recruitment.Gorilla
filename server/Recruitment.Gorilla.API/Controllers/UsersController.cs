@@ -24,8 +24,8 @@ public class UsersController(
         var result = await users.CreateAsync(dto, currentUser.UserId ?? 0);
         if (result.Error is not null) return BadRequest(new { message = result.Error });
 
-        logger.LogInformation("Super Admin {By} created user {Id} ('{Email}').",
-            currentUser.UserId, result.User!.Id, result.User.Email);
+        logger.LogInformation("Super Admin {By} created user {Id}.",
+            currentUser.UserId, result.User!.Id);
         await audit.RecordAsync("User.Created", "User", result.User.Id,
             $"Created user '{result.User.Email}' (#{result.User.Id})");
         return Ok(result.User);

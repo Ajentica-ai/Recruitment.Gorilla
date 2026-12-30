@@ -885,3 +885,10 @@
 - 2026-12-30T11:30Z [claude] RG-279 PHASE PLAN→CONSTRUCT @4dd0ccb: plan approved
 - 2026-12-30T11:30Z [claude] RG-279 DONE @4dd0ccb: draft, cancel and CV rows, page filter; dotnet 1419, vitest 576
 - 2026-12-30T11:30Z [claude] RG-279 SIDE-EFFECT @4dd0ccb: pushed the branch and opened a PR onto fix/RG-278/Assignable-users-access
+- 2026-12-30T11:33Z [claude] RG-280 CREATED @6e9a5ca: assigned to FHShubho, set to In Development
+- 2026-12-30T11:33Z [claude] RG-280 DECISION @6e9a5ca: Retention? -> delete log files after 30 days, configurable (user confirmed)
+- 2026-12-30T11:33Z [claude] RG-280 DECISION @6e9a5ca: Mask addresses in the log output too, since error text can quote them
+- 2026-12-30T11:33Z [claude] RG-280 BRANCH @6e9a5ca: fix/RG-280/Personal-data-in-logs off feature/RG-279/Audit-trail-gaps (user confirmed)
+- 2026-12-30T11:33Z [claude] RG-280 PHASE PLAN→CONSTRUCT @6e9a5ca: plan approved
+- 2026-12-30T11:33Z [claude] RG-280 DONE @6e9a5ca: ids and masks, masked output, 30-day cleanup; dotnet 1429
+- 2026-12-30T11:33Z [claude] RG-280 SIDE-EFFECT @6e9a5ca: pushed the branch and opened a PR onto feature/RG-279/Audit-trail-gaps
