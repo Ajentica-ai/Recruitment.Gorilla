@@ -219,6 +219,10 @@ namespace Recruitment.Gorilla.API.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
 
+                    b.Property<string>("ReferenceSource")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
                     b.Property<string>("RelevantExperience")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -246,6 +250,8 @@ namespace Recruitment.Gorilla.API.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerUserId");
+
+                    b.HasIndex("ReferenceEmployeeId");
 
                     b.HasIndex("RoleAppliedOptionId");
 
@@ -971,6 +977,36 @@ namespace Recruitment.Gorilla.API.Migrations
                             Name = "Standard 12-Criterion Rubric",
                             UpdatedAt = new DateTime(2026, 6, 29, 0, 0, 0, 0, DateTimeKind.Utc)
                         });
+                });
+
+            modelBuilder.Entity("Recruitment.Gorilla.API.Models.HrDirectorySetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ApiKeyEncrypted")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<string>("BaseUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("UpdatedByUserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("HrDirectorySettings");
                 });
 
             modelBuilder.Entity("Recruitment.Gorilla.API.Models.Interview", b =>

@@ -39,6 +39,12 @@ export interface SearchableDropdownProps<T = number | string> {
    * anywhere else, or the summary names the wrong thing.
    */
   itemNoun?: string;
+  /** Called with what is typed, for options that come from a server search. */
+  onQueryChange?: (query: string) => void;
+  /** The options already are the matches; filtering them here again would hide fuzzy ones. */
+  disableClientFilter?: boolean;
+  /** Shows that options are on their way, in place of the empty message. */
+  loading?: boolean;
 }
 
 export default function SearchableDropdown<T = number | string>({
@@ -57,6 +63,9 @@ export default function SearchableDropdown<T = number | string>({
   emptyMessage = 'No matches found',
   renderOption,
   itemNoun = 'skills',
+  onQueryChange,
+  disableClientFilter = false,
+  loading = false,
 }: SearchableDropdownProps<T>) {
   const autoId = useId();
   const inputId = customId || autoId;
@@ -83,14 +92,14 @@ export default function SearchableDropdown<T = number | string>({
   // Filter options based on direct input query
   const filteredOptions = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return options;
+    if (!q || disableClientFilter) return options;
     return options.filter((o) => {
       const matchName = o.name.toLowerCase().includes(q);
       const matchLabel = o.label ? o.label.toLowerCase().includes(q) : false;
       const matchSubtitle = o.subtitle ? o.subtitle.toLowerCase().includes(q) : false;
       return matchName || matchLabel || matchSubtitle;
     });
-  }, [options, query]);
+  }, [options, query, disableClientFilter]);
 
   // Click outside handler
   useEffect(() => {
@@ -282,6 +291,7 @@ export default function SearchableDropdown<T = number | string>({
           }}
           onChange={(e) => {
             setQuery(e.target.value);
+            onQueryChange?.(e.target.value);
             if (!open) setOpen(true);
           }}
           aria-invalid={isInvalid || undefined}
@@ -352,7 +362,7 @@ export default function SearchableDropdown<T = number | string>({
             {filteredOptions.length === 0 ? (
               <div className="dropdown-popover__empty">
                 <Search size={15} className="dropdown-popover__empty-icon" />
-                <span>{emptyMessage}</span>
+                <span>{loading ? 'Searching…' : emptyMessage}</span>
               </div>
             ) : (
               filteredOptions.map((option, idx) => {

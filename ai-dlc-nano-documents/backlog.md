@@ -1,5 +1,6 @@
 # Backlog
 <!-- Out-of-scope findings, newest first. Delete a line when it is resolved. -->
+- [2026-12-30] client/ReadOnlyCandidateProfile - CATEGORY_LABEL has `:s*` for `:\s*`, so "Tools:selenium" shows "elenium" (found: RG-157)
 - [2026-11-23] ci/deploy - recruitment-deploy.sh admin_state guard is obsolete after #265, remove it (found: RG-265)
 - [2026-11-17] CVUploadController - CurrentTitle falls back to the file name, so a numbered or generated name becomes the job title (found: RG-260)
 - [2026-11-11] backend/CVParserService - inline header splits on every hyphen, so "Full-Stack Developer - Acme (dates)" mis-splits (found: RG-259)

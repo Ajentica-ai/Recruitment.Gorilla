@@ -40,7 +40,8 @@ The core profile. Holds a **denormalized `CurrentStatus`** for fast list queries
 | IsReferred | bool | default false |
 | ReferenceName | varchar(200) | nullable; required when IsReferred |
 | ReferenceEmail | varchar(200) | nullable; required (+valid) when IsReferred |
-| ReferenceEmployeeId | varchar(100) | nullable |
+| ReferenceEmployeeId | varchar(100) | nullable; GorillaHR's employee ID when picked from the directory (#157). Indexed |
+| ReferenceSource | varchar(20) | nullable; `Directory`, `DirectoryUnverified` or `Manual`, set by the server (#157). See [hr-employee-directory-referrer-lookup.md](specs/hr-employee-directory-referrer-lookup.md) |
 | CurrentStatus | varchar(100) | required; mirrors latest StatusHistory.Status |
 | BatchId | varchar(100) | nullable; links to upload batch |
 | BatchName | varchar(255) | nullable; intake batch label (e.g. "Q3 Senior Engineering Intake") |

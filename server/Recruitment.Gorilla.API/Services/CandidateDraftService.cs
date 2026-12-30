@@ -13,7 +13,8 @@ public class CandidateDraftService(
     AuditService audit,
     CurrentUser currentUser,
     IWebHostEnvironment env,
-    ILogger<CandidateDraftService> logger)
+    ILogger<CandidateDraftService> logger,
+    EmployeeDirectoryService? directory = null)
 {
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
@@ -465,6 +466,7 @@ public class CandidateDraftService(
             ReferenceName = dto.ReferenceName?.Trim(),
             ReferenceEmail = dto.ReferenceEmail?.Trim(),
             ReferenceEmployeeId = dto.ReferenceEmployeeId?.Trim(),
+            ReferenceSource = await CandidateService.ReferenceSourceAsync(directory, dto.IsReferred, dto.ReferenceEmployeeId, dto.ReferenceEmail),
             CurrentStatus = "Uploaded",
             BatchId = draft.BatchId,
             BatchName = draft.BatchName,

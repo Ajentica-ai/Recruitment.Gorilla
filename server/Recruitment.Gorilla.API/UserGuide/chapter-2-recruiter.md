@@ -119,6 +119,10 @@ Select a candidate to open their profile:
   skills, summary, education and work experience. Each part has its own **Edit** link.
 - **Offer & Compensation:** appears once the candidate is recommended. See [2.8](#28-offers).
 
+**Referred by an employee:** tick it in the contact details and enter who referred the candidate. If your
+company has connected its employee directory, search for the person and pick them instead; use **Enter
+manually** for anyone who is not in it.
+
 **Status history** opens the full timeline, newest first. Each entry shows the status, when and
 who changed it, the comment and any details (task, submission link, interview time, tags and
 panel). **Advance Stage** opens Add status from here.

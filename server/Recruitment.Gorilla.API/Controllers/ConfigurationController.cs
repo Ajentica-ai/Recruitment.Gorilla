@@ -19,6 +19,8 @@ public class ConfigurationController(
     CandidateEmailService candidateEmails,
     SlackSettingsService slackSettings,
     SlackService slackService,
+    HrDirectorySettingsService hrDirectorySettings,
+    EmployeeDirectoryService employeeDirectory,
     CurrentUser currentUser,
     AuditService audit,
     ILogger<ConfigurationController> logger) : ControllerBase
@@ -154,6 +156,25 @@ public class ConfigurationController(
             return Ok(new TestSlackResultDto(false, ex.Message));
         }
     }
+
+    // ----- Employee directory (#157, SuperAdmin only: it holds a credential) -----
+
+    [Authorize(Roles = Roles.SuperAdmin)]
+    [HttpGet("hr-directory")]
+    public async Task<IActionResult> GetHrDirectorySettings() => Ok(await hrDirectorySettings.GetAsync());
+
+    [Authorize(Roles = Roles.SuperAdmin)]
+    [HttpPut("hr-directory")]
+    public async Task<IActionResult> SaveHrDirectorySettings([FromBody] UpsertHrDirectorySettingsDto dto)
+    {
+        if (await hrDirectorySettings.SaveAsync(dto, currentUser.UserId) is string error) return BadRequest(new { message = error });
+        logger.LogInformation("Employee directory settings updated by user {UserId}.", currentUser.UserId);
+        return Ok(await hrDirectorySettings.GetAsync());
+    }
+
+    [Authorize(Roles = Roles.SuperAdmin)]
+    [HttpPost("hr-directory/test")]
+    public async Task<IActionResult> TestHrDirectory() => Ok(await employeeDirectory.TestAsync());
 
     // ----- Role Applied -----
 

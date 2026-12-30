@@ -19,6 +19,7 @@ import AddStatusModal from '../components/AddStatusModal';
 import RescheduleInterviewModal from '../components/RescheduleInterviewModal';
 import CancelInterviewModal from '../components/CancelInterviewModal';
 import CandidatePipelineStepper from '../components/CandidatePipelineStepper';
+import ReferrerLookupField from '../components/ReferrerLookupField';
 import { SearchableSelect, SearchableMultiSelect } from '../components/SearchableSelect';
 import { StatusBadge } from '../components/StatusBadge';
 import { useToast } from '../components/ToastStack';
@@ -693,34 +694,17 @@ function ProfileEditor({
           <CheckboxField id="is-referred-edit" label="Referred by an employee" checked={form.isReferred} onCheckedChange={(checked) => setForm((f) => ({ ...f, isReferred: checked }))} />
         </div>
         {form.isReferred && (
-          <>
-            <div className="col-span-12 md:col-span-6">
-              <Label>Reference name <Req /></Label>
-              <Input
-                value={form.referenceName ?? ''}
-                onChange={(e) => { set('referenceName', e.target.value); clearFE('referenceName'); }}
-                aria-invalid={!!fieldErrors.referenceName || undefined}
-              />
-              {fieldErrors.referenceName ? <p className="text-[length:var(--text-sm)] text-[var(--danger-text)]">{fieldErrors.referenceName}</p> : null}
-            </div>
-            <div className="col-span-12 md:col-span-6">
-              <Label>Reference email <Req /></Label>
-              <Input
-                type="email"
-                value={form.referenceEmail ?? ''}
-                onChange={(e) => { set('referenceEmail', e.target.value); clearFE('referenceEmail'); }}
-                aria-invalid={!!fieldErrors.referenceEmail || undefined}
-              />
-              {fieldErrors.referenceEmail ? <p className="text-[length:var(--text-sm)] text-[var(--danger-text)]">{fieldErrors.referenceEmail}</p> : null}
-            </div>
-            <div className="col-span-12 md:col-span-6">
-              <Label>Employee ID</Label>
-              <Input
-                value={form.referenceEmployeeId ?? ''}
-                onChange={(e) => set('referenceEmployeeId', e.target.value)}
-              />
-            </div>
-          </>
+          <div className="col-span-12">
+            <ReferrerLookupField
+              value={{ name: form.referenceName ?? '', email: form.referenceEmail ?? '', employeeId: form.referenceEmployeeId ?? '' }}
+              onChange={(r) => {
+                setForm((f) => ({ ...f, referenceName: r.name, referenceEmail: r.email, referenceEmployeeId: r.employeeId }));
+                clearFE('referenceName');
+                clearFE('referenceEmail');
+              }}
+              errors={{ name: fieldErrors.referenceName, email: fieldErrors.referenceEmail }}
+            />
+          </div>
         )}
       </div>
       </fieldset>

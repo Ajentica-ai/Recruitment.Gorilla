@@ -7,7 +7,7 @@ namespace Recruitment.Gorilla.API.Services;
 
 public class CandidateService(
     AppDbContext db, IWebHostEnvironment env, NotificationService notificationService, IConfiguration config,
-    PanelAutoShareService panelAutoShare)
+    PanelAutoShareService panelAutoShare, EmployeeDirectoryService? directory = null)
 {
     private const string Uploaded = "Uploaded";
     private const string TechnicalAssessment = "Technical Assessment";
@@ -505,6 +505,7 @@ public class CandidateService(
             ReferenceName = dto.IsReferred ? dto.ReferenceName : null,
             ReferenceEmail = dto.IsReferred ? dto.ReferenceEmail : null,
             ReferenceEmployeeId = dto.IsReferred ? dto.ReferenceEmployeeId : null,
+            ReferenceSource = await ReferenceSourceAsync(directory, dto.IsReferred, dto.ReferenceEmployeeId, dto.ReferenceEmail),
             RoleAppliedOptionId = dto.RoleAppliedOptionId,
             SourceOptionId = dto.SourceOptionId,
             SourceDetail = CleanText(dto.SourceDetail),
@@ -684,6 +685,11 @@ public class CandidateService(
         candidate.HackerRankUrl = dto.HackerRankUrl;
         candidate.GitLabUrl = dto.GitLabUrl;
         candidate.AppliedRole = dto.AppliedRole;
+        // Asked again only when the referrer changed: editing a phone number while the directory is down must not turn
+        // a confirmed referral into an unconfirmed one (#157).
+        if (candidate.IsReferred != dto.IsReferred || (dto.IsReferred &&
+            (candidate.ReferenceEmployeeId != dto.ReferenceEmployeeId || candidate.ReferenceEmail != dto.ReferenceEmail)))
+            candidate.ReferenceSource = await ReferenceSourceAsync(directory, dto.IsReferred, dto.ReferenceEmployeeId, dto.ReferenceEmail);
         candidate.IsReferred = dto.IsReferred;
         candidate.ReferenceName = dto.IsReferred ? dto.ReferenceName : null;
         candidate.ReferenceEmail = dto.IsReferred ? dto.ReferenceEmail : null;
@@ -919,8 +925,16 @@ public class CandidateService(
         c.HackerRankUrl,
         c.GitLabUrl,
         c.Educations.Select(ed => new CandidateEducationDto(ed.Id, ed.Degree, ed.Institution, ed.GraduationYear, ed.Cgpa)).ToList(),
-        c.Experiences.Select(ex => new CandidateExperienceDto(ex.Id, ex.JobTitle, ex.Company, ex.Duration, ex.Description)).ToList()
+        c.Experiences.Select(ex => new CandidateExperienceDto(ex.Id, ex.JobTitle, ex.Company, ex.Duration, ex.Description)).ToList(),
+        c.ReferenceSource
     );
+
+    /// <summary>Where a referral being saved came from (#157). Null when the candidate was not referred.</summary>
+    internal static async Task<string?> ReferenceSourceAsync(
+        EmployeeDirectoryService? directory, bool isReferred, string? employeeId, string? email) =>
+        !isReferred ? null
+        : directory is not null ? await directory.VerifyAsync(employeeId, email)
+        : string.IsNullOrWhiteSpace(employeeId) ? ReferenceSources.Manual : ReferenceSources.DirectoryUnverified;
 
     /// <summary>
     /// Maps a status-history entry to its DTO, attaching the linked interview id and its

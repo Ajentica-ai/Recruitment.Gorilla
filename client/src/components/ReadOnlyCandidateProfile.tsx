@@ -29,6 +29,7 @@ import ExperienceDescription from './ExperienceDescription';
 import { skillColorClass } from '../utils/skillColors';
 import { externalUrl } from '../utils/externalUrl';
 import CvPreviewDialog, { type CvPreview } from './CvPreviewDialog';
+import ReferrerLookupField, { useReferrer } from './ReferrerLookupField';
 import SearchableDropdown, { SearchableMultiSelect } from './SearchableSelect';
 import type { CandidateDetail, UpdateCandidatePayload } from '../types';
 import { Button } from '@/components/ui/button';
@@ -92,9 +93,11 @@ interface ContactTileProps {
   value?: string | null;
   href?: string;
   allowCopy?: boolean;
+  /** A quiet line under the value. */
+  note?: string;
 }
 
-function ContactTile({ icon, label, value, href, allowCopy = false }: ContactTileProps) {
+function ContactTile({ icon, label, value, href, allowCopy = false, note }: ContactTileProps) {
   const [copied, setCopied] = useState(false);
 
   const displayVal = value?.trim() || '—';
@@ -135,6 +138,7 @@ function ContactTile({ icon, label, value, href, allowCopy = false }: ContactTil
             </button>
           )}
         </div>
+        {note && <span className="text-[length:var(--text-xs)] text-muted-foreground">{note}</span>}
       </div>
     </div>
   );
@@ -171,6 +175,9 @@ export default function ReadOnlyCandidateProfile({
   const [loadingPreviewId, setLoadingPreviewId] = useState<number | null>(null);
   const previewUrlRef = useRef<string | null>(null);
   const [summaryExpanded, setSummaryExpanded] = useState(false);
+
+  // Only to say that the referrer has left; the stored details are shown whatever the directory answers (#157).
+  const referrer = useReferrer(candidate.referenceEmployeeId, canEdit && candidate.isReferred && candidate.referenceSource !== 'Manual');
 
   // Inline editing state
   const [editingSection, setEditingSection] = useState<EditableSection>('none');
@@ -724,33 +731,15 @@ export default function ReadOnlyCandidateProfile({
                 />
 
                 {form.isReferred && (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pl-6 pt-1">
-                    <div>
-                      <Label className="text-xs font-semibold">Referrer Name *</Label>
-                      <Input
-                        className="h-8 text-xs bg-card"
-                        value={form.referenceName}
-                        onChange={(e) => setForm((f) => ({ ...f, referenceName: e.target.value }))}
-                      />
-                      {fieldErrors.referenceName && <span className="text-[11px] text-danger">{fieldErrors.referenceName}</span>}
-                    </div>
-                    <div>
-                      <Label className="text-xs font-semibold">Referrer Email *</Label>
-                      <Input
-                        className="h-8 text-xs bg-card"
-                        value={form.referenceEmail}
-                        onChange={(e) => setForm((f) => ({ ...f, referenceEmail: e.target.value }))}
-                      />
-                      {fieldErrors.referenceEmail && <span className="text-[11px] text-danger">{fieldErrors.referenceEmail}</span>}
-                    </div>
-                    <div>
-                      <Label className="text-xs font-semibold">Employee ID</Label>
-                      <Input
-                        className="h-8 text-xs bg-card"
-                        value={form.referenceEmployeeId}
-                        onChange={(e) => setForm((f) => ({ ...f, referenceEmployeeId: e.target.value }))}
-                      />
-                    </div>
+                  <div className="pt-1">
+                    <ReferrerLookupField
+                      value={{ name: form.referenceName, email: form.referenceEmail, employeeId: form.referenceEmployeeId }}
+                      onChange={(r) => {
+                        setForm((f) => ({ ...f, referenceName: r.name, referenceEmail: r.email, referenceEmployeeId: r.employeeId }));
+                        setFieldErrors((fe) => ({ ...fe, referenceName: '', referenceEmail: '' }));
+                      }}
+                      errors={{ name: fieldErrors.referenceName, email: fieldErrors.referenceEmail }}
+                    />
                   </div>
                 )}
               </div>
@@ -806,6 +795,7 @@ export default function ReadOnlyCandidateProfile({
                   icon={<Users size={15} />}
                   label="Referred By"
                   value={`${candidate.referenceName || 'Employee'}${candidate.referenceEmail ? ` (${candidate.referenceEmail})` : ''}`}
+                  note={referrer && !referrer.isActive ? 'No longer at Ajentica' : undefined}
                 />
               )}
             </div>

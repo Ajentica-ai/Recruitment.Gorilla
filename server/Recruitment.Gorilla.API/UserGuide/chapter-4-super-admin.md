@@ -9,6 +9,7 @@ settings and deleting job openings.*
 |---|---|
 | **Users** page | add users, set roles, activate or deactivate, reset passwords |
 | **Email** tab in Configuration | the mail server used for invites and account emails |
+| **Employee directory** tab in Configuration | lets recruiters pick the referring employee from GorillaHR. Enter the address and API key, save, use **Test saved connection**, then switch it on |
 | **Delete** a job opening | Admins can only edit or deactivate openings |
 
 ## 4.2 Managing users

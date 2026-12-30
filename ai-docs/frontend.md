@@ -415,6 +415,9 @@ mutations invalidate the `['config']` prefix so candidate forms refresh too.
 ### External links (`utils/externalUrl.ts`)
 Candidate profile links (LinkedIn, GitHub, portfolio, ...) and timeline submission links are stored as typed or extracted, often without a scheme (`linkedin.com/in/jane`). A bare value used as `href` resolves relative to the current page (`/candidates/linkedin.com/in/jane`), so always render these through `externalUrl(raw)`: it prefixes `https://` to bare links, passes `http(s)://` through, and returns `undefined` for any other scheme (`javascript:`, `data:`) so the link is not rendered.
 
+### Referrer lookup (#157)
+`ReferrerLookupField` is the whole referral block (search, picked employee, or three inputs) in all four forms: `CandidateForm`, the candidate page editor, the inline contact editor and the draft review. `SearchableDropdown` gained `onQueryChange`, `disableClientFilter` and `loading` for it; all are optional.
+
 ### Candidate emails (#15)
 `CandidateEmailsCard` on the candidate page lists sent emails and opens the compose drawer. `AddStatusModal` shows "Email the candidate", ticked by default only when an admin switched the matching template on, and forgets the choice when the status changes. Templates are edited in Configuration, **Candidate emails** (`CandidateEmailsTab`), with a live preview from `lib/mergeTags.ts`.
 
