@@ -1,10 +1,12 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import OfferCard from './OfferCard';
-import { extendOffer, getCandidateOffers, submitOfferForApproval } from '../../services/api';
+import { extendOffer, getCandidateOffers, reviewOfferApproval, submitOfferForApproval } from '../../services/api';
 import type { CandidateDetail, Offer, OfferApproval } from '../../types';
+import { queryKeys } from '@/queryKeys';
+import { watchKeys } from '../../test/staleKeys';
 
 vi.mock('../../auth/AuthContext', () => ({ useAuth: () => ({ isAdminOrAbove: true }) }));
 vi.mock('../../services/api', () => ({
@@ -163,5 +165,26 @@ describe('OfferCard: the dates are the picked days in every timezone (#283)', ()
       new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
     expect(await screen.findByText(shown(2026, 12, 1))).toBeInTheDocument();
     expect(screen.getByText(shown(2026, 11, 20))).toBeInTheDocument();
+  });
+});
+
+describe('OfferCard: the dashboard follows every step (#288)', () => {
+  it.each([
+    ['Request Approval', 'Draft', ['offers']],
+    ['Approve Offer', 'PendingApproval', ['offers']],
+    ['Reject', 'PendingApproval', ['offers']],
+    ['Extend Offer to Candidate', 'Approved', ['kpis', 'offers', 'candidates']],
+  ] as const)('%s', async (button, status, expected) => {
+    vi.clearAllMocks();
+    vi.mocked(getCandidateOffers).mockResolvedValue([offer(status)]);
+    vi.mocked(submitOfferForApproval).mockResolvedValue(offer('PendingApproval'));
+    vi.mocked(reviewOfferApproval).mockResolvedValue(offer('Approved'));
+    vi.mocked(extendOffer).mockResolvedValue(offer('Extended'));
+    const { queryClient } = renderCard();
+    const stale = watchKeys(queryClient, {
+      kpis: queryKeys.dashboard.kpis, offers: queryKeys.dashboard.offerMetrics, candidates: queryKeys.candidates.list({ page: 1 }),
+    });
+    await userEvent.click(await screen.findByRole('button', { name: button }));
+    await waitFor(() => expect(stale()).toEqual(expected));
   });
 });

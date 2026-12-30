@@ -10,6 +10,7 @@ import { addStatus, getNextStatusOptions, getStatusOptions } from '../../service
 import { isStageStagnant } from '../../utils/stagnantStage';
 import { Spinner } from '@/components/ui/spinner';
 import type { CandidateListItem, StatusOption } from '../../types';
+import { queryKeys } from '@/queryKeys';
 
 export interface KanbanBoardProps {
   candidates: CandidateListItem[];
@@ -41,7 +42,7 @@ export default function KanbanBoard({ candidates, isLoading, canWrite }: KanbanB
   const boardRef = useRef<HTMLDivElement>(null);
 
   const { data: statusOptions = [] } = useQuery({
-    queryKey: ['status-options', 'active'],
+    queryKey: queryKeys.options.statuses,
     queryFn: getStatusOptions,
   });
 
@@ -81,19 +82,19 @@ export default function KanbanBoard({ candidates, isLoading, canWrite }: KanbanB
         interviewAt: null,
       }),
     onSuccess: (_, variables) => {
-      void queryClient.invalidateQueries({ queryKey: ['candidates'] });
-      void queryClient.invalidateQueries({ queryKey: ['candidate', variables.candidateId] });
-      void queryClient.invalidateQueries({ queryKey: ['status-options'] });
-      void queryClient.invalidateQueries({ queryKey: ['my-interviews'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.detail(variables.candidateId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.options.statuses });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.mine });
       // Same gap as AddStatusModal's status-change mutation: the dashboard's KPI tiles are keyed
       // off CurrentStatus too, and were going stale after a direct drag-and-drop transition.
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
       addToast(`Candidate moved to '${variables.targetStatus}'.`);
     },
     onError: (err) => {
       addToast(serverErrorMessage(err, 'Status transition failed. Check stage prerequisites.'), 'danger');
       // The card may be in the wrong column by now (#276).
-      void queryClient.invalidateQueries({ queryKey: ['candidates'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all });
     },
   });
 
@@ -207,7 +208,7 @@ export default function KanbanBoard({ candidates, isLoading, canWrite }: KanbanB
           onHide={() => setActiveModalCandidate(null)}
           onAdded={() => {
             setActiveModalCandidate(null);
-            void queryClient.invalidateQueries({ queryKey: ['candidates'] });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all });
           }}
         />
       )}

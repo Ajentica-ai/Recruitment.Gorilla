@@ -3,6 +3,8 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../test/renderWithProviders';
 import EvaluationForm from './EvaluationForm';
+import { queryKeys } from '@/queryKeys';
+import { watchKeys } from '../test/staleKeys';
 
 vi.mock('../services/api', () => ({
   saveEvaluation: vi.fn(),
@@ -201,4 +203,15 @@ describe('EvaluationForm: a draft can always be saved (#191)', () => {
 
     expect(await screen.findByText('Custom A')).toBeInTheDocument();
   });
+});
+
+it('refreshes the history, the report and the dashboard after a save (#288)', async () => {
+  vi.mocked(saveEvaluation).mockResolvedValue({} as never);
+  const { queryClient } = renderWithProviders(<EvaluationForm interviewId={1} evaluation={null} />);
+  const stale = watchKeys(queryClient, {
+    history: queryKeys.interviews.myHistoryPage({ tab: 'completed' }), report: queryKeys.evaluations.report(42),
+    kpis: queryKeys.dashboard.kpis, interview: queryKeys.interviews.detail(1), other: queryKeys.interviews.detail(2),
+  });
+  await userEvent.click(await screen.findByRole('button', { name: /Save draft/i }));
+  await waitFor(() => expect(stale()).toEqual(['history', 'report', 'kpis', 'interview']));
 });

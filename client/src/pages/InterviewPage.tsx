@@ -18,6 +18,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import RescheduleInterviewModal from '../components/RescheduleInterviewModal';
 import CancelInterviewModal from '../components/CancelInterviewModal';
 import { useAuth } from '../auth/AuthContext';
+import { queryKeys } from '@/queryKeys';
 
 const CalendarIcon = () => (
   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -41,13 +42,13 @@ export default function InterviewPage() {
   const interviewId = Number(id);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['interview', interviewId],
+    queryKey: queryKeys.interviews.detail(interviewId),
     queryFn: () => getInterview(interviewId),
     retry: false,
   });
 
   const { data: rubric } = useQuery({
-    queryKey: ['interview-rubric', interviewId],
+    queryKey: queryKeys.interviews.rubric(interviewId),
     queryFn: () => getInterviewEvaluationRubric(interviewId),
     enabled: !!data,
   });
@@ -62,7 +63,7 @@ export default function InterviewPage() {
   // Earlier rounds of this candidate that were shared with the caller. The server decides what is
   // visible (never this interview before the caller has submitted), so this only offers the link.
   const { data: sharedWithMe } = useQuery({
-    queryKey: ['shared-evaluations', 'mine'],
+    queryKey: queryKeys.evaluations.sharedWithMe,
     queryFn: getSharedWithMe,
     retry: false,
   });

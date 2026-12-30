@@ -31,6 +31,7 @@ import {
   jobStatus,
   type JobStatus,
 } from '../utils/jobStatus';
+import { queryKeys } from '@/queryKeys';
 
 const STATUS_OPTIONS: { id: 'all' | JobStatus; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -60,7 +61,7 @@ export default function JobsPage() {
   const [pageSize, setPageSize] = useState(10);
 
   const { data: jobs = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ['pipeline-jobs'],
+    queryKey: queryKeys.jobs,
     queryFn: getPipelineJobs,
   });
 

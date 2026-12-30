@@ -12,6 +12,7 @@ import PageHeader from '../components/common/PageHeader';
 import ScorecardBody from '../components/scorecard/ScorecardBody';
 import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/native-select';
+import { queryKeys } from '@/queryKeys';
 
 /** An interview's scorecards, one interviewer at a time (#165). `?by=<user id>` picks one, so each can be linked to. */
 export default function ScorecardPage() {
@@ -21,14 +22,14 @@ export default function ScorecardPage() {
   const { canWriteCandidates } = useAuth();
 
   const { data: cards, isLoading, error } = useQuery({
-    queryKey: ['scorecards', interviewId],
+    queryKey: queryKeys.interviews.scorecards(interviewId),
     queryFn: () => getScorecards(interviewId),
     retry: false,
   });
   const card = cards?.find((c) => String(c.evaluation.interviewerUserId) === params.get('by')) ?? cards?.[0];
 
   const { data: rubric } = useQuery({
-    queryKey: ['interview-rubric', interviewId],
+    queryKey: queryKeys.interviews.rubric(interviewId),
     queryFn: () => getInterviewEvaluationRubric(interviewId),
     enabled: !!card?.isLegacy,
     retry: false,

@@ -32,6 +32,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { queryKeys } from '@/queryKeys';
 
 /**
  * Roles as pill badges rather than raw Bootstrap `<Badge bg="…">`, which
@@ -78,11 +79,11 @@ export default function UsersPage() {
   const [resetError, setResetError] = useState<string | null>(null);
 
   const { data: users = [], isLoading, isLoadingError, refetch } = useQuery({
-    queryKey: ['users'],
+    queryKey: queryKeys.users,
     queryFn: getUsers,
   });
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['users'] });
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.users });
 
   const saveMutation = useMutation({
     mutationFn: () => {

@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { queryKeys } from '@/queryKeys';
 
 const STATUS: Record<OutboundEmailStatus, { label: string; variant: BadgeVariant }> = {
   Pending: { label: 'Waiting to send', variant: 'info' },
@@ -36,7 +37,7 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
 export default function CandidateEmailsCard({ candidateId, email }: { candidateId: number; email: string }) {
   const [composing, setComposing] = useState(false);
   const { data = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ['candidate-emails', candidateId],
+    queryKey: queryKeys.candidates.emails(candidateId),
     queryFn: () => getCandidateEmails(candidateId),
     // A queued email goes out within seconds, so look again while one is on its way.
     refetchInterval: (q) =>
@@ -86,7 +87,7 @@ function EmailRow({ candidateId, email }: { candidateId: number; email: Candidat
   const resend = useMutation({
     mutationFn: () => resendCandidateEmail(candidateId, email.id),
     onSuccess: (log) => {
-      queryClient.setQueryData(['candidate-emails', candidateId], log);
+      queryClient.setQueryData(queryKeys.candidates.emails(candidateId), log);
       addToast('Email queued again.');
     },
     onError: (err) => addToast(serverErrorMessage(err, 'Could not send that email again.'), 'danger'),
@@ -135,7 +136,7 @@ function ComposeEmail({ candidateId, email, onClose }: { candidateId: number; em
   const [body, setBody] = useState('');
   const [error, setError] = useState('');
 
-  const { data: options = [] } = useQuery({ queryKey: ['candidate-email-options'], queryFn: getCandidateEmailOptions });
+  const { data: options = [] } = useQuery({ queryKey: queryKeys.candidates.emailOptions, queryFn: getCandidateEmailOptions });
 
   const draft = useMutation({
     mutationFn: (key: string) => getCandidateEmailDraft(candidateId, key),
@@ -152,7 +153,7 @@ function ComposeEmail({ candidateId, email, onClose }: { candidateId: number; em
   const send = useMutation({
     mutationFn: () => sendCandidateEmail(candidateId, { templateKey: template || null, subject: subject.trim(), body: body.trim() }),
     onSuccess: (log) => {
-      queryClient.setQueryData(['candidate-emails', candidateId], log);
+      queryClient.setQueryData(queryKeys.candidates.emails(candidateId), log);
       addToast('Email queued.');
       onClose();
     },

@@ -40,6 +40,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { CheckboxField } from '@/components/ui/field';
+import { queryKeys } from '@/queryKeys';
 
 const formatSize = (bytes: number) => `${(bytes / 1024).toFixed(0)} KB`;
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,}$/i;
@@ -245,19 +246,19 @@ export default function ReadOnlyCandidateProfile({
 
   // Lookups for inline editors
   const { data: roleOptions = [] } = useQuery({
-    queryKey: ['role-options', 'active'],
+    queryKey: queryKeys.options.roles,
     queryFn: getActiveRoleOptions,
     enabled: canEdit,
   });
 
   const { data: skillOptions = [] } = useQuery({
-    queryKey: ['skill-options', 'active'],
+    queryKey: queryKeys.options.skills,
     queryFn: getActiveSkillOptions,
     enabled: canEdit,
   });
 
   const { data: sourceOptions = [] } = useQuery({
-    queryKey: ['source-options', 'active'],
+    queryKey: queryKeys.options.sources,
     queryFn: getActiveSourceOptions,
     enabled: canEdit,
   });

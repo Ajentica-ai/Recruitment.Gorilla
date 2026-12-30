@@ -28,6 +28,7 @@ import { CheckboxField } from '@/components/ui/field';
 import { SearchInput } from '@/components/ui/search-input';
 import { candidateHref } from '../utils/searchTerms';
 import { NativeSelect } from '@/components/ui/native-select';
+import { queryKeys } from '@/queryKeys';
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -135,7 +136,7 @@ export default function CandidatesPage() {
   const queryClient = useQueryClient();
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['candidates', { search, status, roleId, skillsCsv, referred, bucket, sort, dir, page, viewMode, batch }],
+    queryKey: queryKeys.candidates.list({ search, status, roleId, skillsCsv, referred, bucket, sort, dir, page, viewMode, batch }),
     queryFn: () =>
       getCandidates({
         search: search || undefined,
@@ -154,18 +155,18 @@ export default function CandidatesPage() {
   });
 
   const { data: statusOptions = [] } = useQuery({
-    queryKey: ['status-options'],
+    queryKey: queryKeys.options.statuses,
     queryFn: getStatusOptions,
   });
 
   // Includes inactive roles, so candidates under a closed opening stay filterable.
   const { data: roleOptions = [] } = useQuery({
-    queryKey: ['candidate-filter-roles'],
+    queryKey: queryKeys.candidates.filterRoles,
     queryFn: getCandidateFilterRoleOptions,
   });
 
   const { data: skillOptions = [] } = useQuery({
-    queryKey: ['skill-options', 'active'],
+    queryKey: queryKeys.options.skills,
     queryFn: getActiveSkillOptions,
   });
 
@@ -178,7 +179,7 @@ export default function CandidatesPage() {
   }, [statusOptions]);
 
   const { data: batchOptionsList = [] } = useQuery({
-    queryKey: ['candidate-batches'],
+    queryKey: queryKeys.candidates.batches,
     queryFn: getCandidateBatches,
   });
 
@@ -200,7 +201,7 @@ export default function CandidatesPage() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => deleteCandidate(id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['candidates'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all });
       setToDelete(null);
     },
   });

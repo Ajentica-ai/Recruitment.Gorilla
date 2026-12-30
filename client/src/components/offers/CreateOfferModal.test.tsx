@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import CreateOfferModal from './CreateOfferModal';
 import { updateOffer } from '../../services/api';
 import type { Offer } from '../../types';
+import { queryKeys } from '@/queryKeys';
+import { watchKeys } from '../../test/staleKeys';
 
 vi.mock('../../services/api', () => ({
   createOffer: vi.fn(),
@@ -68,4 +70,12 @@ describe('CreateOfferModal validation messages (#197)', () => {
 
     expect(updateOffer).toHaveBeenCalledWith(42, 7, expect.objectContaining({ startDate: '2099-06-01', expirationDate: '2099-06-10' }));
   });
+});
+
+it('CreateOfferModal refreshes the dashboard after saving (#288)', async () => {
+  vi.mocked(updateOffer).mockResolvedValue(offer());
+  const { queryClient } = renderModal(offer());
+  const stale = watchKeys(queryClient, { kpis: queryKeys.dashboard.kpis, offers: queryKeys.dashboard.offerMetrics, users: queryKeys.users });
+  await userEvent.click(await screen.findByRole('button', { name: 'Save Changes' }));
+  await waitFor(() => expect(stale()).toEqual(['kpis', 'offers']));
 });

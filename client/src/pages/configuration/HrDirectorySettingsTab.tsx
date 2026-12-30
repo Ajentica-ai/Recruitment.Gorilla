@@ -13,8 +13,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CheckboxField, Field, FieldStack } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { queryKeys } from '@/queryKeys';
 
-const QUERY_KEY = ['config', 'hr-directory'];
+const QUERY_KEY = queryKeys.config.hrDirectory;
 
 /** The connection to the GorillaHR employee directory behind the referrer lookup (#157). Super Admin only. */
 export default function HrDirectorySettingsTab() {
@@ -43,7 +44,7 @@ function SettingsForm({ settings }: { settings: HrDirectorySettings }) {
     mutationFn: () => saveHrDirectorySettings({ enabled, baseUrl: baseUrl.trim() || null, apiKey: apiKey.trim() || null }),
     onSuccess: (fresh) => {
       queryClient.setQueryData(QUERY_KEY, fresh);
-      void queryClient.invalidateQueries({ queryKey: ['referrer-directory'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.referrers.directory });
       setApiKey('');
       test.reset();
       addToast('Employee directory settings saved.');

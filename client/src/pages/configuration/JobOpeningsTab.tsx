@@ -44,6 +44,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { queryKeys } from '@/queryKeys';
 
 /** Active option names, plus the opening's current value so a since-deactivated one still shows. */
 const choices = (options: { name: string }[], current: string) => {
@@ -100,18 +101,18 @@ export default function JobOpeningsTab() {
   const [endDateInvalid, setEndDateInvalid] = useState(false);
 
   const { data: options = [], isLoading, isLoadingError, refetch } = useQuery({
-    queryKey: ['config', 'roles', 'all'],
+    queryKey: queryKeys.config.jobOpenings,
     queryFn: () => getRoleOptions(true),
   });
 
-  const { data: priorityOptions = [] } = useQuery({ queryKey: ['config', 'job-priority', 'active'], queryFn: () => getJobOpeningOptions('priority') });
-  const { data: locationOptions = [] } = useQuery({ queryKey: ['config', 'job-location', 'active'], queryFn: () => getJobOpeningOptions('location') });
-  const { data: departmentOptions = [] } = useQuery({ queryKey: ['config', 'job-department', 'active'], queryFn: () => getJobOpeningOptions('department') });
+  const { data: priorityOptions = [] } = useQuery({ queryKey: queryKeys.config.activeList('job-priority'), queryFn: () => getJobOpeningOptions('priority') });
+  const { data: locationOptions = [] } = useQuery({ queryKey: queryKeys.config.activeList('job-location'), queryFn: () => getJobOpeningOptions('location') });
+  const { data: departmentOptions = [] } = useQuery({ queryKey: queryKeys.config.activeList('job-department'), queryFn: () => getJobOpeningOptions('department') });
 
-  const { data: users = [] } = useQuery({ queryKey: ['recruiter-options'], queryFn: getRecruiterOptions });
+  const { data: users = [] } = useQuery({ queryKey: queryKeys.options.recruiters, queryFn: getRecruiterOptions });
 
   const { data: rubrics = [] } = useQuery({
-    queryKey: ['evaluation-rubrics'],
+    queryKey: queryKeys.evaluations.rubrics,
     queryFn: getEvaluationRubrics,
   });
 
@@ -137,7 +138,7 @@ export default function JobOpeningsTab() {
     return [...eligible, ...legacy];
   }, [users, editing]);
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['config'] });
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.config.all });
 
   const saveMutation = useMutation({
     mutationFn: () => {

@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { SearchInput } from '@/components/ui/search-input';
 import { getMyInterviewHistory } from '@/services/api';
 import type { MyInterviewHistoryRow, MyInterviewTab } from '@/types';
+import { queryKeys } from '@/queryKeys';
 
 const TAB_IDS: MyInterviewTab[] = ['upcoming', 'awaiting', 'submitted', 'cancelled'];
 
@@ -75,7 +76,7 @@ export default function MyInterviewsPage() {
   };
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['my-interview-history', { tab, search, page, pageSize }],
+    queryKey: queryKeys.interviews.myHistoryPage({ tab, search, page, pageSize }),
     queryFn: () => getMyInterviewHistory({ tab: tab as MyInterviewTab, search: search || undefined, page, pageSize }),
     placeholderData: keepPreviousData,
   });

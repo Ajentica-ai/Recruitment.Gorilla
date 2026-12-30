@@ -6,6 +6,7 @@ import { getMyInterviews, getNotifications } from '../../services/api';
 import { useAuth } from '../../auth/AuthContext';
 import { Button } from '@/components/ui/button';
 import { awaitingEvaluation } from './upNextGroups';
+import { queryKeys } from '@/queryKeys';
 
 const greeting = (): string => {
   const h = new Date().getHours();
@@ -70,8 +71,8 @@ export default function DashboardHero({
 }) {
   const { user, canWriteCandidates } = useAuth();
 
-  const { data: interviews } = useQuery({ queryKey: ['my-interviews'], queryFn: getMyInterviews });
-  const { data: notifications } = useQuery({ queryKey: ['notifications'], queryFn: getNotifications });
+  const { data: interviews } = useQuery({ queryKey: queryKeys.interviews.mine, queryFn: getMyInterviews });
+  const { data: notifications } = useQuery({ queryKey: queryKeys.notifications, queryFn: getNotifications });
 
   // Re-render every half minute so "Updated 2m ago" doesn't freeze.
   const [now, setNow] = useState(() => Date.now());

@@ -22,6 +22,7 @@ import {
 import { createEvaluationShares, getEvaluationShareOptions } from '../services/api';
 import { endOfDayIso, formatShareDateTime, serverErrorMessage } from '@/lib/evaluationShares';
 import type { CreateEvaluationSharesPayload, CreateEvaluationSharesResult } from '@/types';
+import { queryKeys } from '@/queryKeys';
 
 export const MAX_NOTE_LENGTH = 500;
 
@@ -55,7 +56,7 @@ export default function ShareEvaluationsDrawer({
   const [formError, setFormError] = useState<string | null>(null);
 
   const { data: options, isLoading } = useQuery({
-    queryKey: ['evaluation-share-options', candidateId],
+    queryKey: queryKeys.evaluations.shareOptions(candidateId),
     queryFn: () => getEvaluationShareOptions(candidateId),
     enabled: open,
   });
@@ -72,8 +73,8 @@ export default function ShareEvaluationsDrawer({
   const mutation = useMutation({
     mutationFn: (payload: CreateEvaluationSharesPayload) => createEvaluationShares(candidateId, payload),
     onSuccess: (result: CreateEvaluationSharesResult) => {
-      void queryClient.invalidateQueries({ queryKey: ['evaluation-shares', candidateId] });
-      void queryClient.invalidateQueries({ queryKey: ['evaluation-share-options', candidateId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.evaluations.shares(candidateId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.evaluations.shareOptions(candidateId) });
       const people = new Set(result.shares.map((s) => s.granteeUserId)).size;
       const parts: string[] = [];
       if (people > 0) parts.push(`Shared with ${people} ${people === 1 ? 'person' : 'people'}.`);

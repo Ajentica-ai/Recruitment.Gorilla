@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { queryKeys } from '@/queryKeys';
 
 export interface Referrer {
   name: string;
@@ -24,7 +25,7 @@ const UNAVAILABLE_HINT = "Employee directory is unavailable. Enter the referrer'
  */
 function useDirectoryConfigured(enabled: boolean): boolean {
   const { data } = useQuery({
-    queryKey: ['referrer-directory'],
+    queryKey: queryKeys.referrers.directory,
     queryFn: () => searchReferrers(''),
     enabled,
     retry: false,
@@ -38,7 +39,7 @@ function useDirectoryConfigured(enabled: boolean): boolean {
 export function useReferrer(employeeId: string | null | undefined, enabled = true): ReferrerOption | null {
   const configured = useDirectoryConfigured(enabled && !!employeeId);
   const { data } = useQuery({
-    queryKey: ['referrer', employeeId],
+    queryKey: queryKeys.referrers.detail(employeeId),
     queryFn: () => getReferrer(employeeId!),
     enabled: enabled && configured && !!employeeId,
     retry: false,
@@ -56,7 +57,7 @@ function useReferrerSearch(query: string) {
 
   const enabled = debounced.length >= MIN_QUERY;
   const { data, isError, isFetching } = useQuery({
-    queryKey: ['referrer-search', debounced],
+    queryKey: queryKeys.referrers.search(debounced),
     queryFn: () => searchReferrers(debounced),
     enabled,
     // The answer already says when the directory is down; asking again would only make the recruiter wait.

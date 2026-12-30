@@ -26,6 +26,7 @@ import {
 import { DURATION_OPTIONS } from '@/lib/interviewOptions';
 import { FUTURE_ONLY_ERROR, PAST_REASON_ERROR, PAST_TIME_NOTE, isPastTime } from '@/lib/backdating';
 import { useOptionalAuth } from '../auth/AuthContext';
+import { queryKeys } from '@/queryKeys';
 
 const Req = () => (
   <span className="text-[var(--danger-text)]" aria-hidden="true">
@@ -85,19 +86,19 @@ export default function RescheduleInterviewModal({
   const [fieldErrors, setFieldErrors] = useState<RescheduleFieldErrors>({});
 
   const { data: schedule, isLoading } = useQuery({
-    queryKey: ['interview-schedule', interviewId],
+    queryKey: queryKeys.interviews.schedule(interviewId),
     queryFn: () => getInterviewSchedule(interviewId),
     enabled: show,
   });
 
   const { data: assignableUsers = [] } = useQuery({
-    queryKey: ['assignable-users'],
+    queryKey: queryKeys.interviews.assignableUsers,
     queryFn: getAssignableUsers,
     enabled: show,
   });
 
   const { data: interviewTypes = [] } = useQuery({
-    queryKey: ['interview-types', 'active'],
+    queryKey: queryKeys.options.interviewTypes,
     queryFn: getActiveInterviewTypes,
     enabled: show,
   });
@@ -139,14 +140,14 @@ export default function RescheduleInterviewModal({
         shareEarlierRoundsWithPanel: shareEarlierRounds,
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['candidates'] });
-      void queryClient.invalidateQueries({ queryKey: ['candidate', candidateId] });
-      void queryClient.invalidateQueries({ queryKey: ['candidate-emails', candidateId] });
-      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      void queryClient.invalidateQueries({ queryKey: ['my-interviews'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      void queryClient.invalidateQueries({ queryKey: ['interview', interviewId] });
-      void queryClient.invalidateQueries({ queryKey: ['interview-schedule', interviewId] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.detail(candidateId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.emails(candidateId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.mine });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.detail(interviewId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.interviews.schedule(interviewId) });
       // Deliberately NOT ['status-options', 'next', candidateId]: moving a booking is not a
       // status change, so the candidate's available next statuses are unchanged. Cancelling
       // does invalidate it, because there the candidate really does move.

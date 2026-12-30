@@ -16,8 +16,9 @@ import { CheckboxField, Field, FieldStack } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
+import { queryKeys } from '@/queryKeys';
 
-const QUERY_KEY = ['config', 'candidate-emails'];
+const QUERY_KEY = queryKeys.config.candidateEmails;
 const CANCELLATION = 'InterviewCancelled';
 
 /** The wording of the emails candidates receive, and which of them are on (#15). */
@@ -73,7 +74,7 @@ function TemplateEditor({ template }: { template: CandidateEmailTemplate }) {
     mutationFn: () => saveCandidateEmailTemplate(template.key, { subject, body, enabled }),
     onSuccess: (fresh) => {
       queryClient.setQueryData(QUERY_KEY, fresh);
-      void queryClient.invalidateQueries({ queryKey: ['candidate-email-options'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.candidates.emailOptions });
       addToast(`${template.name} saved.`);
     },
     onError: (err) => setError(serverErrorMessage(err, 'Could not save the email.')),

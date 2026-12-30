@@ -17,6 +17,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import { queryKeys } from '@/queryKeys';
 
 function GuideRail({
   chapters,
@@ -63,7 +64,7 @@ function GuideRail({
 
 export default function UserGuidePage() {
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['user-guide'],
+    queryKey: queryKeys.userGuide,
     queryFn: getUserGuide,
     staleTime: Infinity,
   });
