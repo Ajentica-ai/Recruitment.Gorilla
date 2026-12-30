@@ -963,3 +963,10 @@
 - 2026-12-30T12:23Z [claude] RG-289 PHASE PLAN→CONSTRUCT @aae255c: plan approved
 - 2026-12-30T12:23Z [claude] RG-289 DONE @aae255c: everything in the panel is reachable, axe clean in both themes; vitest 632
 - 2026-12-30T12:23Z [claude] RG-289 SIDE-EFFECT @aae255c: pushed the branch and opened a PR onto fix/RG-288/Query-keys
+- 2026-12-30T12:25Z [claude] RG-290 CREATED @5b11212: assigned to FHShubho, set to In Development
+- 2026-12-30T12:25Z [claude] RG-290 DECISION @5b11212: Always show Advance where there is no hover; it opens the drawer that lists the allowed next stages
+- 2026-12-30T12:25Z [claude] RG-290 DECISION @5b11212: No drag library: one tap does the job, and the app has no other use for one
+- 2026-12-30T12:25Z [claude] RG-290 BRANCH @5b11212: fix/RG-290/Kanban-touch-advance off fix/RG-289/Notifications-keyboard (user confirmed)
+- 2026-12-30T12:25Z [claude] RG-290 PHASE PLAN→CONSTRUCT @5b11212: plan approved
+- 2026-12-30T12:25Z [claude] RG-290 DONE @5b11212: Advance works by touch, checked on a phone viewport; vitest 632, e2e 2
+- 2026-12-30T12:25Z [claude] RG-290 SIDE-EFFECT @5b11212: pushed the branch and opened a PR onto fix/RG-289/Notifications-keyboard

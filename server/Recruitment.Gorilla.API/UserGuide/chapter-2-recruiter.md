@@ -108,6 +108,8 @@ Switch to **Board** to see one column per pipeline stage:
 
 ![Board view](images/02-candidates-board.png)
 
+On a phone or tablet, cards cannot be dragged. Tap **Advance** on a card and choose the next stage.
+
 **Drag a card** to another column to change its status. If the new status needs more details
 (for example an interview time), the **Add status** panel opens. A move that the pipeline does
 not allow is refused with a message.
