@@ -821,3 +821,10 @@
 - 2026-12-30T09:16Z [claude] RG-269 BRANCH @20c6250: fix/RG-269/Validate-draft-approval off fix/RG-268 (user confirmed)
 - 2026-12-30T09:16Z [claude] RG-269 PHASE PLAN→CONSTRUCT @20c6250: plan approved
 - 2026-12-30T09:34Z [claude] RG-269 DONE @20c6250: create rules, limits and duplicate check on approval, bulk lists skips; dotnet 1366, vitest 571
+- 2026-12-30T11:15Z [claude] RG-270 CREATED @bed8594: assigned to FHShubho, set to In Development
+- 2026-12-30T11:15Z [claude] RG-270 DECISION @bed8594: One shared validator with draft save and approval (#269)
+- 2026-12-30T11:15Z [claude] RG-270 DECISION @bed8594: Limits count the trimmed value, so the trimmed value is stored
+- 2026-12-30T11:15Z [claude] RG-270 BRANCH @bed8594: fix/RG-270/Candidate-field-limits off origin/develop (user confirmed)
+- 2026-12-30T11:15Z [claude] RG-270 PHASE PLAN→CONSTRUCT @bed8594: plan approved
+- 2026-12-30T11:15Z [claude] RG-270 DONE @bed8594: shared length checks on create, update, status; dotnet 1384, vitest 572
+- 2026-12-30T11:15Z [claude] RG-270 SIDE-EFFECT @bed8594: pushed the branch and opened a PR onto develop

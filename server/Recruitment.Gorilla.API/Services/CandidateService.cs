@@ -381,6 +381,11 @@ public class CandidateService(
         if (RequiresComment(dto.Status) && string.IsNullOrWhiteSpace(dto.Comment))
             return $"{dto.Status} requires a comment.";
 
+        if (CandidateFieldLimits.FirstTooLong(
+                ("Task details", dto.TaskDetails, CandidateFieldLimits.StatusText),
+                ("Submission link", dto.SubmissionUrl, CandidateFieldLimits.StatusText)) is string tooLong)
+            return tooLong;
+
         if (dto.Status == TechnicalAssessment)
         {
             if (string.IsNullOrWhiteSpace(dto.Comment))
@@ -410,6 +415,9 @@ public class CandidateService(
                 var backdateError = BackdatedInterview.Check(
                     interviewAtUtc, canBackdate, dto.Comment, createdAt, followsAt, followsName);
                 if (backdateError is not null) return backdateError;
+                // The comment is also stored as the booking's reason, which is shorter than a comment may be.
+                if (CandidateFieldLimits.FirstTooLong(("Reason", dto.Comment, CandidateFieldLimits.StatusText)) is string longReason)
+                    return longReason;
             }
 
             if (dto.InterviewerUserIds is not { Count: > 0 })
@@ -469,6 +477,7 @@ public class CandidateService(
     public async Task<(CandidateDetailDto? Created, CandidateListItemDto? Duplicate, bool DuplicateExists, string? Error)> CreateAsync(
         CreateCandidateDto dto, int? ownerUserId, string? changedBy, int? scopeUserId = null)
     {
+        dto = dto with { Email = dto.Email.Trim() }; // Validation accepts surrounding spaces; the duplicate check must not miss for them.
         if (scopeUserId is int scopeUid && dto.RoleAppliedOptionId is int newRoleId &&
             !await IsAssignedToRoleAsync(newRoleId, scopeUid))
             return (null, null, false, "You are not assigned to this job opening.");
@@ -485,26 +494,26 @@ public class CandidateService(
 
         var candidate = new Candidate
         {
-            FullName = dto.FullName,
+            FullName = dto.FullName.Trim(),
             Email = dto.Email,
-            Phone = dto.Phone,
-            CurrentTitle = dto.CurrentTitle,
+            Phone = dto.Phone?.Trim(),
+            CurrentTitle = dto.CurrentTitle?.Trim(),
             RelevantExperience = dto.RelevantExperience.Trim(),
             Skills = dto.Skills,
             Summary = dto.Summary,
-            LinkedInUrl = dto.LinkedInUrl,
-            GithubUrl = dto.GithubUrl,
-            PortfolioUrl = dto.PortfolioUrl,
-            Location = dto.Location,
-            LeetCodeUrl = dto.LeetCodeUrl,
-            CodeforcesUrl = dto.CodeforcesUrl,
-            HackerRankUrl = dto.HackerRankUrl,
-            GitLabUrl = dto.GitLabUrl,
-            AppliedRole = dto.AppliedRole,
+            LinkedInUrl = dto.LinkedInUrl?.Trim(),
+            GithubUrl = dto.GithubUrl?.Trim(),
+            PortfolioUrl = dto.PortfolioUrl?.Trim(),
+            Location = dto.Location?.Trim(),
+            LeetCodeUrl = dto.LeetCodeUrl?.Trim(),
+            CodeforcesUrl = dto.CodeforcesUrl?.Trim(),
+            HackerRankUrl = dto.HackerRankUrl?.Trim(),
+            GitLabUrl = dto.GitLabUrl?.Trim(),
+            AppliedRole = dto.AppliedRole?.Trim(),
             IsReferred = dto.IsReferred,
-            ReferenceName = dto.IsReferred ? dto.ReferenceName : null,
-            ReferenceEmail = dto.IsReferred ? dto.ReferenceEmail : null,
-            ReferenceEmployeeId = dto.IsReferred ? dto.ReferenceEmployeeId : null,
+            ReferenceName = dto.IsReferred ? dto.ReferenceName?.Trim() : null,
+            ReferenceEmail = dto.IsReferred ? dto.ReferenceEmail?.Trim() : null,
+            ReferenceEmployeeId = dto.IsReferred ? dto.ReferenceEmployeeId?.Trim() : null,
             ReferenceSource = await ReferenceSourceAsync(directory, dto.IsReferred, dto.ReferenceEmployeeId, dto.ReferenceEmail),
             RoleAppliedOptionId = dto.RoleAppliedOptionId,
             SourceOptionId = dto.SourceOptionId,
@@ -519,10 +528,10 @@ public class CandidateService(
             {
                 candidate.Educations.Add(new CandidateEducation
                 {
-                    Degree = ed.Degree,
-                    Institution = ed.Institution,
-                    GraduationYear = ed.GraduationYear,
-                    Cgpa = ed.Cgpa
+                    Degree = ed.Degree.Trim(),
+                    Institution = ed.Institution.Trim(),
+                    GraduationYear = ed.GraduationYear?.Trim(),
+                    Cgpa = ed.Cgpa?.Trim()
                 });
             }
         }
@@ -533,10 +542,10 @@ public class CandidateService(
             {
                 candidate.Experiences.Add(new CandidateExperience
                 {
-                    JobTitle = ex.JobTitle,
-                    Company = ex.Company,
-                    Duration = ex.Duration,
-                    Description = ex.Description
+                    JobTitle = ex.JobTitle.Trim(),
+                    Company = ex.Company.Trim(),
+                    Duration = ex.Duration?.Trim(),
+                    Description = ex.Description?.Trim()
                 });
             }
         }
@@ -649,6 +658,7 @@ public class CandidateService(
     public async Task<(CandidateDetailDto? Updated, string? Error)> UpdateAsync(
         int id, UpdateCandidateDto dto, int? ownerUserId = null)
     {
+        dto = dto with { Email = dto.Email.Trim() };
         var candidate = await ApplyAccess(db.Candidates.Include(x => x.CandidateSkills), ownerUserId)
             .FirstOrDefaultAsync(x => x.Id == id);
 
@@ -674,31 +684,31 @@ public class CandidateService(
             await db.Candidates.AnyAsync(c => c.Id != id && c.Email == dto.Email))
             return (null, DuplicateEmailError);
 
-        candidate.FullName = dto.FullName;
+        candidate.FullName = dto.FullName.Trim();
         candidate.Email = dto.Email;
-        candidate.Phone = dto.Phone;
-        candidate.CurrentTitle = dto.CurrentTitle;
+        candidate.Phone = dto.Phone?.Trim();
+        candidate.CurrentTitle = dto.CurrentTitle?.Trim();
         candidate.RelevantExperience = dto.RelevantExperience.Trim();
         candidate.Skills = dto.Skills;
         candidate.Summary = dto.Summary;
-        candidate.LinkedInUrl = dto.LinkedInUrl;
-        candidate.GithubUrl = dto.GithubUrl;
-        candidate.PortfolioUrl = dto.PortfolioUrl;
-        candidate.Location = dto.Location;
-        candidate.LeetCodeUrl = dto.LeetCodeUrl;
-        candidate.CodeforcesUrl = dto.CodeforcesUrl;
-        candidate.HackerRankUrl = dto.HackerRankUrl;
-        candidate.GitLabUrl = dto.GitLabUrl;
-        candidate.AppliedRole = dto.AppliedRole;
+        candidate.LinkedInUrl = dto.LinkedInUrl?.Trim();
+        candidate.GithubUrl = dto.GithubUrl?.Trim();
+        candidate.PortfolioUrl = dto.PortfolioUrl?.Trim();
+        candidate.Location = dto.Location?.Trim();
+        candidate.LeetCodeUrl = dto.LeetCodeUrl?.Trim();
+        candidate.CodeforcesUrl = dto.CodeforcesUrl?.Trim();
+        candidate.HackerRankUrl = dto.HackerRankUrl?.Trim();
+        candidate.GitLabUrl = dto.GitLabUrl?.Trim();
+        candidate.AppliedRole = dto.AppliedRole?.Trim();
         // Asked again only when the referrer changed: editing a phone number while the directory is down must not turn
         // a confirmed referral into an unconfirmed one (#157).
         if (candidate.IsReferred != dto.IsReferred || (dto.IsReferred &&
             (candidate.ReferenceEmployeeId != dto.ReferenceEmployeeId || candidate.ReferenceEmail != dto.ReferenceEmail)))
             candidate.ReferenceSource = await ReferenceSourceAsync(directory, dto.IsReferred, dto.ReferenceEmployeeId, dto.ReferenceEmail);
         candidate.IsReferred = dto.IsReferred;
-        candidate.ReferenceName = dto.IsReferred ? dto.ReferenceName : null;
-        candidate.ReferenceEmail = dto.IsReferred ? dto.ReferenceEmail : null;
-        candidate.ReferenceEmployeeId = dto.IsReferred ? dto.ReferenceEmployeeId : null;
+        candidate.ReferenceName = dto.IsReferred ? dto.ReferenceName?.Trim() : null;
+        candidate.ReferenceEmail = dto.IsReferred ? dto.ReferenceEmail?.Trim() : null;
+        candidate.ReferenceEmployeeId = dto.IsReferred ? dto.ReferenceEmployeeId?.Trim() : null;
         candidate.RoleAppliedOptionId = dto.RoleAppliedOptionId;
         candidate.SourceOptionId = dto.SourceOptionId;
         candidate.SourceDetail = CleanText(dto.SourceDetail);
@@ -712,10 +722,10 @@ public class CandidateService(
             {
                 candidate.Educations.Add(new CandidateEducation
                 {
-                    Degree = ed.Degree,
-                    Institution = ed.Institution,
-                    GraduationYear = ed.GraduationYear,
-                    Cgpa = ed.Cgpa
+                    Degree = ed.Degree.Trim(),
+                    Institution = ed.Institution.Trim(),
+                    GraduationYear = ed.GraduationYear?.Trim(),
+                    Cgpa = ed.Cgpa?.Trim()
                 });
             }
         }
@@ -728,10 +738,10 @@ public class CandidateService(
             {
                 candidate.Experiences.Add(new CandidateExperience
                 {
-                    JobTitle = ex.JobTitle,
-                    Company = ex.Company,
-                    Duration = ex.Duration,
-                    Description = ex.Description
+                    JobTitle = ex.JobTitle.Trim(),
+                    Company = ex.Company.Trim(),
+                    Duration = ex.Duration?.Trim(),
+                    Description = ex.Description?.Trim()
                 });
             }
         }
@@ -757,8 +767,8 @@ public class CandidateService(
             CandidateId = id,
             Status = dto.Status,
             Comment = dto.Comment,
-            TaskDetails = dto.TaskDetails,
-            SubmissionUrl = dto.SubmissionUrl,
+            TaskDetails = dto.TaskDetails?.Trim(),
+            SubmissionUrl = dto.SubmissionUrl?.Trim(),
             InterviewAt = dto.InterviewAt,
             ChangedBy = changedBy ?? dto.ChangedBy ?? "Unknown",
         };

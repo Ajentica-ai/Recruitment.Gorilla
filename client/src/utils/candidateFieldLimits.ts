@@ -1,4 +1,4 @@
-/** The longest value each candidate field can hold. The server has the same numbers in CandidateFieldLimits.cs (#269). */
+/** The longest value each candidate field can hold. The server has the same numbers in CandidateFieldLimits.cs (#269, #270). */
 export const FIELD_LIMITS = {
   fullName: 100,
   email: 200,
@@ -13,4 +13,6 @@ export const FIELD_LIMITS = {
   /** Graduation year and CGPA. */
   shortText: 50,
   duration: 100,
+  /** Task details, submission link, and the reason for an interview time in the past. */
+  statusText: 1000,
 } as const;

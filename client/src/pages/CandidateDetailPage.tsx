@@ -37,6 +37,8 @@ import OfferCard from '../components/offers/OfferCard';
 import { useAuth } from '../auth/AuthContext';
 import type { CandidateDetail, UpdateCandidatePayload } from '../types';
 import { Label } from '@/components/ui/label';
+import { FIELD_LIMITS } from '@/utils/candidateFieldLimits';
+import { serverErrorMessage } from '@/lib/evaluationShares';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -133,7 +135,7 @@ export default function CandidateDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ['candidate', candidateId] });
       void queryClient.invalidateQueries({ queryKey: ['candidates'] });
     },
-    onError: () => addToast('Failed to update candidate. Please check your inputs.', 'danger'),
+    onError: (err) => addToast(serverErrorMessage(err, 'Failed to update candidate. Please check your inputs.'), 'danger'),
   });
 
   if (isLoading) return <LoadingPanel label="Loading candidate…" />;
@@ -508,7 +510,7 @@ function ProfileEditor({
       addToast('Profile saved successfully.');
       onSaved();
     },
-    onError: () => addToast('Save failed. Please try again.', 'danger'),
+    onError: (err) => addToast(serverErrorMessage(err, 'Save failed. Please try again.'), 'danger'),
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -537,6 +539,7 @@ function ProfileEditor({
         <div className="col-span-12 md:col-span-6">
           <Label>Full name <Req /></Label>
           <Input
+            maxLength={FIELD_LIMITS.fullName}
             value={form.fullName}
             onChange={(e) => { set('fullName', e.target.value); clearFE('fullName'); }}
             aria-invalid={!!fieldErrors.fullName || undefined}
@@ -546,6 +549,7 @@ function ProfileEditor({
         <div className="col-span-12 md:col-span-6">
           <Label>Email <Req /></Label>
           <Input
+            maxLength={FIELD_LIMITS.email}
             value={form.email}
             onChange={(e) => { set('email', e.target.value); clearFE('email'); }}
             aria-invalid={!!fieldErrors.email || undefined}
@@ -554,11 +558,12 @@ function ProfileEditor({
         </div>
         <div className="col-span-12 md:col-span-6">
           <Label>Phone</Label>
-          <Input value={form.phone ?? ''} onChange={(e) => set('phone', e.target.value)} />
+          <Input maxLength={FIELD_LIMITS.phone} value={form.phone ?? ''} onChange={(e) => set('phone', e.target.value)} />
         </div>
         <div className="col-span-12 md:col-span-6">
           <Label>Location</Label>
           <Input
+            maxLength={FIELD_LIMITS.location}
             value={form.location ?? ''}
             placeholder="e.g. Dhaka, Bangladesh"
             onChange={(e) => set('location', e.target.value)}
@@ -567,6 +572,7 @@ function ProfileEditor({
         <div className="col-span-12 md:col-span-6">
           <Label>Current title</Label>
           <Input
+            maxLength={FIELD_LIMITS.currentTitle}
             value={form.currentTitle ?? ''}
             onChange={(e) => set('currentTitle', e.target.value)}
           />
@@ -574,6 +580,7 @@ function ProfileEditor({
         <div className="col-span-12 md:col-span-6">
           <Label>Relevant Experience <Req /></Label>
           <Input
+            maxLength={FIELD_LIMITS.relevantExperience}
             value={form.relevantExperience ?? ''}
             placeholder="e.g. 3 Years"
             onChange={(e) => { set('relevantExperience', e.target.value); clearFE('relevantExperience'); }}
@@ -584,6 +591,7 @@ function ProfileEditor({
         <div className="col-span-12 md:col-span-6">
           <Label>LinkedIn URL</Label>
           <Input
+            maxLength={FIELD_LIMITS.url}
             value={form.linkedInUrl ?? ''}
             onChange={(e) => set('linkedInUrl', e.target.value)}
           />
@@ -591,6 +599,7 @@ function ProfileEditor({
         <div className="col-span-12 md:col-span-6">
           <Label>GitHub URL</Label>
           <Input
+            maxLength={FIELD_LIMITS.url}
             value={form.githubUrl ?? ''}
             onChange={(e) => set('githubUrl', e.target.value)}
           />
@@ -598,6 +607,7 @@ function ProfileEditor({
         <div className="col-span-12 md:col-span-6">
           <Label>GitLab URL</Label>
           <Input
+            maxLength={FIELD_LIMITS.url}
             value={form.gitLabUrl ?? ''}
             onChange={(e) => set('gitLabUrl', e.target.value)}
           />
@@ -605,6 +615,7 @@ function ProfileEditor({
         <div className="col-span-12 md:col-span-6">
           <Label>LeetCode Profile</Label>
           <Input
+            maxLength={FIELD_LIMITS.url}
             value={form.leetCodeUrl ?? ''}
             placeholder="https://leetcode.com/u/..."
             onChange={(e) => set('leetCodeUrl', e.target.value)}
@@ -613,6 +624,7 @@ function ProfileEditor({
         <div className="col-span-12 md:col-span-6">
           <Label>Codeforces Profile</Label>
           <Input
+            maxLength={FIELD_LIMITS.url}
             value={form.codeforcesUrl ?? ''}
             placeholder="https://codeforces.com/profile/..."
             onChange={(e) => set('codeforcesUrl', e.target.value)}
@@ -621,6 +633,7 @@ function ProfileEditor({
         <div className="col-span-12 md:col-span-6">
           <Label>HackerRank Profile</Label>
           <Input
+            maxLength={FIELD_LIMITS.url}
             value={form.hackerRankUrl ?? ''}
             placeholder="https://hackerrank.com/profile/..."
             onChange={(e) => set('hackerRankUrl', e.target.value)}
@@ -629,6 +642,7 @@ function ProfileEditor({
         <div className="col-span-12 md:col-span-6">
           <Label>Portfolio website</Label>
           <Input
+            maxLength={FIELD_LIMITS.url}
             value={form.portfolioUrl ?? ''}
             onChange={(e) => set('portfolioUrl', e.target.value)}
           />
@@ -658,6 +672,7 @@ function ProfileEditor({
         <div className="col-span-12 md:col-span-6">
           <Label>Source detail</Label>
           <Input
+            maxLength={FIELD_LIMITS.sourceDetail}
             value={form.sourceDetail ?? ''}
             onChange={(e) => set('sourceDetail', e.target.value)}
             placeholder="Agency, campaign or board name"

@@ -100,6 +100,9 @@ public class CandidatesController(
         if (referenceError is not null)
             return BadRequest(referenceError);
 
+        if (CandidateFieldLimits.Check(dto) is string tooLong)
+            return BadRequest(tooLong);
+
         var fileError = await candidateService.ValidateCvFileAsync(
             dto.StoredFileName, currentUser.IsInAnyRole(Roles.SuperAdmin, Roles.Admin), currentUser.UserId);
         if (fileError is not null)
@@ -253,6 +256,9 @@ public class CandidatesController(
         var referenceError = CandidateService.ValidateReference(dto.IsReferred, dto.ReferenceName, dto.ReferenceEmail);
         if (referenceError is not null)
             return BadRequest(referenceError);
+
+        if (CandidateFieldLimits.Check(dto) is string tooLong)
+            return BadRequest(tooLong);
 
         // Scope first: the role lock below is not scoped, so asking it first told an out-of-scope caller which candidate
         // ids exist and which sit in an ended opening (400 versus 404).

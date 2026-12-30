@@ -436,21 +436,9 @@ public class CandidateDraftService(
             return new(null, roleError);
 
         // Only what cannot be stored. A draft may be saved half finished; approval checks the rest.
-        if (CandidateFieldLimits.FirstTooLong(
-                ("Full name", dto.FullName, 200),
-                ("Email", dto.Email, CandidateFieldLimits.Email),
-                ("Phone", dto.Phone, CandidateFieldLimits.Phone),
-                ("Current title", dto.CurrentTitle, CandidateFieldLimits.CurrentTitle),
-                ("Relevant experience", dto.RelevantExperience, CandidateFieldLimits.RelevantExperience),
-                ("Location", dto.Location, CandidateFieldLimits.Location),
-                ("Source detail", dto.SourceDetail, CandidateFieldLimits.SourceDetail),
-                ("LinkedIn address", dto.LinkedInUrl, CandidateFieldLimits.Url),
-                ("GitHub address", dto.GithubUrl, CandidateFieldLimits.Url),
-                ("GitLab address", dto.GitLabUrl, CandidateFieldLimits.Url),
-                ("Portfolio address", dto.PortfolioUrl, CandidateFieldLimits.Url),
-                ("LeetCode address", dto.LeetCodeUrl, CandidateFieldLimits.Url),
-                ("Codeforces address", dto.CodeforcesUrl, CandidateFieldLimits.Url),
-                ("HackerRank address", dto.HackerRankUrl, CandidateFieldLimits.Url)) is string tooLong)
+        if ((CandidateFieldLimits.FirstTooLong(("Full name", dto.FullName, 200))
+             ?? CandidateFieldLimits.CheckProfile(dto.Email, dto.Phone, dto.CurrentTitle, dto.RelevantExperience, dto.Location, dto.SourceDetail,
+                 dto.LinkedInUrl, dto.GithubUrl, dto.GitLabUrl, dto.PortfolioUrl, dto.LeetCodeUrl, dto.CodeforcesUrl, dto.HackerRankUrl)) is string tooLong)
             return new(null, tooLong);
 
         // Holds the row until the edit is saved, so it cannot land on a draft approved in the meantime.
@@ -523,22 +511,13 @@ public class CandidateDraftService(
         var invalid =
             await candidates.ValidateCandidateAsync(fullName ?? "", email ?? "", roleId, dto.SkillOptionIds, experience, sourceId)
             ?? CandidateService.ValidateReference(dto.IsReferred, dto.ReferenceName?.Trim(), dto.ReferenceEmail?.Trim())
-            ?? CandidateFieldLimits.FirstTooLong(
-                ("Email", email, CandidateFieldLimits.Email),
-                ("Phone", dto.Phone ?? draft.Phone, CandidateFieldLimits.Phone),
-                ("Current title", dto.CurrentTitle ?? draft.CurrentTitle, CandidateFieldLimits.CurrentTitle),
-                ("Relevant experience", experience, CandidateFieldLimits.RelevantExperience),
-                ("Location", dto.Location ?? draft.Location, CandidateFieldLimits.Location),
-                ("Source detail", dto.SourceDetail ?? draft.SourceDetail, CandidateFieldLimits.SourceDetail),
-                ("LinkedIn address", dto.LinkedInUrl ?? draft.LinkedInUrl, CandidateFieldLimits.Url),
-                ("GitHub address", dto.GithubUrl ?? draft.GithubUrl, CandidateFieldLimits.Url),
-                ("GitLab address", dto.GitLabUrl ?? draft.GitLabUrl, CandidateFieldLimits.Url),
-                ("Portfolio address", dto.PortfolioUrl ?? draft.PortfolioUrl, CandidateFieldLimits.Url),
-                ("LeetCode address", dto.LeetCodeUrl ?? draft.LeetCodeUrl, CandidateFieldLimits.Url),
-                ("Codeforces address", dto.CodeforcesUrl ?? draft.CodeforcesUrl, CandidateFieldLimits.Url),
-                ("HackerRank address", dto.HackerRankUrl ?? draft.HackerRankUrl, CandidateFieldLimits.Url),
-                ("Referrer email", dto.IsReferred ? dto.ReferenceEmail : null, CandidateFieldLimits.Email),
-                ("Employee ID", dto.IsReferred ? dto.ReferenceEmployeeId : null, CandidateFieldLimits.ReferenceEmployeeId))
+            ?? CandidateFieldLimits.CheckProfile(
+                email, dto.Phone ?? draft.Phone, dto.CurrentTitle ?? draft.CurrentTitle, experience,
+                dto.Location ?? draft.Location, dto.SourceDetail ?? draft.SourceDetail,
+                dto.LinkedInUrl ?? draft.LinkedInUrl, dto.GithubUrl ?? draft.GithubUrl, dto.GitLabUrl ?? draft.GitLabUrl,
+                dto.PortfolioUrl ?? draft.PortfolioUrl, dto.LeetCodeUrl ?? draft.LeetCodeUrl,
+                dto.CodeforcesUrl ?? draft.CodeforcesUrl, dto.HackerRankUrl ?? draft.HackerRankUrl)
+            ?? CandidateFieldLimits.CheckReferrer(dto.IsReferred, dto.ReferenceEmail, dto.ReferenceEmployeeId)
             ?? CandidateFieldLimits.CheckRows(eduList, expList);
         if (invalid is not null) return new(null, invalid);
 
