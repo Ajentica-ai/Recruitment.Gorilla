@@ -10,8 +10,8 @@ public record OfferDto(
     string Currency,
     decimal? Bonus,
     string? Equity,
-    DateTime? StartDate,
-    DateTime? ExpirationDate,
+    DateOnly? StartDate,
+    DateOnly? ExpirationDate,
     string? Notes,
     string Status,
     int CreatedByUserId,
@@ -30,8 +30,8 @@ public record CreateOfferDto(
     string? Currency,
     decimal? Bonus,
     string? Equity,
-    DateTime? StartDate,
-    DateTime? ExpirationDate,
+    DateOnly? StartDate,
+    DateOnly? ExpirationDate,
     string? Notes
 );
 
@@ -41,8 +41,8 @@ public record UpdateOfferDto(
     string? Currency,
     decimal? Bonus,
     string? Equity,
-    DateTime? StartDate,
-    DateTime? ExpirationDate,
+    DateOnly? StartDate,
+    DateOnly? ExpirationDate,
     string? Notes
 );
 

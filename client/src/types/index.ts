@@ -1047,7 +1047,9 @@ export interface Offer {
   currency: string;
   bonus: number | null;
   equity: string | null;
+  /** A calendar day, `YYYY-MM-DD`: no time and no timezone (#283). Show it with `formatCalendarDate`. */
   startDate: string | null;
+  /** A calendar day, like `startDate`. */
   expirationDate: string | null;
   notes: string | null;
   status: OfferStatus;

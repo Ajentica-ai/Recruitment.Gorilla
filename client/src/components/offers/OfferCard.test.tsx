@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../test/renderWithProviders';
@@ -144,5 +144,24 @@ describe('OfferCard: starts an offer only where the server would allow one (#193
     vi.mocked(getCandidateOffers).mockResolvedValue([offer('Declined')]);
     renderFor('Offer Declined');
     expect(await screen.findByRole('button', { name: /New Version/ })).toBeInTheDocument();
+  });
+});
+
+describe('OfferCard: the dates are the picked days in every timezone (#283)', () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(['Asia/Dhaka', 'America/New_York', 'UTC'])('in %s', async (zone) => {
+    vi.stubEnv('TZ', zone);
+    expect(new Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(zone);
+    vi.mocked(getCandidateOffers).mockResolvedValue([
+      { ...offer('Draft'), startDate: '2026-12-01', expirationDate: '2026-11-20' },
+    ]);
+    renderCard();
+
+    const shown = (y: number, m: number, d: number) =>
+      new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    expect(await screen.findByText(shown(2026, 12, 1))).toBeInTheDocument();
+    expect(screen.getByText(shown(2026, 11, 20))).toBeInTheDocument();
   });
 });

@@ -12,8 +12,9 @@ public class Offer
     public decimal? Bonus { get; set; }
     public string? Equity { get; set; }
 
-    public DateTime? StartDate { get; set; }
-    public DateTime? ExpirationDate { get; set; }
+    // Calendar days, the same in every timezone (#283). The offer runs out when the expiry day ends in UTC.
+    public DateOnly? StartDate { get; set; }
+    public DateOnly? ExpirationDate { get; set; }
     public string? Notes { get; set; }
 
     /// <summary>

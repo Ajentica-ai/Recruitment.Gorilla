@@ -14,11 +14,11 @@ namespace Recruitment.Gorilla.Tests;
 /// </summary>
 public class OfferInputValidationTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture)
 {
-    private static DateTime Today => DateTime.UtcNow.Date;
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     private static CreateOfferDto Create(
         string? title = "Engineer", decimal salary = 100000, string? currency = "USD", decimal? bonus = null,
-        string? equity = null, DateTime? start = null, DateTime? expiry = null, string? notes = null) =>
+        string? equity = null, DateOnly? start = null, DateOnly? expiry = null, string? notes = null) =>
         new(title, salary, currency, bonus, equity, start, expiry, notes);
 
     private static UpdateOfferDto Update(CreateOfferDto d) =>
@@ -154,9 +154,9 @@ public class OfferInputValidationApiTests(ApiFixture fx)
         var url = $"/api/candidates/{candidateId}/offers";
 
         var past = await fx.SendAsync(HttpMethod.Post, url, token,
-            new { baseSalary = 90000, expirationDate = DateTime.UtcNow.Date.AddDays(-2) });
+            new { baseSalary = 90000, expirationDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-2) });
         var inverted = await fx.SendAsync(HttpMethod.Post, url, token,
-            new { baseSalary = 90000, startDate = DateTime.UtcNow.Date.AddDays(30), expirationDate = DateTime.UtcNow.Date.AddDays(10) });
+            new { baseSalary = 90000, startDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30), expirationDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(10) });
 
         Assert.Equal(HttpStatusCode.BadRequest, past.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, inverted.StatusCode);
@@ -182,8 +182,27 @@ public class OfferInputValidationApiTests(ApiFixture fx)
         var (candidateId, token) = await RecommendedAsync();
 
         var resp = await fx.SendAsync(HttpMethod.Post, $"/api/candidates/{candidateId}/offers", token,
-            new { baseSalary = 90000, currency = "gbp", bonus = 0, expirationDate = DateTime.UtcNow.Date.AddDays(7) });
+            new { baseSalary = 90000, currency = "gbp", bonus = 0, expirationDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(7) });
 
         Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
+    }
+
+    /// <summary>#283: a picked day used to travel as an instant, so it came back as the day before or after for some people.</summary>
+    [Fact]
+    public async Task The_dates_go_in_and_come_back_as_plain_days()
+    {
+        var (candidateId, token) = await RecommendedAsync();
+        var url = $"/api/candidates/{candidateId}/offers";
+        var expiry = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(60);
+        var start = expiry.AddDays(-30);
+
+        var resp = await fx.SendAsync(HttpMethod.Post, url, token,
+            new { baseSalary = 90000, startDate = $"{start:yyyy-MM-dd}", expirationDate = $"{expiry:yyyy-MM-dd}" });
+        Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
+
+        var stored = System.Text.Json.JsonDocument.Parse(
+            await (await fx.SendAsync(HttpMethod.Get, url, token)).Content.ReadAsStringAsync()).RootElement[0];
+        Assert.Equal($"{start:yyyy-MM-dd}", stored.GetProperty("startDate").GetString());
+        Assert.Equal($"{expiry:yyyy-MM-dd}", stored.GetProperty("expirationDate").GetString());
     }
 }

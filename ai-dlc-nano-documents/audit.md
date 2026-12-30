@@ -907,3 +907,11 @@
 - 2026-12-30T11:42Z [claude] RG-276 REVISED @fdd3fbc: security review: cancel locks the candidate first (deadlock with delete), 404 when it is gone
 - 2026-12-30T11:42Z [claude] RG-279 REVISED @fdd3fbc: security review: CV text is not asked for again when the tab regains focus
 - 2026-12-30T11:42Z [claude] RG-281 REVISED @fdd3fbc: security review: a renewed session of someone else starts the page over; dotnet 1430, vitest 588
+- 2026-12-30T12:03Z [claude] RG-283 CREATED @cc698d0: assigned to FHShubho, set to In Development
+- 2026-12-30T12:03Z [claude] RG-283 DECISION @cc698d0: Storage? -> date-only columns with a migration (user confirmed)
+- 2026-12-30T12:03Z [claude] RG-283 DECISION @cc698d0: The expiry day is judged in UTC, as before, so it is never cut short for the team in UTC+6
+- 2026-12-30T12:03Z [claude] RG-283 DECISION @cc698d0: The migration cuts the time off before converting, because MySQL rounds half a second up
+- 2026-12-30T12:03Z [claude] RG-283 BRANCH @cc698d0: fix/RG-283/Offer-date-timezone off origin/develop (user confirmed)
+- 2026-12-30T12:03Z [claude] RG-283 PHASE PLAN→CONSTRUCT @cc698d0: plan approved
+- 2026-12-30T12:03Z [claude] RG-283 DONE @cc698d0: date-only end to end, migration checked up and down; dotnet 1431, vitest 592
+- 2026-12-30T12:03Z [claude] RG-283 SIDE-EFFECT @cc698d0: pushed the branch and opened a PR onto origin/develop

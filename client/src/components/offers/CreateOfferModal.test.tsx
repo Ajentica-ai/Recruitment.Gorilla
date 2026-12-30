@@ -26,7 +26,7 @@ describe('CreateOfferModal validation messages (#197)', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('shows why an expiry in the past is refused and sends nothing', async () => {
-    renderModal(offer({ expirationDate: '2020-01-01T23:59:59Z' }));
+    renderModal(offer({ expirationDate: '2020-01-01' }));
 
     await userEvent.click(await screen.findByRole('button', { name: 'Save Changes' }));
 
@@ -35,7 +35,7 @@ describe('CreateOfferModal validation messages (#197)', () => {
   });
 
   it('shows why an expiry before the start date is refused', async () => {
-    renderModal(offer({ startDate: '2099-06-30T00:00:00Z', expirationDate: '2099-06-10T23:59:59Z' }));
+    renderModal(offer({ startDate: '2099-06-30', expirationDate: '2099-06-10' }));
 
     await userEvent.click(await screen.findByRole('button', { name: 'Save Changes' }));
 
@@ -53,10 +53,19 @@ describe('CreateOfferModal validation messages (#197)', () => {
 
   it('sends a valid edit', async () => {
     vi.mocked(updateOffer).mockResolvedValue(offer());
-    renderModal(offer({ expirationDate: '2099-06-10T23:59:59Z' }));
+    renderModal(offer({ expirationDate: '2099-06-10' }));
 
     await userEvent.click(await screen.findByRole('button', { name: 'Save Changes' }));
 
     expect(updateOffer).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends the picked days as plain dates, with no time or timezone (#283)', async () => {
+    vi.mocked(updateOffer).mockResolvedValue(offer());
+    renderModal(offer({ startDate: '2099-06-01', expirationDate: '2099-06-10' }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Save Changes' }));
+
+    expect(updateOffer).toHaveBeenCalledWith(42, 7, expect.objectContaining({ startDate: '2099-06-01', expirationDate: '2099-06-10' }));
   });
 });

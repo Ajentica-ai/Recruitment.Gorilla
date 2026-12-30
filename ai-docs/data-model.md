@@ -308,8 +308,8 @@ Candidate job offer details, structured compensation package, and lifecycle stat
 | Currency | varchar(10) | required; e.g. "USD", "EUR", "GBP" |
 | Bonus | decimal(18,2) | nullable; signing or annual bonus |
 | Equity | varchar(200) | nullable; stock options / RSUs |
-| StartDate | datetime | nullable |
-| ExpirationDate | datetime | nullable |
+| StartDate | date | nullable; a calendar day, no time or timezone (#283) |
+| ExpirationDate | date | nullable; a calendar day. "In the past" is judged by the UTC day |
 | Notes | varchar(2000) | nullable; terms and conditions |
 | Status | varchar(50) | required; Draft / PendingApproval / Approved / Extended / Accepted / Declined / Withdrawn |
 | CreatedByUserId | int FK → User | restrict |
