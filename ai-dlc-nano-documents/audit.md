@@ -810,3 +810,10 @@
 - 2026-12-30T09:04Z [claude] RG-267 BRANCH @d73446a: fix/RG-267/Login-rate-limit off feature/RG-165 (user confirmed)
 - 2026-12-30T09:04Z [claude] RG-267 PHASE PLAN→CONSTRUCT @d73446a: plan approved
 - 2026-12-30T09:07Z [claude] RG-267 DONE @d73446a: per-email and per-address limits, equal timing, countdown; dotnet 1338, vitest 564
+- 2026-12-30T09:08Z [claude] RG-267 SIDE-EFFECT @ce2ebe0: pushed fix/RG-267/Login-rate-limit, opened PR 336 onto feature/RG-165
+- 2026-12-30T09:08Z [claude] RG-268 CREATED @ce2ebe0: approve a draft once; #268 set to In Development
+- 2026-12-30T09:08Z [claude] RG-269 CREATED @ce2ebe0: validate draft approval
+- 2026-12-30T09:13Z [claude] RG-268 BRANCH @ce2ebe0: fix/RG-268/Approve-draft-once off fix/RG-267 (user confirmed)
+- 2026-12-30T09:13Z [claude] RG-268 PHASE PLAN→CONSTRUCT @ce2ebe0: plan approved
+- 2026-12-30T09:13Z [claude] RG-269 DECISION @ce2ebe0: plan approved; bulk approve skips duplicates and lists them (user confirmed)
+- 2026-12-30T09:16Z [claude] RG-268 DONE @ce2ebe0: claim in one transaction, 409s, shared file kept; dotnet 1345, vitest 568

@@ -71,7 +71,8 @@ marked **Duplicate**.
   skills, summary, links, education and work history.
 - **Relevant experience** is estimated from the dated roles, leaving gaps between jobs out. It updates as you add, remove or retype roles, until you pick a value yourself; after that your choice stays.
 - **Approve & Create Candidate** creates the candidate at status **Uploaded**.
-  **Save Changes** keeps your edits for later. **Discard Draft** removes it.
+  **Save Changes** keeps your edits for later. **Discard Draft** removes it. A draft can be approved
+  once; after that, edit the candidate instead.
 - Shortcuts: Ctrl+Enter approves, Ctrl+Left and Ctrl+Right move through the queue.
 - Tick several drafts to **Approve Selected** or **Discard Selected** at once.
 - On the **Discarded** tab, **Delete Draft** (or **Delete Selected**) removes discarded CVs for good, after

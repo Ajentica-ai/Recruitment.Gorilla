@@ -226,7 +226,7 @@ public class CandidateDraftServiceTests(MySqlDatabaseFixture fixture) : DbTestBa
         );
 
         var success = await service.DiscardDraftAsync(draft.Id);
-        Assert.True(success);
+        Assert.Equal(CandidateDraftService.DiscardDraftResult.Discarded, success);
 
         var fetched = await service.GetDraftByIdAsync(draft.Id);
         Assert.NotNull(fetched);
@@ -354,7 +354,7 @@ public class CandidateDraftServiceTests(MySqlDatabaseFixture fixture) : DbTestBa
         Assert.Null(updateError);
         Assert.Null(candidate);
         Assert.Equal("Draft not found.", error);
-        Assert.False(discarded);
+        Assert.Equal(CandidateDraftService.DiscardDraftResult.NotFound, discarded);
 
         // And none of it landed: still pending, still the owner's data, and no candidate was made.
         var stored = await CandidateDrafts(owner).GetDraftByIdAsync(draft.Id);

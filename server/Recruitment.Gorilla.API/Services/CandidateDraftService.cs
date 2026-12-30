@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Recruitment.Gorilla.API.Auth;
 using Recruitment.Gorilla.API.Data;
 using Recruitment.Gorilla.API.DTOs;
@@ -379,14 +380,62 @@ public class CandidateDraftService(
         return draft;
     }
 
-    public async Task<(CandidateDraftDto? Draft, string? Error)> UpdateDraftAsync(int id, UpdateCandidateDraftDto dto)
+    // ----- Only a pending draft can change (#268) -----
+
+    /// <summary>What an attempt to change a draft came to. <c>Conflict</c>: it is no longer pending, so nothing was done.</summary>
+    public record DraftUpdateResult(CandidateDraftDto? Draft, string? Error, bool Conflict = false)
+    {
+        public void Deconstruct(out CandidateDraftDto? draft, out string? error) => (draft, error) = (Draft, Error);
+    }
+
+    /// <inheritdoc cref="DraftUpdateResult"/>
+    public record ApproveResult(Candidate? Candidate, string? Error, bool Conflict = false)
+    {
+        public void Deconstruct(out Candidate? candidate, out string? error) => (candidate, error) = (Candidate, Error);
+    }
+
+    public enum DiscardDraftResult { Discarded, NotFound, NotPending }
+
+    private const string AlreadyApproved = "This draft has already been approved.";
+    private const string AlreadyDiscarded = "This draft has been discarded.";
+
+    private static string? NotPendingError(string status) =>
+        status == "Pending" ? null : status == "Discarded" ? AlreadyDiscarded : AlreadyApproved;
+
+    /// <summary>
+    /// Moves a pending draft to <paramref name="status"/> in one statement, and says whether this call was the one that did.
+    /// The database decides, not the status read earlier: of two requests at once, the second waits for the first's
+    /// transaction and then finds nothing pending.
+    /// </summary>
+    private async Task<bool> ClaimPendingAsync(int id, string status)
+    {
+        var now = DateTime.UtcNow;
+        return await db.CandidateDrafts.Where(d => d.Id == id && d.Status == "Pending")
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.Status, status).SetProperty(d => d.UpdatedAt, now)) == 1;
+    }
+
+    /// <summary>Starts a transaction unless one is already open (a test wraps each case in one).</summary>
+    private async Task<IDbContextTransaction?> BeginIfNoneAsync() =>
+        db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync() : null;
+
+    /// <summary>Which error a draft that slipped away between reading and claiming gets.</summary>
+    private async Task<string> CurrentStatusErrorAsync(int id) =>
+        NotPendingError(await db.CandidateDrafts.Where(d => d.Id == id).Select(d => d.Status).FirstOrDefaultAsync() ?? "Discarded")
+        ?? AlreadyApproved;
+
+    public async Task<DraftUpdateResult> UpdateDraftAsync(int id, UpdateCandidateDraftDto dto)
     {
         var draft = await ScopedDrafts().FirstOrDefaultAsync(d => d.Id == id);
-        if (draft == null) return (null, null);
+        if (draft == null) return new(null, null);
+        if (NotPendingError(draft.Status) is string notPending) return new(null, notPending, Conflict: true);
 
         if (dto.RoleAppliedOptionId != draft.RoleAppliedOptionId &&
             await ValidateJobOpeningForCallerAsync(dto.RoleAppliedOptionId, required: false) is string roleError)
-            return (null, roleError);
+            return new(null, roleError);
+
+        // Holds the row until the edit is saved, so it cannot land on a draft approved in the meantime.
+        await using var tx = await BeginIfNoneAsync();
+        if (!await ClaimPendingAsync(id, "Pending")) return new(null, await CurrentStatusErrorAsync(id), Conflict: true);
 
         draft.FullName = dto.FullName?.Trim();
         draft.Email = dto.Email?.Trim();
@@ -420,14 +469,20 @@ public class CandidateDraftService(
         draft.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync();
+        if (tx is not null) await tx.CommitAsync();
 
-        return (await GetDraftByIdAsync(id), null);
+        return new(await GetDraftByIdAsync(id), null);
     }
 
-    public async Task<(Candidate? Candidate, string? Error)> ApproveDraftAsync(int id, ApproveCandidateDraftDto dto)
+    /// <summary>
+    /// Creates the candidate a pending draft describes. Everything is one transaction: the draft becomes Approved together
+    /// with its candidate, CV, history and skills, or nothing happens. A second approval is a conflict (#268).
+    /// </summary>
+    public async Task<ApproveResult> ApproveDraftAsync(int id, ApproveCandidateDraftDto dto)
     {
         var draft = await ScopedDrafts().FirstOrDefaultAsync(d => d.Id == id);
-        if (draft == null) return (null, "Draft not found.");
+        if (draft == null) return new(null, "Draft not found.");
+        if (NotPendingError(draft.Status) is string notPending) return new(null, notPending, Conflict: true);
 
         var fullName = (dto.FullName ?? draft.FullName)?.Trim();
         var email = (dto.Email ?? draft.Email)?.Trim();
@@ -435,12 +490,25 @@ public class CandidateDraftService(
         var experience = (dto.RelevantExperience ?? draft.RelevantExperience)?.Trim();
 
         var nameError = PersonNameValidator.Validate(fullName, "Full name");
-        if (nameError is not null) return (null, nameError);
-        if (string.IsNullOrWhiteSpace(email)) return (null, "Email is required.");
+        if (nameError is not null) return new(null, nameError);
+        if (string.IsNullOrWhiteSpace(email)) return new(null, "Email is required.");
         if (string.IsNullOrWhiteSpace(experience)) experience = "0 Years";
 
         if (await ValidateJobOpeningForCallerAsync(roleId, required: true) is string roleError)
-            return (null, roleError);
+            return new(null, roleError);
+
+        // Asked before the transaction: it may call the employee directory, and nothing should wait on that (#157).
+        var referenceSource = await CandidateService.ReferenceSourceAsync(directory, dto.IsReferred, dto.ReferenceEmployeeId, dto.ReferenceEmail);
+
+        await using var tx = await BeginIfNoneAsync();
+        if (!await ClaimPendingAsync(id, "Approved"))
+            return new(null, await CurrentStatusErrorAsync(id), Conflict: true);
+        // Two candidates must never share a stored file: deleting one would take the other's CV.
+        if (await db.CVFiles.AnyAsync(f => f.StoredFileName == draft.StoredFileName))
+        {
+            if (tx is not null) await tx.RollbackAsync();
+            return new(null, "This CV is already attached to a candidate.", Conflict: true);
+        }
 
         var candidate = new Candidate
         {
@@ -466,7 +534,7 @@ public class CandidateDraftService(
             ReferenceName = dto.ReferenceName?.Trim(),
             ReferenceEmail = dto.ReferenceEmail?.Trim(),
             ReferenceEmployeeId = dto.ReferenceEmployeeId?.Trim(),
-            ReferenceSource = await CandidateService.ReferenceSourceAsync(directory, dto.IsReferred, dto.ReferenceEmployeeId, dto.ReferenceEmail),
+            ReferenceSource = referenceSource,
             CurrentStatus = "Uploaded",
             BatchId = draft.BatchId,
             BatchName = draft.BatchName,
@@ -563,12 +631,13 @@ public class CandidateDraftService(
             }
         }
 
-        // Mark draft as approved
+        // The claim above already changed the row; this brings the loaded copy in line with it.
         draft.Status = "Approved";
         draft.RawText = null; // The candidate's CV holds it now; one copy is enough.
         draft.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync();
+        if (tx is not null) await tx.CommitAsync();
 
         await audit.RecordAsync(
             action: "Candidate.CreatedFromDraft",
@@ -576,7 +645,7 @@ public class CandidateDraftService(
             entityId: candidate.Id,
             summary: $"Created candidate {candidate.Id} ('{candidate.FullName}') from draft {draft.Id}.");
 
-        return (candidate, null);
+        return new(candidate, null);
     }
 
     public async Task<List<int>> BulkApproveAsync(BulkApproveDraftsDto dto)
@@ -633,17 +702,16 @@ public class CandidateDraftService(
         return approvedCandidateIds;
     }
 
-    public async Task<bool> DiscardDraftAsync(int id)
+    /// <summary>Discards a pending draft. One that was approved or discarded already is left as it is (#268).</summary>
+    public async Task<DiscardDraftResult> DiscardDraftAsync(int id)
     {
         var draft = await ScopedDrafts().FirstOrDefaultAsync(d => d.Id == id);
-        if (draft == null) return false;
-
-        draft.Status = "Discarded";
-        draft.UpdatedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync();
+        if (draft == null) return DiscardDraftResult.NotFound;
+        if (!await ClaimPendingAsync(id, "Discarded")) return DiscardDraftResult.NotPending;
+        await db.Entry(draft).ReloadAsync();
 
         logger.LogInformation("Discarded CandidateDraft {DraftId}.", id);
-        return true;
+        return DiscardDraftResult.Discarded;
     }
 
     /// <summary>Outcome of deleting a single draft.</summary>
@@ -712,17 +780,14 @@ public class CandidateDraftService(
 
     public async Task<int> BulkDiscardAsync(List<int> draftIds)
     {
-        var drafts = await ScopedDrafts()
+        var ids = await ScopedDrafts()
             .Where(d => draftIds.Contains(d.Id) && d.Status == "Pending")
+            .Select(d => d.Id)
             .ToListAsync();
 
-        foreach (var d in drafts)
-        {
-            d.Status = "Discarded";
-            d.UpdatedAt = DateTime.UtcNow;
-        }
-
-        await db.SaveChangesAsync();
-        return drafts.Count;
+        var discarded = 0;
+        foreach (var id in ids)
+            if (await ClaimPendingAsync(id, "Discarded")) discarded++;
+        return discarded;
     }
 }
