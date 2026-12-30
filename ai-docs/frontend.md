@@ -379,6 +379,7 @@ mutations invalidate the `['config']` prefix so candidate forms refresh too.
   the loaded jobs, and a priority other than High/Medium/Low gets the neutral badge.
 - **Interview types** work exactly like Skills — used as multi-select tags on
   the interview schedule form and shown as coloured badges.
+- **Settings forms render only with loaded settings (#282).** `EmailSettingsTab`, `SlackSettingsTab` and `HrDirectorySettingsTab` show an error with **Try again** when the GET fails. A form on its defaults would let one Save overwrite the real configuration.
 - **Email** (`EmailSettingsTab`, `isSuperAdmin` only) — a `Segmented` provider
   choice ("SMTP server" / "Notification API") at the top of the form.
   **SMTP**: host, port, username, password (`type=password`, write-only;

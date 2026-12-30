@@ -15,6 +15,7 @@ import { getSlackSettings, saveSlackSettings, sendTestSlack } from '../../servic
 import { useAuth } from '../../auth/AuthContext';
 import { useToast } from '../../components/ToastStack';
 import PasswordInput from '../../components/common/PasswordInput';
+import EmptyState from '../../components/common/EmptyState';
 import { SkeletonRows } from '../../components/common/Loading';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { serverErrorMessage } from '@/lib/evaluationShares';
 import { cn } from '@/lib/utils';
 import type { SlackCategorySetting } from '../../types';
 
@@ -38,7 +40,7 @@ export default function SlackSettingsTab() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({ queryKey: ['config', 'slack'], queryFn: getSlackSettings });
+  const { data, isError, refetch } = useQuery({ queryKey: ['config', 'slack'], queryFn: getSlackSettings });
 
   const [botToken, setBotToken] = useState('');
   const [enabled, setEnabled] = useState(false);
@@ -71,10 +73,7 @@ export default function SlackSettingsTab() {
       setBotToken('');
       addToast('Slack settings saved successfully.');
     },
-    onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : 'Could not save Slack settings.';
-      addToast(message, 'danger');
-    },
+    onError: (err) => addToast(serverErrorMessage(err, 'Could not save Slack settings.'), 'danger'),
   });
 
   const testMutation = useMutation({
@@ -90,14 +89,26 @@ export default function SlackSettingsTab() {
         addToast(`Test failed: ${err}`, 'danger');
       }
     },
-    onError: () => {
-      const err = 'Could not send the test Slack message. Please check server logs and the bot token.';
-      setTestFeedback({ ok: false, message: err });
-      addToast(err, 'danger');
+    onError: (err) => {
+      const message = serverErrorMessage(err, 'Could not send the test Slack message. Please check server logs and the bot token.');
+      setTestFeedback({ ok: false, message });
+      addToast(message, 'danger');
     },
   });
 
-  if (isLoading) return <SkeletonRows rows={4} label="Loading Slack settings" />;
+  // Never the form without the saved settings: it would show its defaults, and one click on Save would store them over the
+  // real ones (#282). A refresh that fails later keeps the form, which already has them.
+  if (!data)
+    return isError ? (
+      <EmptyState
+        variant="error"
+        title="Couldn't load the Slack settings"
+        description="Nothing has been changed."
+        action={<Button variant="outline" onClick={() => void refetch()}>Try again</Button>}
+      />
+    ) : (
+      <SkeletonRows rows={4} label="Loading Slack settings" />
+    );
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
