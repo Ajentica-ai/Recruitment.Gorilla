@@ -798,3 +798,9 @@
 - 2026-12-30T08:35Z [claude] RG-157 BRANCH @f7a739f: feature/RG-157/Referrer-employee-lookup off feature/RG-15 (user confirmed)
 - 2026-12-30T08:35Z [claude] RG-157 PHASE PLAN→CONSTRUCT @f7a739f: plan approved
 - 2026-12-30T08:43Z [claude] RG-157 DONE @f7a739f: lookup, settings, stamp, contract spec; dotnet 1251, vitest 525, run against a local mock
+- 2026-12-30T08:44Z [claude] RG-157 SIDE-EFFECT @9c6dfdc: pushed feature/RG-157/Referrer-employee-lookup, opened PR 334 onto feature/RG-15
+- 2026-12-30T08:44Z [claude] RG-165 CREATED @9c6dfdc: weighted scorecard; #165 set to In Development
+- 2026-12-30T08:46Z [claude] RG-165 DECISION @9c6dfdc: one PR with a commit per phase; even-split migration, old weights dropped (user confirmed)
+- 2026-12-30T08:46Z [claude] RG-165 BRANCH @9c6dfdc: feature/RG-165/Weighted-interview-scorecard off feature/RG-157 (user confirmed)
+- 2026-12-30T08:46Z [claude] RG-165 PHASE PLAN→CONSTRUCT @9c6dfdc: plan approved
+- 2026-12-30T08:58Z [claude] RG-165 DONE @d1eaabd: calculator, migration tested both ways, editor, scorecard; dotnet 1320, vitest 560, layout spec 6 ok

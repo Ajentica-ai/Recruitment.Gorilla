@@ -37,7 +37,7 @@ filters.
 
 | Tab | What you manage |
 |---|---|
-| **Evaluation rubrics** | The scorecards interviewers fill in: sections, criteria and weights. Create, edit, duplicate, set the default, or delete (the default rubric cannot be deleted). |
+| **Evaluation rubrics** | The criteria interviewers rate, grouped in weighted **domains** that total 100 (**Balance to 100** evens them out). A **gate** is a minimum average for a domain: failing it limits the result to Lean Hire. Changes apply to new evaluations only. The default rubric cannot be deleted. |
 | **Skills** | Skill tags offered on candidate profiles and in filters. |
 | **Candidate sources** | Where candidates come from (LinkedIn, Employee referral...), used in Analytics. |
 | **Interview types** | Tags recruiters attach when scheduling (Technical, HR, 1st Level...). |

@@ -71,6 +71,9 @@ At the bottom, the **Overall evaluation** asks for:
   (Other asks you to explain).
 - **Overall rating** (required): your single 1 to 5 verdict.
 
+You can also list **Strengths**, **Concerns**, **Red flags** and **Next steps**, one point per line. All four
+are optional.
+
 ![Overall evaluation with Save draft and Submit](images/01-evaluation-summary.png)
 
 ## 1.5 Save draft or Submit
@@ -85,6 +88,10 @@ At the bottom, the **Overall evaluation** asks for:
 **Submitting is final.** Your evaluation is then locked and shown read-only:
 
 ![Submitted evaluation](images/01-evaluation-submitted.png)
+
+The confirmation shows your **weighted score**. After submitting, **Scorecard** at the top of the interview
+page shows it in full: the score out of 100, the result (from Strong Hire to No Hire), each domain against the
+hiring bar, and any gate checks. It never changes afterwards, even if the rubric does.
 
 After you submit, you can also see the evaluations other panel members have submitted for the
 same interview. You cannot see theirs before you submit your own.

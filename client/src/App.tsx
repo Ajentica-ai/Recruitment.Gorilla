@@ -18,6 +18,7 @@ import AuditLogPage from './pages/AuditLogPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
 import UserGuidePage from './pages/UserGuidePage';
 import InterviewPage from './pages/InterviewPage';
+import ScorecardPage from './pages/ScorecardPage';
 import MyInterviewsPage from './pages/MyInterviewsPage';
 import NotFoundPage from './pages/NotFoundPage';
 import AppShell from './components/shell/AppShell';
@@ -110,6 +111,8 @@ export default function App() {
               }
             />
             <Route path="/interviews/:id" element={<InterviewPage />} />
+            {/* No role gate, like the interview itself: the API answers 404 to anyone who may not read it. */}
+            <Route path="/interviews/:id/scorecard" element={<ScorecardPage />} />
             {/* Every role: it only ever shows the signed-in user's own assignments. */}
             <Route path="/my-interviews" element={<MyInterviewsPage />} />
             {/* Any signed-in role: access comes from an active grant the server checks, not a role. */}

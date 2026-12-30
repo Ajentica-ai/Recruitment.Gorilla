@@ -28,6 +28,10 @@ Match these patterns. Consistency is the point — prefer the existing approach 
 | Deleted | `NoContent()` |
 | Unauthorized | `Unauthorized(new { message })` |
 
+### A record that must not change is stored as its own format
+A submitted scorecard is JSON with a version and explicit property names (`Models/Scoring/ScorecardSnapshot.cs`, #165), not
+a serialized DTO: renaming a DTO is routine and would silently stop old records loading. A test holds a stored example.
+
 ### An optional outside service returns an outcome instead of throwing
 When a feature must keep working without the service (the employee directory, #157), its transport catches everything and
 returns an outcome enum, and its endpoint answers 200 with a reason. Throw a classified exception only when a failure must

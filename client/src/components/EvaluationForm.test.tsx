@@ -6,9 +6,10 @@ import EvaluationForm from './EvaluationForm';
 
 vi.mock('../services/api', () => ({
   saveEvaluation: vi.fn(),
+  previewScorecard: vi.fn().mockResolvedValue({ score: null }),
   getInterviewEvaluationRubric: vi.fn().mockResolvedValue(null),
 }));
-import { saveEvaluation, getInterviewEvaluationRubric } from '../services/api';
+import { saveEvaluation, getInterviewEvaluationRubric, previewScorecard } from '../services/api';
 
 describe('EvaluationForm submit gate', () => {
   beforeEach(() => {
@@ -135,11 +136,42 @@ describe('EvaluationForm: a draft can always be saved (#191)', () => {
     expect(screen.getByText(/Rated 0 of 1/)).toBeInTheDocument();
   });
 
-  it('falls back to the built-in criteria only when no rubric exists at all (a 404)', async () => {
+  it('says what to do when no rubric exists at all (a 404), instead of showing criteria the server refuses (#165)', async () => {
     vi.mocked(getInterviewEvaluationRubric).mockRejectedValue({ isAxiosError: true, response: { status: 404 } });
-    renderWithProviders(<EvaluationForm interviewId={1} evaluation={null} />);
+    renderWithProviders(<EvaluationForm interviewId={1} evaluation={draft([])} />);
 
-    expect(await screen.findByText(/Rated 0 of 12/)).toBeInTheDocument();
+    expect(await screen.findByText('No evaluation rubric is set up')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Save draft/i })).not.toBeInTheDocument();
+  });
+
+  it('sends the optional notes, and shows the weighted score before submitting (#165)', async () => {
+    vi.mocked(getInterviewEvaluationRubric).mockResolvedValue(customRubric as never);
+    vi.mocked(previewScorecard).mockResolvedValue({ score: 80, band: 'Strong Hire' } as never);
+    const user = userEvent.setup();
+    renderWithProviders(<EvaluationForm interviewId={1} evaluation={draft([{ criterionKey: 'CustomA', rating: 4, comment: null }])} />);
+
+    await user.type(await screen.findByLabelText('Strengths'), 'Clear{enter}Fast');
+    await user.selectOptions(screen.getByLabelText(/Final recommendation/i), 'Recommended');
+    await user.selectOptions(screen.getByLabelText(/Overall rating/i), '4');
+    expect(previewScorecard).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: /Submit evaluation/i }));
+
+    expect(await screen.findByText('80.0 out of 100')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Yes, submit/i }));
+    await waitFor(() => expect(saveEvaluation).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(saveEvaluation).mock.calls[0][1]).toMatchObject({ strengths: 'Clear\nFast', concerns: null, redFlags: null, nextSteps: null });
+  });
+
+  it('can be submitted when the score preview fails', async () => {
+    vi.mocked(getInterviewEvaluationRubric).mockResolvedValue(customRubric as never);
+    vi.mocked(previewScorecard).mockRejectedValue(new Error('500'));
+    const user = userEvent.setup();
+    renderWithProviders(<EvaluationForm interviewId={1} evaluation={draft([{ criterionKey: 'CustomA', rating: 4, comment: null }])} />);
+    await user.selectOptions(await screen.findByLabelText(/Final recommendation/i), 'Hold');
+    await user.selectOptions(screen.getByLabelText(/Overall rating/i), '3');
+    await user.click(screen.getByRole('button', { name: /Submit evaluation/i }));
+    await user.click(await screen.findByRole('button', { name: /Yes, submit/i }));
+    await waitFor(() => expect(saveEvaluation).toHaveBeenCalledTimes(1));
   });
 
   it('shows an error panel with Retry, never the built-in form, when the rubric cannot be loaded', async () => {

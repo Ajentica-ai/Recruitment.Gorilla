@@ -201,6 +201,9 @@ Choose **Interview Scheduled** in Add status and the form expands:
 overall rating, the recommendations and the average per criterion. Use **Print** or
 **Open as a page** to share it.
 
+**Scorecard** beside an interviewer opens their weighted score out of 100, which you can print. Evaluations
+submitted before weighted scoring show their ratings only.
+
 ![Evaluation report](images/02-evaluation-report.png)
 
 **Moving or cancelling a booked interview.** Open **Status history** on the candidate. The

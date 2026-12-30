@@ -287,8 +287,11 @@ Per-criterion score within an evaluation. Unique `(InterviewEvaluationId, Criter
 ### EvaluationRubric (`EvaluationRubrics`) & RubricCriterion (`RubricCriteria`)
 Scorecard template definitions that can be customized per Job Opening (`RoleAppliedOption.EvaluationRubricId`). Which rubric an interview uses is decided in one place, `EvaluationRubricService.ResolveAsync`: the candidate's opening by `RoleAppliedOptionId` (the legacy `AppliedRole` name only when there is no link), its rubric only if active **and** with criteria, else the default active rubric, else any active one. The rubric endpoint and evaluation validation both use it (#188).
 - `EvaluationRubric`: `Id`, `Name` (unique, ≤200), `Description` (≤1000), `IsDefault`, `IsActive`, `CreatedAt`, `UpdatedAt`.
-- `RubricCriterion`: `Id`, `EvaluationRubricId` (FK, cascade), `SectionName` (≤100), `Key` (unique per rubric, ≤100), `Label` (≤200), `Hint` (≤500), `Weight` (double, default 1.0), `SortOrder`.
-- Seed data ensures the default 12-criterion standard rubric exists (`Id = 1`, `IsDefault = true`).
+- `RubricDomain` (`RubricDomains`, #165): `Id`, `EvaluationRubricId` (FK, cascade), `Name` (≤150), `Weight` (a rubric's total 100), `SortOrder`, `GateMinAverage`?, `GateLabel`? (≤100).
+- `RubricCriterion`: `Id`, `EvaluationRubricId` (FK, cascade), `RubricDomainId` (FK, cascade), `Key` (unique per rubric, ≤60), `Label` (≤200), `Hint` (≤500), `SortOrder` (within its domain).
+- `RubricBand` (`RubricBands`): `Label` (≤60), `MinScore`, `SortOrder`, `IsGateFailureCap`. `EvaluationRubric` also has `HiringBar` and `StrongThreshold`.
+- A submitted evaluation keeps its own copy of all this in `InterviewEvaluation.ScorecardSnapshotJson`, plus `ComputedScore`, `ComputedBand` and `GatesPassed`. See [weighted-multi-domain-scorecard.md](specs/weighted-multi-domain-scorecard.md).
+- Earlier migrations insert the default 12-criterion rubric (`Id = 1`, `IsDefault = true`). Its criteria are not `HasData` in the model any more (#165), because admins edit and delete them.
 
 ### Offer (`Offers`)
 *Lifecycle (#192): terms editable only in `Draft`; `Draft` -> `PendingApproval` (submit) -> `Approved` or back to `Draft` (rejected, kept visible by a `Rejected` `OfferApproval` row) -> `Extended` (from `Approved`, or from a `Draft` while no offer for the candidate has been rejected) -> `Accepted` / `Declined`. Any other move is refused with a 409; see `auth.md`. At most one offer per candidate is live (`Draft`, `PendingApproval`, `Approved` or `Extended`); a new one is allowed only after the last was `Declined`/`Accepted` (#193).*

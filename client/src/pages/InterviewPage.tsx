@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { CalendarClock, CalendarX, FileText, StickyNote } from 'lucide-react';
+import { CalendarClock, CalendarX, ClipboardCheck, FileText, StickyNote } from 'lucide-react';
 import { getInterview, getInterviewEvaluationRubric, getSharedWithMe } from '../services/api';
 import ReadOnlyCandidateProfile from '../components/ReadOnlyCandidateProfile';
 import EvaluationForm, { EvaluationReadOnly } from '../components/EvaluationForm';
@@ -109,6 +109,9 @@ export default function InterviewPage() {
     (e) => e.interviewerUserId !== data.myEvaluation?.interviewerUserId
   );
 
+  // Only once something is submitted: a scorecard for a half-filled draft would be misleading.
+  const hasScorecard = !cancelled && [data.myEvaluation, ...(data.allEvaluations ?? [])].some((e) => e?.isSubmitted);
+
   /** The recruiter's brief, rendered inside whichever card leads the column. */
   const briefing = data.notes ? (
     <div className="eval-briefing">
@@ -160,6 +163,14 @@ export default function InterviewPage() {
                     <CalendarX size={14} aria-hidden="true" /> Cancel
                   </Button>
                 </>
+              )}
+
+              {hasScorecard && (
+                <Button asChild variant="outline" size="sm">
+                  <Link to={`/interviews/${interviewId}/scorecard`} state={{ from: `/interviews/${interviewId}` }}>
+                    <ClipboardCheck size={14} aria-hidden="true" /> Scorecard
+                  </Link>
+                </Button>
               )}
 
               {/* View Full Candidate Profile Button */}
