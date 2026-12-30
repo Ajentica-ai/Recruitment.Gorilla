@@ -987,3 +987,12 @@
 - 2026-12-30T12:33Z [claude] RG-292 PHASE PLAN→CONSTRUCT @c5c3d19: plan approved
 - 2026-12-30T12:33Z [claude] RG-292 DONE @c5c3d19: guard on all forms, evaluations save themselves; vitest 654, e2e 8
 - 2026-12-30T12:33Z [claude] RG-292 SIDE-EFFECT @c5c3d19: pushed the branch and opened a PR onto fix/RG-291/Session-expiry-return
+- 2026-12-30T12:36Z [claude] RG-293 CREATED @5778594: assigned to FHShubho, set to In Development
+- 2026-12-30T12:36Z [claude] RG-293 DECISION @5778594: React.lazy per page with one Suspense inside the shell, so the sidebar and topbar stay
+- 2026-12-30T12:36Z [claude] RG-293 DECISION @5778594: A reload button when a page's file is gone, as in a tab left open across a deploy
+- 2026-12-30T12:36Z [claude] RG-293 DECISION @5778594: Pointing at or focusing a sidebar item starts its download
+- 2026-12-30T12:36Z [claude] RG-293 DECISION @5778594: The visualizer is a dev dependency and runs only with npm run analyze
+- 2026-12-30T12:36Z [claude] RG-293 BRANCH @5778594: feature/RG-293/Route-code-splitting off feature/RG-292/Unsaved-changes-guard (user confirmed)
+- 2026-12-30T12:36Z [claude] RG-293 PHASE PLAN→CONSTRUCT @5778594: plan approved
+- 2026-12-30T12:36Z [claude] RG-293 DONE @5778594: first download 1696 to 569 kB; vitest 657, e2e 43 passed and 14 skipped for data
+- 2026-12-30T12:36Z [claude] RG-293 SIDE-EFFECT @5778594: pushed the branch and opened a PR onto feature/RG-292/Unsaved-changes-guard

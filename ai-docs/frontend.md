@@ -185,6 +185,13 @@ No `max-width` queries, and the phone is never the exception. Concretely:
   `--surface-muted` (table headers) at 4.73:1. Re-check if you change them.
 
 ## Routing & layout (`App.tsx` + `components/shell/`)
+
+- **Each page is its own download (#293).** Add a page to `pages/lazyPages.ts` and import it from there in `App.tsx`, not
+  from its file. `shell/PageArea` shows a skeleton while it loads, and `PageError` with a **Reload** when it cannot, which
+  happens in a tab left open across a deploy. Pointing at or focusing a sidebar item starts its download. Only the login
+  and not-found pages are in the first download.
+- `npm run analyze` builds and writes `test-results/bundle.html`, a map of what each file contains. The first download was
+  1,696 kB before the split and 569 kB after it (487 and 186 kB compressed).
 - `/login` → `LoginPage` (public, outside the shell).
 - All other routes are children of `ProtectedLayout`, which is now **only the
   auth gate**: spinner while `loading`, redirect to `/login` (preserving `from`)
