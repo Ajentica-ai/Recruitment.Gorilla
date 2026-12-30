@@ -70,7 +70,8 @@ recorded in the audit trail.
 ![Audit](images/03-audit.png)
 
 Every change is recorded: sign-ins (including **failed** attempts), password changes, candidate
-changes and status moves, evaluations, offers, configuration and user management. Each row shows
+changes and status moves, edits to and discards of CV drafts, evaluations, offers, configuration and
+user management. Opening or downloading a candidate's CV is recorded too. Each row shows
 the time, the person, a colored action (for example `Offer.Created`, `Auth.LoginFailed`), the
 record and a summary.
 

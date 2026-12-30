@@ -132,15 +132,16 @@ public class CandidatesController(
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
+    /// <summary><paramref name="preview"/> only says how to record it: anything that does not claim to be a preview is a download.</summary>
     [HttpGet("{id}/cv/{fileId}")]
-    public async Task<IActionResult> GetCvFile(int id, int fileId)
+    public async Task<IActionResult> GetCvFile(int id, int fileId, [FromQuery] bool preview = false)
     {
         if (!await CanReadCvAsync(id)) return NotFound();
 
         var file = await candidateService.GetCvFileAsync(id, fileId);
-        return file is null
-            ? NotFound()
-            : PhysicalFile(file.PhysicalPath, file.ContentType, file.OriginalFileName);
+        if (file is null) return NotFound();
+        await audit.RecordCvAccessAsync(id, fileId, preview);
+        return PhysicalFile(file.PhysicalPath, file.ContentType, file.OriginalFileName);
     }
 
     /// <summary>The CV's text, for the viewer's Text tab (#14). Same access rule as the file itself.</summary>
@@ -150,7 +151,9 @@ public class CandidatesController(
         if (!await CanReadCvAsync(id)) return NotFound();
 
         var text = await candidateService.GetCvTextAsync(id, fileId);
-        return text is null ? NotFound() : Ok(text);
+        if (text is null) return NotFound();
+        await audit.RecordCvAccessAsync(id, fileId, preview: true, " as text");
+        return Ok(text);
     }
 
     // Read scope for a CV. Assigned interviewers get access to the candidate's CV too

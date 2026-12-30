@@ -18,6 +18,7 @@ public class SharedEvaluationsController(
     EvaluationAccess access,
     InterviewService interviews,
     CandidateService candidates,
+    AuditService audit,
     CurrentUser currentUser) : ControllerBase
 {
     /// <summary>Candidates shared with the caller. Revoked and expired grants are excluded.</summary>
@@ -62,14 +63,14 @@ public class SharedEvaluationsController(
 
     /// <summary>The candidate's CV, behind the same grant check as the profile.</summary>
     [HttpGet("candidates/{candidateId:int}/cv/{fileId:int}")]
-    public async Task<IActionResult> CvFile(int candidateId, int fileId)
+    public async Task<IActionResult> CvFile(int candidateId, int fileId, [FromQuery] bool preview = false)
     {
         if (currentUser.UserId is not int userId) return Unauthorized();
         if (!await access.HasActiveGrantAsync(userId, candidateId)) return NotFound();
 
         var file = await candidates.GetCvFileAsync(candidateId, fileId);
-        return file is null
-            ? NotFound()
-            : PhysicalFile(file.PhysicalPath, file.ContentType, file.OriginalFileName);
+        if (file is null) return NotFound();
+        await audit.RecordCvAccessAsync(candidateId, fileId, preview, " through a share");
+        return PhysicalFile(file.PhysicalPath, file.ContentType, file.OriginalFileName);
     }
 }

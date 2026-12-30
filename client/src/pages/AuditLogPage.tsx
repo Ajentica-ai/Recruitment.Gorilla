@@ -14,7 +14,18 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
 
-const ENTITY_TYPES = ['Candidate', 'Interview', 'Role', 'Skill', 'InterviewType', 'User'];
+const ENTITY_TYPES = ['Candidate', 'CandidateDraft', 'Interview', 'Offer', 'Role', 'Skill', 'InterviewType', 'User'];
+/** Suggestions only: the field takes any part of an action name. */
+const COMMON_ACTIONS = [
+  'Candidate.StatusChanged',
+  'Candidate.CvDownloaded',
+  'Candidate.CvPreviewed',
+  'CandidateDraft.Updated',
+  'CandidateDraft.Discarded',
+  'CandidateDraft.Deleted',
+  'Interview.Cancelled',
+  'Auth.LoginFailed',
+];
 const PAGE_SIZE = 50;
 
 const fmt = (iso: string) =>
@@ -98,7 +109,10 @@ export default function AuditLogPage() {
             </div>
             <div className="col-span-12 md:col-span-6 lg:col-span-2">
               <Label htmlFor="audit-action">Action contains</Label>
-              <Input id="audit-action" value={action} onChange={(e) => setAction(e.target.value)} placeholder="e.g. Deleted, Auth" />
+              <Input id="audit-action" value={action} onChange={(e) => setAction(e.target.value)} placeholder="e.g. Deleted, Auth" list="audit-actions" autoComplete="off" />
+              <datalist id="audit-actions">
+                {COMMON_ACTIONS.map((a) => <option key={a} value={a} />)}
+              </datalist>
             </div>
             <div className="col-span-12 sm:col-span-6 lg:col-span-3">
               <Label htmlFor="audit-from">From</Label>

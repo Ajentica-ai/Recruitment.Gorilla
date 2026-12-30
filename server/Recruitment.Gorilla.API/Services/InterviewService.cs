@@ -945,6 +945,7 @@ public class InterviewService(
         // Only step the candidate back when the cancelled booking is what they are currently on.
         // Cancelling a live invite for a Rejected or Discontinued candidate is calendar cleanup;
         // moving them to Call for Interview would silently un-reject them.
+        var steppedBack = false;
         if (candidate.CurrentStatus == InterviewScheduledStatus)
         {
             try
@@ -953,6 +954,7 @@ public class InterviewService(
                     interview.CandidateId,
                     new StatusChangeDto(CallForInterviewStatus, Comment: $"Interview cancelled: {trimmedReason}"),
                     actorName, actorUserId);
+                steppedBack = true;
             }
             catch (StatusConflictException)
             {
@@ -960,6 +962,12 @@ public class InterviewService(
             }
         }
         if (tx is not null) await tx.CommitAsync();
+
+        // The same row a status change made by hand writes (#279).
+        if (steppedBack)
+            await audit.RecordAsync("Candidate.StatusChanged", "Candidate", interview.CandidateId,
+                $"Status changed to '{CallForInterviewStatus}' (candidate #{interview.CandidateId})",
+                System.Text.Json.JsonSerializer.Serialize(new { to = CallForInterviewStatus, because = $"interview #{interview.Id} was cancelled" }));
 
         await audit.RecordAsync(
             "Interview.Cancelled", "Interview", interview.Id,
