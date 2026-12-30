@@ -34,7 +34,7 @@ change their password.
 - Maintains configuration, approves offers or needs to see everything: **Admin**.
 - Keep **Super Admin** to the smallest possible group.
 
-**Edit** changes a user's name, roles and Active flag. **Deactivate** stops the account from
+**Edit** changes a user's name, roles and Active flag. **Deactivate** asks you to confirm, then stops the account from
 signing in and from being assigned to interviews; its history is kept. There is no delete.
 **Reset password** sets a new temporary password; the user is emailed and must change it at next
 sign-in.

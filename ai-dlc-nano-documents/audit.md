@@ -996,3 +996,12 @@
 - 2026-12-30T12:36Z [claude] RG-293 PHASE PLAN→CONSTRUCT @5778594: plan approved
 - 2026-12-30T12:36Z [claude] RG-293 DONE @5778594: first download 1696 to 569 kB; vitest 657, e2e 43 passed and 14 skipped for data
 - 2026-12-30T12:36Z [claude] RG-293 SIDE-EFFECT @5778594: pushed the branch and opened a PR onto feature/RG-292/Unsaved-changes-guard
+- 2026-12-30T12:40Z [claude] RG-294 CREATED @80ccc7e: assigned to FHShubho, set to In Development
+- 2026-12-30T12:40Z [claude] RG-294 DECISION @80ccc7e: A confirm dialog for all four: the server cannot take a discard back, so an Undo message would promise too much
+- 2026-12-30T12:40Z [claude] RG-294 DECISION @80ccc7e: The count covers pending drafts only, which is what the server acts on
+- 2026-12-30T12:40Z [claude] RG-294 DECISION @80ccc7e: Activating a user does not ask
+- 2026-12-30T12:40Z [claude] RG-294 DECISION @80ccc7e: A closing dialog keeps its words, or it fades out saying Approve 0 drafts
+- 2026-12-30T12:40Z [claude] RG-294 BRANCH @80ccc7e: feature/RG-294/Confirm-high-impact-actions off feature/RG-293/Route-code-splitting (user confirmed)
+- 2026-12-30T12:40Z [claude] RG-294 PHASE PLAN→CONSTRUCT @80ccc7e: plan approved
+- 2026-12-30T12:40Z [claude] RG-294 DONE @80ccc7e: four actions ask first; vitest 663, e2e all green
+- 2026-12-30T12:40Z [claude] RG-294 SIDE-EFFECT @80ccc7e: pushed the branch and opened a PR onto feature/RG-293/Route-code-splitting

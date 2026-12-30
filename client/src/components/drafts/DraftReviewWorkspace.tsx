@@ -121,6 +121,8 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
   const [bulkRoleId, setBulkRoleId] = useState<number | null>(null);
   // What the delete confirmation is about: one draft, or the current bulk selection.
   const [deleteTarget, setDeleteTarget] = useState<'single' | 'bulk' | null>(null);
+  // An approval or discard waiting for a yes: each creates or drops many records with one click (#294).
+  const [confirming, setConfirming] = useState<'approveSelected' | 'discardSelected' | 'discardOne' | null>(null);
 
   /**
    * The list rail and editor studio used a hardcoded `calc(100vh - 210px)`
@@ -683,6 +685,12 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
   // The server acts on pending drafts only (#268), so neither is offered for a selection without one.
   const showApproveBulk = selectedDraftsList.some((d) => d.status === 'Pending');
   const showDiscardBulk = showApproveBulk;
+  // What an approval or discard will act on. A selection can also hold drafts that are finished already.
+  const pendingSelected = selectedIds.size - selectedDraftsList.filter((d) => d.status !== 'Pending').length;
+  const draftCount = `${pendingSelected} draft${pendingSelected === 1 ? '' : 's'}`;
+  const editingSelected = dirty && !!activeDraft && selectedIds.has(activeDraft.id);
+  const activeName = editForm.fullName || activeDraft?.originalFileName;
+  const doneConfirming = { onSettled: () => setConfirming(null) };
   // Deleting is permanent, so it is offered only when every selected draft is already discarded.
   const showDeleteBulk = selectedDraftsList.length > 0 && selectedDraftsList.every((d) => d.status === 'Discarded');
 
@@ -1840,7 +1848,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                     size="sm"
                     className="gap-1 px-2 sm:px-3 shrink-0 text-xs sm:text-sm"
                     disabled={busy}
-                    onClick={() => discardMutation.mutate(activeDraft.id)}
+                    onClick={() => setConfirming('discardOne')}
                     title="Discard Draft"
                   >
                     <Trash2 size={14} />
@@ -1922,7 +1930,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                 size="sm"
                 className="whitespace-nowrap"
                 disabled={bulkApproveMutation.isPending}
-                onClick={() => bulkApproveMutation.mutate()}
+                onClick={() => setConfirming('approveSelected')}
               >
                 {bulkApproveMutation.isPending ? <Spinner /> : <CheckCircle2 />}
                 {bulkApproveMutation.isPending
@@ -1937,7 +1945,7 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
                 size="sm"
                 className="whitespace-nowrap"
                 disabled={bulkDiscardMutation.isPending}
-                onClick={() => bulkDiscardMutation.mutate()}
+                onClick={() => setConfirming('discardSelected')}
               >
                 {bulkDiscardMutation.isPending ? <Spinner /> : <XCircle />}
                 Discard Selected
@@ -1987,6 +1995,47 @@ export default function DraftReviewWorkspace({ initialBatchId, onCandidateCreate
         }}
       >
         Your changes to <strong>{editForm.fullName || activeDraft?.originalFileName}</strong> have not been saved.
+      </ConfirmModal>
+
+      <ConfirmModal
+        show={confirming === 'approveSelected'}
+        title={`Approve ${draftCount}?`}
+        confirmLabel={`Approve ${draftCount}`}
+        confirmVariant="default"
+        pendingLabel="Approving…"
+        pending={bulkApproveMutation.isPending}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => bulkApproveMutation.mutate(undefined, doneConfirming)}
+      >
+        {pendingSelected === 1 ? 'One candidate' : `${pendingSelected} candidates`} will be created. A draft that cannot be approved
+        stays in the queue, with the reason.
+        {editingSelected && (
+          <p className="mt-2">
+            Your unsaved changes to <strong>{activeName}</strong> are not included. To keep them, cancel and save them first.
+          </p>
+        )}
+      </ConfirmModal>
+
+      <ConfirmModal
+        show={confirming === 'discardSelected' || confirming === 'discardOne'}
+        title={confirming === 'discardOne' ? 'Discard this draft?' : `Discard ${draftCount}?`}
+        confirmLabel="Discard"
+        pending={bulkDiscardMutation.isPending || discardMutation.isPending}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() =>
+          confirming === 'discardOne'
+            ? discardMutation.mutate(activeDraft!.id, doneConfirming)
+            : bulkDiscardMutation.mutate(undefined, doneConfirming)
+        }
+      >
+        {confirming === 'discardOne' ? (
+          <>
+            The draft for <strong>{activeName}</strong> moves
+          </>
+        ) : (
+          'They move'
+        )}{' '}
+        to the Discarded tab and cannot be approved any more.
       </ConfirmModal>
 
       <ConfirmModal

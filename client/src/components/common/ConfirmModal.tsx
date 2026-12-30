@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -57,20 +57,25 @@ export default function ConfirmModal({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  // The dialog fades out after `show` turns false, when the caller has often dropped what the text was about already. Keep the
+  // words from while it was open, or it closes with "Approve 0 drafts?".
+  const words = useRef({ title, children, confirmLabel });
+  if (show) words.current = { title, children, confirmLabel };
+
   const busyLabel = pendingLabel ?? `${confirmLabel.replace(/e$/, '')}ing…`;
 
   return (
     <Dialog open={show} onOpenChange={(open) => !open && onCancel()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle>{words.current.title}</DialogTitle>
         </DialogHeader>
         <DialogBody className="flex flex-col gap-4">
           {/* The body IS the description, so it is announced with the title
               rather than being an unlabelled region after it. */}
           <DialogDescription asChild>
             <div className="text-[length:var(--text-md)] leading-[var(--leading-normal)] text-text-soft">
-              {children}
+              {words.current.children}
             </div>
           </DialogDescription>
           {error && <Alert variant="danger">{error}</Alert>}
@@ -80,7 +85,7 @@ export default function ConfirmModal({
             {cancelLabel}
           </Button>
           <Button variant={confirmVariant} disabled={pending} onClick={onConfirm}>
-            {pending ? busyLabel : confirmLabel}
+            {pending ? busyLabel : words.current.confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>
