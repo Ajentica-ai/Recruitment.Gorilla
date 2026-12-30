@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
+import { renderWithProviders } from '../test/renderWithProviders';
 import EvaluationReportBody from './EvaluationReportBody';
 import type { CandidateEvaluationReport } from '../types';
 
@@ -48,7 +49,7 @@ describe('EvaluationReportBody: ratings given on a custom rubric (#190)', () => 
       { criterionKey: 'Collaboration', rating: 4, comment: null },
     ];
 
-    render(<EvaluationReportBody data={data} />);
+    renderWithProviders(<EvaluationReportBody data={data} />);
 
     expect(screen.getByRole('heading', { name: 'Ivy Interviewer' })).toBeInTheDocument();
     expect(screen.getByText('Strong framework work')).toBeInTheDocument();
@@ -72,7 +73,7 @@ describe('EvaluationReportBody: ratings given on a custom rubric (#190)', () => 
       { criterionKey: 'OldKey', average: 2, count: 1 },
     ];
 
-    render(<EvaluationReportBody data={data} />);
+    renderWithProviders(<EvaluationReportBody data={data} />);
 
     const table = screen.getByRole('table');
     const rows = within(table).getAllByRole('row').map((r) => r.textContent ?? '');
@@ -87,7 +88,7 @@ describe('EvaluationReportBody: ratings given on a custom rubric (#190)', () => 
     data.evaluations[0].evaluation.items = [{ criterionKey: 'RelevanceOfExperience', rating: 4, comment: 'Good fit' }];
     data.summary.criterionAverages = [{ criterionKey: 'RelevanceOfExperience', average: 4, count: 1 }];
 
-    render(<EvaluationReportBody data={data} />);
+    renderWithProviders(<EvaluationReportBody data={data} />);
 
     expect(screen.getAllByText('Relevance of Experience').length).toBeGreaterThan(0);
     expect(screen.getByText('Good fit')).toBeInTheDocument();

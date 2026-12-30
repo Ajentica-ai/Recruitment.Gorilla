@@ -10,6 +10,8 @@
 > **Additional comments**; recommendation options are now **Recommended / Hold / Reject / Other**
 > (Other requires free text, stored in `RecommendationOther`). Migration `RefineEvaluationFields`.
 
+> Scoring, weights and the scorecard page came later: see [weighted-multi-domain-scorecard.md](weighted-multi-domain-scorecard.md) (#165).
+
 ## 1. Summary
 When a candidate moves to **Interview Scheduled**, the recruiter also assigns one or more
 application users as interviewers. Assigned users are notified in-app, see the interview on

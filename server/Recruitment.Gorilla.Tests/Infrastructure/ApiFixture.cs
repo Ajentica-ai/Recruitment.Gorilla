@@ -200,8 +200,13 @@ public sealed class ApiFixture : IAsyncLifetime
         var rubric = new EvaluationRubric
         {
             Name = $"Rubric-{Guid.NewGuid():N}", IsDefault = false, IsActive = true,
-            Criteria = [new RubricCriterion { SectionName = "Custom", Key = criterionKey, Label = criterionKey, SortOrder = 1 }],
+            Bands = RubricBand.Defaults(),
         };
+        rubric.Criteria.Add(new RubricCriterion
+        {
+            Domain = new RubricDomain { EvaluationRubric = rubric, Name = "Custom", Weight = 100, SortOrder = 1 },
+            Key = criterionKey, Label = criterionKey, SortOrder = 1,
+        });
         var role = new RoleAppliedOption
         {
             Name = $"Role-{Guid.NewGuid():N}", SortOrder = 1, IsActive = true,

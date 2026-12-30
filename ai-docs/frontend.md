@@ -415,6 +415,9 @@ mutations invalidate the `['config']` prefix so candidate forms refresh too.
 ### External links (`utils/externalUrl.ts`)
 Candidate profile links (LinkedIn, GitHub, portfolio, ...) and timeline submission links are stored as typed or extracted, often without a scheme (`linkedin.com/in/jane`). A bare value used as `href` resolves relative to the current page (`/candidates/linkedin.com/in/jane`), so always render these through `externalUrl(raw)`: it prefixes `https://` to bare links, passes `http(s)://` through, and returns `undefined` for any other scheme (`javascript:`, `data:`) so the link is not rendered.
 
+### Scorecard (#165)
+`ScorecardPage` (`/interviews/:id/scorecard`, every role; the API decides) renders `ScorecardBody`, linked from the interview page and from each interviewer in the evaluation report. All numbers come from the API. `useMediaQuery` leaves the radar out below 768px instead of hiding it. The rubric form is `pages/configuration/RubricEditor.tsx`. Details: [weighted-multi-domain-scorecard.md](specs/weighted-multi-domain-scorecard.md).
+
 ### Referrer lookup (#157)
 `ReferrerLookupField` is the whole referral block (search, picked employee, or three inputs) in all four forms: `CandidateForm`, the candidate page editor, the inline contact editor and the draft review. `SearchableDropdown` gained `onQueryChange`, `disableClientFilter` and `loading` for it; all are optional.
 

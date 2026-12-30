@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { CalendarDays, ClipboardList } from 'lucide-react';
 
 import { EvaluationReadOnly, type RubricLike } from '@/components/EvaluationForm';
 import EmptyState from '@/components/common/EmptyState';
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import SectionCard from '@/components/common/SectionCard';
 import { EVALUATION_SECTIONS, RECOMMENDATIONS } from '@/utils/evaluationCriteria';
 import { skillColorClass } from '@/utils/skillColors';
@@ -66,6 +68,7 @@ export default function EvaluationReportBody({
   dense?: boolean;
 }) {
   const { summary } = data;
+  const { pathname } = useLocation();
 
   // The criteria the ratings were given on (#190). Without them the read-only cards fall back to the
   // built-in sections, which is right for a report on the default rubric and nothing else.
@@ -189,7 +192,23 @@ export default function EvaluationReportBody({
                 key={r.evaluation.id}
                 as="h4"
                 title={r.evaluation.interviewerName}
-                actions={<Badge variant="success">Submitted</Badge>}
+                actions={
+                  <div className="flex flex-wrap items-center gap-2">
+                    {r.evaluation.score != null && (
+                      <Badge variant="info">{r.evaluation.score.toFixed(1)} · {r.evaluation.band}</Badge>
+                    )}
+                    <Badge variant="success">Submitted</Badge>
+                    <Button asChild size="sm" variant="ghost" className="print:hidden">
+                      <Link
+                        to={`/interviews/${g.interviewId}/scorecard?by=${r.evaluation.interviewerUserId}`}
+                        state={{ from: pathname }}
+                        aria-label={`Scorecard by ${r.evaluation.interviewerName}`}
+                      >
+                        Scorecard
+                      </Link>
+                    </Button>
+                  </div>
+                }
               >
                 <EvaluationReadOnly evaluation={r.evaluation} rubric={rubric} />
               </SectionCard>

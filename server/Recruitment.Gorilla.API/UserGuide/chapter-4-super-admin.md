@@ -8,7 +8,7 @@ settings and deleting job openings.*
 | Capability | Notes |
 |---|---|
 | **Users** page | add users, set roles, activate or deactivate, reset passwords |
-| **Email** tab in Configuration | the mail server used for invites and account emails |
+| **Email** tab in Configuration | the mail server used for invites, account emails and candidate emails |
 | **Employee directory** tab in Configuration | lets recruiters pick the referring employee from GorillaHR. Enter the address and API key, save, use **Test saved connection**, then switch it on |
 | **Delete** a job opening | Admins can only edit or deactivate openings |
 
@@ -46,8 +46,8 @@ sign-in.
 
 The **Email** tab (Super Admin only) holds the mail server settings: host, port, STARTTLS,
 username, password, sender address and name, plus **Email Delivery** on or off and a test send.
-The app emails **users** only (interview invites, new accounts, password resets and changes),
-never candidates.
+The app uses it for **users** (interview invites, new accounts, password resets and changes) and for
+the candidate emails set up at Configuration > **Candidate emails**, which all start off.
 
 ## 4.4 Deleting job openings
 

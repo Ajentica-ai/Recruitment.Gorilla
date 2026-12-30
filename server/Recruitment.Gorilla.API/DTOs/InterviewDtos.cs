@@ -53,7 +53,15 @@ public record InterviewEvaluationDto(
     int? OverallRating,
     bool IsSubmitted,
     DateTime? SubmittedAt,
-    List<EvaluationItemDto> Items
+    List<EvaluationItemDto> Items,
+    // One point per line, all optional (#165).
+    string? Strengths = null,
+    string? Concerns = null,
+    string? RedFlags = null,
+    string? NextSteps = null,
+    // The weighted score at submit. Null on drafts and on evaluations from before weighted scoring.
+    decimal? Score = null,
+    string? Band = null
 );
 
 public record InterviewDetailDto(
@@ -122,7 +130,11 @@ public record UpsertEvaluationDto(
     string? RecommendationOther,
     int? OverallRating,
     List<EvaluationItemDto>? Items,
-    bool Submit
+    bool Submit,
+    string? Strengths = null,
+    string? Concerns = null,
+    string? RedFlags = null,
+    string? NextSteps = null
 );
 
 // ----- Candidate evaluation report (Recruiter+): every interviewer's full rubric + aggregates -----

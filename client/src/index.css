@@ -8226,9 +8226,12 @@ a.job-tile:hover {
     padding: 0;
   }
 
+  /* SectionCard renders the shadcn Card, which carries only the data-slot, so
+     without it cards printed on dark surfaces and split across pages. */
   body,
   .pulse-card,
   .card,
+  [data-slot='card'],
   .eval-panel {
     background: #fff !important;
     color: #000 !important;
@@ -8236,6 +8239,7 @@ a.job-tile:hover {
 
   .pulse-card,
   .card,
+  [data-slot='card'],
   .eval-panel {
     border-color: #ccc !important;
     box-shadow: none !important;

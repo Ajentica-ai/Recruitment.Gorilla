@@ -13,21 +13,18 @@ namespace Recruitment.Gorilla.Tests;
 /// </summary>
 public class DefaultRubricGuardTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture)
 {
-    private async Task<EvaluationRubric> DefaultRubricAsync() =>
-        await Db.EvaluationRubrics.Include(r => r.Criteria).AsNoTracking().FirstAsync(r => r.IsDefault && r.IsActive);
+    private async Task<EvaluationRubricDto> DefaultRubricAsync() =>
+        (await EvaluationRubrics().GetAllAsync()).First(r => r.IsDefault && r.IsActive);
 
-    private static UpsertEvaluationRubricDto Same(EvaluationRubric r, bool? isDefault = null, bool? isActive = null) =>
-        new(r.Name, r.Description, isDefault ?? r.IsDefault, isActive ?? r.IsActive,
-            r.Criteria.OrderBy(c => c.SortOrder)
-                .Select(c => new UpsertRubricCriterionDto(null, c.SectionName, c.Key, c.Label, c.Hint, c.Weight, c.SortOrder))
-                .ToList());
+    private static UpsertEvaluationRubricDto Same(EvaluationRubricDto r, bool? isDefault = null, bool? isActive = null) =>
+        Rubrics.From(r) with { IsDefault = isDefault ?? r.IsDefault, IsActive = isActive ?? r.IsActive };
 
-    private async Task<EvaluationRubric> NewRubricAsync(string name, string key, User admin)
+    private async Task<EvaluationRubricDto> NewRubricAsync(string name, string key, User admin)
     {
-        var (created, error, _) = await EvaluationRubrics().CreateAsync(new UpsertEvaluationRubricDto(
-            name, null, false, true, [new(null, "Testing", key, key, null, 1.0, 1)]), admin.Id);
+        var (created, error, _) = await EvaluationRubrics().CreateAsync(Rubrics.Upsert(
+            name, null, false, true, [("Testing", key, key)]), admin.Id);
         Assert.Null(error);
-        return await Db.EvaluationRubrics.Include(r => r.Criteria).AsNoTracking().SingleAsync(r => r.Id == created!.Id);
+        return created!;
     }
 
     [Fact]
@@ -97,7 +94,7 @@ public class DefaultRubricGuardTests(MySqlDatabaseFixture fixture) : DbTestBase(
 
         Assert.Null(error);
         Assert.True(updated!.IsDefault);
-        var old = await Db.EvaluationRubrics.Include(r => r.Criteria).AsNoTracking().SingleAsync(r => r.Id == original.Id);
+        var old = (await EvaluationRubrics().GetByIdAsync(original.Id))!;
         Assert.False(old.IsDefault);
 
         // It is no longer the default, so it may now be deactivated.

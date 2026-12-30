@@ -584,4 +584,22 @@ public class ControllerAuthorizationTests(ApiFixture fx)
         Assert.Equal(settings, (await fx.SendAsync(HttpMethod.Put, "/api/config/hr-directory", token,
             new { enabled = false, baseUrl = "", apiKey = "" })).StatusCode);
     }
+
+    // Scorecards (#165): the interview has one interviewer, who has not submitted, so nobody has a scorecard to read yet
+    // except Admins, who may read the (empty) list. Everyone else gets the same 404 as for a missing interview.
+    [Theory]
+    [InlineData("SuperAdmin", HttpStatusCode.NotFound, HttpStatusCode.OK, HttpStatusCode.NotFound)]
+    [InlineData("Admin", HttpStatusCode.NotFound, HttpStatusCode.OK, HttpStatusCode.NotFound)]
+    [InlineData("Recruiter", HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound)]
+    [InlineData("Interviewer", HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.OK)]
+    [InlineData(null, HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized)]
+    public async Task Scorecard_endpoints(string? role, HttpStatusCode own, HttpStatusCode all, HttpStatusCode preview)
+    {
+        var id = await fx.NewInterviewWithHistoryAsync();
+        var token = role is null ? null : await TokenFor(role);
+        Assert.Equal(own, (await fx.SendAsync(HttpMethod.Get, $"/api/interviews/{id}/scorecard", token)).StatusCode);
+        Assert.Equal(all, (await fx.SendAsync(HttpMethod.Get, $"/api/interviews/{id}/scorecards", token)).StatusCode);
+        Assert.Equal(preview, (await fx.SendAsync(HttpMethod.Post, $"/api/interviews/{id}/scorecard/preview", token,
+            new { items = new[] { new { criterionKey = "TeamDynamics", rating = 4 } } })).StatusCode);
+    }
 }

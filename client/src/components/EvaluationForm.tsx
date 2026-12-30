@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { getInterviewEvaluationRubric, saveEvaluation } from '../services/api';
+import { getInterviewEvaluationRubric, previewScorecard, saveEvaluation } from '../services/api';
 import { serverErrorMessage } from '@/lib/evaluationShares';
 import EmptyState from './common/EmptyState';
 import LoadingPanel from './common/Loading';
@@ -25,6 +25,15 @@ import { Textarea } from '@/components/ui/textarea';
 import { NativeSelect } from '@/components/ui/native-select';
 
 type ItemMap = Record<string, { rating: number | null; comment: string }>;
+
+/** The optional notes, one point per line (#165). */
+const NOTES = [
+  { key: 'strengths', label: 'Strengths' },
+  { key: 'concerns', label: 'Concerns' },
+  { key: 'redFlags', label: 'Red flags' },
+  { key: 'nextSteps', label: 'Next steps' },
+] as const;
+type Notes = Record<(typeof NOTES)[number]['key'], string>;
 
 const buildItemMap = (items: EvaluationItem[]): ItemMap => {
   const map: ItemMap = {};
@@ -184,6 +193,12 @@ export function EvaluationReadOnly({
             <div className="readonly-value">{evaluation.generalAssessment}</div>
           </div>
         )}
+        {NOTES.filter((n) => evaluation[n.key]).map((n) => (
+          <div key={n.key} className="mb-2">
+            <div className="text-muted-foreground text-[length:var(--text-sm)]">{n.label}</div>
+            <div className="readonly-value">{evaluation[n.key]}</div>
+          </div>
+        ))}
         <div className="mb-2">
           <div className="text-muted-foreground text-[length:var(--text-sm)]">Final recommendation</div>
           <div>
@@ -226,8 +241,8 @@ export default function EvaluationForm({
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
 
-  // A 404 means no rubric exists at all, which is also what the server validates against (the built-in
-  // criteria). Any other failure is not "no rubric": it must not fall back to a form the server may refuse.
+  // A 404 means no rubric exists at all, so there is nothing to rate against and the server refuses every save. Any
+  // other failure is not "no rubric", and can be retried.
   const rubricQuery = useQuery({
     queryKey: ['interview-rubric', interviewId],
     queryFn: () => getInterviewEvaluationRubric(interviewId),
@@ -245,6 +260,12 @@ export default function EvaluationForm({
 
   const [items, setItems] = useState<ItemMap>(buildItemMap(evaluation?.items ?? []));
   const [generalAssessment, setGeneralAssessment] = useState(evaluation?.generalAssessment ?? '');
+  const [notes, setNotes] = useState<Notes>({
+    strengths: evaluation?.strengths ?? '',
+    concerns: evaluation?.concerns ?? '',
+    redFlags: evaluation?.redFlags ?? '',
+    nextSteps: evaluation?.nextSteps ?? '',
+  });
   const [recommendation, setRecommendation] = useState(evaluation?.recommendation ?? '');
   const [recommendationOther, setRecommendationOther] = useState(evaluation?.recommendationOther ?? '');
   const [overallRating, setOverallRating] = useState<string>(evaluation?.overallRating?.toString() ?? '');
@@ -260,6 +281,10 @@ export default function EvaluationForm({
       recommendation: recommendation || null,
       recommendationOther: recommendation === 'Other' ? recommendationOther.trim() || null : null,
       overallRating: overallRating ? Number(overallRating) : null,
+      strengths: notes.strengths.trim() || null,
+      concerns: notes.concerns.trim() || null,
+      redFlags: notes.redFlags.trim() || null,
+      nextSteps: notes.nextSteps.trim() || null,
       // Only the keys on screen: a stale key (an older rubric, a changed opening) cannot be seen or cleared
       // by the user and the server refuses it as unknown, which made every later save fail (#191).
       items: Object.entries(items)
@@ -270,14 +295,24 @@ export default function EvaluationForm({
           comment: v.comment.trim() || null,
         })),
     }),
-    [generalAssessment, recommendation, recommendationOther, overallRating, items, allCriterionKeys]
+    [generalAssessment, notes, recommendation, recommendationOther, overallRating, items, allCriterionKeys]
   );
+
+  // Asked for only when the confirm dialog opens. Nice to know, so a failure shows nothing and never blocks submitting.
+  const { data: preview } = useQuery({
+    queryKey: ['scorecard-preview', interviewId, payload.items],
+    queryFn: () => previewScorecard(interviewId, payload.items),
+    enabled: confirmSubmit,
+    retry: false,
+    gcTime: 0,
+  });
 
   const mutation = useMutation({
     mutationFn: (submit: boolean) => saveEvaluation(interviewId, { ...payload, submit }),
     onSuccess: (_data, submit) => {
       void queryClient.invalidateQueries({ queryKey: ['interview', interviewId] });
       void queryClient.invalidateQueries({ queryKey: ['my-interviews'] });
+      void queryClient.invalidateQueries({ queryKey: ['scorecards', interviewId] });
       addToast(submit ? 'Evaluation submitted.' : 'Draft saved.');
       setConfirmSubmit(false);
     },
@@ -312,7 +347,17 @@ export default function EvaluationForm({
       </SectionCard>
     );
   }
-  if (rubricQuery.isError && !noRubricExists) {
+  if (noRubricExists) {
+    return (
+      <SectionCard className="eval-form-card" title="Interview evaluation">
+        <EmptyState
+          title="No evaluation rubric is set up"
+          description="Ask an Admin to add one in Configuration. The form appears here once there is one."
+        />
+      </SectionCard>
+    );
+  }
+  if (rubricQuery.isError) {
     return (
       <SectionCard className="eval-form-card" title="Interview evaluation">
         <EmptyState
@@ -493,6 +538,22 @@ export default function EvaluationForm({
             />
           </div>
 
+          <div className="mb-4 grid gap-4 md:grid-cols-2">
+            {NOTES.map((n) => (
+              <div key={n.key}>
+                <Label htmlFor={`eval-${n.key}`}>{n.label}</Label>
+                <Textarea
+                  id={`eval-${n.key}`}
+                  rows={3}
+                  placeholder="Optional, one point per line"
+                  value={notes[n.key]}
+                  onChange={(e) => setNotes((prev) => ({ ...prev, [n.key]: e.target.value }))}
+                  maxLength={2000}
+                />
+              </div>
+            ))}
+          </div>
+
           <div className="grid grid-cols-12 gap-4 mb-4">
             <div className="col-span-12 md:col-span-6">
               <Label htmlFor="eval-rec">
@@ -596,6 +657,11 @@ export default function EvaluationForm({
         onCancel={() => setConfirmSubmit(false)}
         pending={mutation.isPending}
       >
+        {preview?.score != null && (
+          <p className="mb-2">
+            Weighted score: <strong>{preview.score.toFixed(1)} out of 100</strong> ({preview.band}).
+          </p>
+        )}
         Once submitted, your evaluation is locked and cannot be edited. Are you ready to submit?
       </ConfirmModal>
     </SectionCard>
