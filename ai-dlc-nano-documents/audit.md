@@ -1008,3 +1008,6 @@
 - 2026-12-30T12:44Z [claude] RG-284 REVISED @b00bbf0: security review: another person's sign-in reloads the tab, uploads stop with the session
 - 2026-12-30T12:44Z [claude] RG-284 REVISED @b00bbf0: security review: no replay of unowned requests, sign-in takes the tab lock; vitest 667, e2e 3
 - 2026-12-30T12:44Z [claude] RG-292 REVISED @b00bbf0: security review: a late autosave no longer writes into the next person's cached page
+- 2026-12-30T12:47Z [claude] password-change-ends-tokens CREATED @aaf05ce: found by the RG-284 security review, no issue yet
+- 2026-12-30T12:47Z [claude] password-change-ends-tokens DECISION @aaf05ce: exact password version claim instead of iat, which only has whole seconds
+- 2026-12-30T12:47Z [claude] password-change-ends-tokens DONE @aaf05ce: change, reset and sign-in race closed; dotnet 1443; local commit, not pushed

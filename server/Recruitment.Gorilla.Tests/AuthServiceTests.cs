@@ -74,7 +74,7 @@ public class AuthServiceTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture
     public async Task CreateTokenPair_issues_a_jwt_with_role_claims_and_stores_a_refresh_token()
     {
         var user = SeedUser("pw", role: Roles.Admin);
-        var pair = await Auth().CreateTokenPairAsync(user);
+        var pair = (await Auth().CreateTokenPairAsync(user))!;
 
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(pair.AccessToken);
         Assert.Equal(user.Id.ToString(), jwt.Claims.First(c => c.Type == "sub").Value);
@@ -87,7 +87,7 @@ public class AuthServiceTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture
     public async Task Refresh_rotates_the_token_old_revoked_new_active()
     {
         var user = SeedUser("pw");
-        var pair = await Auth().CreateTokenPairAsync(user);
+        var pair = (await Auth().CreateTokenPairAsync(user))!;
 
         var refreshed = await Auth().RefreshAsync(pair.RefreshToken);
         Assert.NotNull(refreshed);
@@ -105,7 +105,7 @@ public class AuthServiceTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture
     public async Task A_token_replaced_a_moment_ago_gets_access_but_no_new_refresh_token()
     {
         var user = SeedUser("pw");
-        var pair = await Auth().CreateTokenPairAsync(user);
+        var pair = (await Auth().CreateTokenPairAsync(user))!;
         var first = await Auth().RefreshAsync(pair.RefreshToken);
 
         var second = await Auth().RefreshAsync(pair.RefreshToken);
@@ -123,7 +123,7 @@ public class AuthServiceTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture
     public async Task A_replaced_token_stops_working_after_the_grace_period()
     {
         var user = SeedUser("pw");
-        var pair = await Auth().CreateTokenPairAsync(user);
+        var pair = (await Auth().CreateTokenPairAsync(user))!;
         await Auth().RefreshAsync(pair.RefreshToken);
 
         var past = DateTime.UtcNow - AuthService.RotationGrace - TimeSpan.FromSeconds(1);
@@ -141,7 +141,7 @@ public class AuthServiceTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture
     public async Task A_replaced_token_does_not_outlive_its_session(string how)
     {
         var user = SeedUser("old-pw");
-        var pair = await Auth().CreateTokenPairAsync(user);
+        var pair = (await Auth().CreateTokenPairAsync(user))!;
         var next = await Auth().RefreshAsync(pair.RefreshToken);
 
         switch (how)
@@ -169,7 +169,7 @@ public class AuthServiceTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture
     public async Task Refresh_revokes_and_denies_a_deactivated_user()
     {
         var user = SeedUser("pw");
-        var pair = await Auth().CreateTokenPairAsync(user);
+        var pair = (await Auth().CreateTokenPairAsync(user))!;
 
         user.IsActive = false;
         await Db.SaveChangesAsync();
@@ -183,7 +183,7 @@ public class AuthServiceTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture
     public async Task Revoke_disables_the_refresh_token()
     {
         var user = SeedUser("pw");
-        var pair = await Auth().CreateTokenPairAsync(user);
+        var pair = (await Auth().CreateTokenPairAsync(user))!;
 
         await Auth().RevokeAsync(pair.RefreshToken);
 
@@ -194,7 +194,7 @@ public class AuthServiceTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture
     public async Task Deactivate_via_UserService_immediately_revokes_all_refresh_tokens()
     {
         var user = SeedUser("pw");
-        var pair = await Auth().CreateTokenPairAsync(user);
+        var pair = (await Auth().CreateTokenPairAsync(user))!;
 
         // Confirm the token is active before deactivation.
         Assert.True(await Db.RefreshTokens.AnyAsync(t => t.Username == user.Id.ToString() && t.RevokedAt == null));
@@ -235,8 +235,8 @@ public class AuthServiceTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture
         var user = SeedUser("old-pw");
         var auth = Auth();
 
-        var session1 = await auth.CreateTokenPairAsync(user);
-        var session2 = await auth.CreateTokenPairAsync(user);
+        var session1 = (await auth.CreateTokenPairAsync(user))!;
+        var session2 = (await auth.CreateTokenPairAsync(user))!;
 
         var (result, newPair) = await auth.ChangePasswordAsync(user.Id, "old-pw", "new-pw");
 
@@ -271,8 +271,8 @@ public class AuthServiceTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture
         var user = SeedUser("old-pw");
         var auth = Auth();
 
-        var session1 = await auth.CreateTokenPairAsync(user);
-        var session2 = await auth.CreateTokenPairAsync(user);
+        var session1 = (await auth.CreateTokenPairAsync(user))!;
+        var session2 = (await auth.CreateTokenPairAsync(user))!;
 
         var userService = new UserService(Db, TestEmail());
         var result = await userService.ResetPasswordAsync(user.Id, "Temp-Pass-123!");

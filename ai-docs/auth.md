@@ -53,6 +53,7 @@ Grantee reads go through one predicate, `EvaluationAccess` (`Services/Evaluation
 
 ## Token model
 - **Access token** — short-lived JWT (default 15 min, `Jwt:AccessTokenMinutes`), HS256, returned in the login/refresh response **body**. The client keeps it **in memory only** (not localStorage) to limit XSS exposure.
+- **A new password ends both kinds of token.** The access token carries `pwd_version` (`Auth/PasswordVersion.cs`), the moment the current password was set, and every request compares it with `User.PasswordChangedAt`. A change, an admin reset and the break-glass reset therefore end access tokens at once. The hash and the refresh token revocation are saved in one transaction, and a sign-in stores its session only if the password it checked is still the current one.
 - **Refresh token** — opaque random value (32 bytes), delivered in an **httpOnly, SameSite=Strict cookie** named `rg_refresh`, **path `/api/auth`**. Server stores only its **SHA-256 hash** (`RefreshToken` entity). Default lifetime 7 days (`Jwt:RefreshTokenDays`).
   - `Secure` is **off in Development** (dev is HTTP) and **on otherwise** — set automatically from `IWebHostEnvironment.IsDevelopment()`.
 

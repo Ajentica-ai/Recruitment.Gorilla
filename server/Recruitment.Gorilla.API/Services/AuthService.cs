@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.IdentityModel.Tokens;
 using Recruitment.Gorilla.API.Auth;
 using Recruitment.Gorilla.API.Data;
@@ -82,11 +83,23 @@ public class AuthService(
 
     // ----- Token issuance -----
 
-    public async Task<TokenPair> CreateTokenPairAsync(User user)
+    /// <summary>
+    /// Signs in a user whose password was just checked. Null when the password was replaced, or the account deactivated,
+    /// since that check: the session would otherwise be stored after the change ended all the others.
+    /// </summary>
+    public async Task<TokenPair?> CreateTokenPairAsync(User user)
     {
-        user.LastLoginAt = DateTime.UtcNow;
+        await using var tx = await BeginIfNoneAsync();
+        // Also holds the user's row, so a change that starts now waits and then ends this session with the rest.
+        var now = DateTime.UtcNow;
+        var current = await db.Users
+            .Where(u => u.Id == user.Id && u.IsActive && u.PasswordHash == user.PasswordHash)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.LastLoginAt, now));
+        if (current == 0) return null;
+
         var (accessToken, accessExpires) = CreateAccessToken(user);
         var (rawRefresh, refreshExpires) = await IssueRefreshTokenAsync(user);
+        if (tx is not null) await tx.CommitAsync();
         return new TokenPair(accessToken, accessExpires, rawRefresh, refreshExpires, user);
     }
 
@@ -104,6 +117,7 @@ public class AuthService(
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new(ClaimTypes.Name, user.Name),
             new(ClaimTypes.Email, user.Email),
+            new(PasswordVersion.Claim, PasswordVersion.Of(user.PasswordChangedAt)),
         };
         claims.AddRange(user.Roles.Select(r => new Claim(ClaimTypes.Role, r.Role)));
         if (user.MustChangePassword)
@@ -193,6 +207,9 @@ public class AuthService(
         return token;
     }
 
+    private async Task<IDbContextTransaction?> BeginIfNoneAsync() =>
+        db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync() : null;
+
     /// <summary>Replaces the token, or returns null when another request already did.</summary>
     private async Task<(string RawToken, DateTime ExpiresAt)?> RotateAsync(RefreshToken current, User user)
     {
@@ -202,7 +219,7 @@ public class AuthService(
         var now = DateTime.UtcNow;
 
         // One transaction, so whoever waits on this row sees the new token as soon as it sees this one replaced.
-        await using var tx = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync() : null;
+        await using var tx = await BeginIfNoneAsync();
 
         // Use ExecuteUpdateAsync so this works whether or not the entity is already tracked.
         var claimed = await db.RefreshTokens
@@ -266,11 +283,14 @@ public class AuthService(
         if (!PasswordHasher.Verify(currentPassword, user.PasswordHash))
             return (ChangePasswordResult.WrongCurrentPassword, null);
 
-        var now = DateTime.UtcNow;
+        // Saved first and together with the revocation: nobody can sign in with the old password in between.
+        await using var tx = await BeginIfNoneAsync();
+        var now = PasswordVersion.Now();
         user.PasswordHash = PasswordHasher.Hash(newPassword);
         user.MustChangePassword = false;
         user.UpdatedAt = now;
         user.PasswordChangedAt = now;
+        await db.SaveChangesAsync();
 
         await db.RefreshTokens
             .Where(t => t.Username == userId.ToString() && t.RevokedAt == null)
@@ -278,6 +298,7 @@ public class AuthService(
 
         var (rawRefresh, refreshExpires) = await IssueRefreshTokenAsync(user);
         var (accessToken, accessExpires) = CreateAccessToken(user);
+        if (tx is not null) await tx.CommitAsync();
         var pair = new TokenPair(accessToken, accessExpires, rawRefresh, refreshExpires, user);
 
         var (subject, html) = EmailTemplates.PasswordChanged(user.Name);

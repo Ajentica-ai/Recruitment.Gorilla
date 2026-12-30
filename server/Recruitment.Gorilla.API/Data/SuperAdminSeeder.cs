@@ -48,7 +48,8 @@ public static class SuperAdminSeeder
             adminUser.PasswordHash = passwordHash;
             adminUser.MustChangePassword = true;
             var userId = adminUser.Id.ToString();
-            var now = DateTime.UtcNow;
+            var now = PasswordVersion.Now();
+            adminUser.PasswordChangedAt = now; // Ends the access tokens as well.
             foreach (var token in await db.RefreshTokens.Where(t => t.Username == userId && t.RevokedAt == null).ToListAsync())
                 token.RevokedAt = now;
             await db.SaveChangesAsync();
