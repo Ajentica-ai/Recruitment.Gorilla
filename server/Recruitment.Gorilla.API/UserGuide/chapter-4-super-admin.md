@@ -59,7 +59,7 @@ the opening is deactivated instead and the app shows how many candidates block d
 
 ## 4.5 Good habits
 
-- Check **Audit** now and then for bursts of `Auth.LoginFailed` and unexpected user or role
+- Check **Audit** now and then for bursts of `Auth.LoginFailed` or `Auth.LoginThrottled` and unexpected user or role
   changes.
 - Deactivate accounts of people who leave. The **Last login** column shows inactive accounts.
 - Keep each opening's **recruiters** and **Closes** date current: they control access and

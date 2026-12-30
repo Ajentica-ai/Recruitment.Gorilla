@@ -68,4 +68,23 @@ describe('LoginPage sign-in errors', () => {
     await submit();
     await waitFor(() => expect(screen.getByText('Unable to sign in. Please try again.')).toBeInTheDocument());
   });
+
+  it('counts down after too many attempts, then lets the person try again (#267)', async () => {
+    failWith(429, { code: 'too_many_attempts', message: 'x', retryAfterSeconds: 2 });
+    await submit();
+    expect(await screen.findByText('Too many attempts. Try again in 2 seconds.')).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Sign in' });
+    expect(button).toBeDisabled();
+    expect(await screen.findByText('Too many attempts. Try again in 1 second.', {}, { timeout: 2000 })).toBeInTheDocument();
+    await waitFor(() => expect(button).toBeEnabled(), { timeout: 2500 });
+    expect(screen.queryByText(/Too many attempts/)).not.toBeInTheDocument();
+  });
+
+  it('shows minutes for a long wait, and does not hold another email back', async () => {
+    failWith(429, { retryAfterSeconds: 275 });
+    await submit();
+    expect(await screen.findByText('Too many attempts. Try again in 4 min 35 s.')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/Email/), 'x');
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+  });
 });

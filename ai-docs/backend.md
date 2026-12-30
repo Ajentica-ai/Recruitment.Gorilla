@@ -202,6 +202,8 @@ Config notes: `ConfigurationService` enforces unique names (409 on duplicate), v
 
 Candidate list paging (#196): `GET /api/candidates` clamps `page` to `1..1000000` and `pageSize` to `1..200` in `CandidateService.GetAllAsync` (`MaxPage`, `MaxPageSize`) instead of rejecting, and the response reports the values actually applied. The kanban board loads one page of 150 and shows "Showing N of M candidates" when more match.
 
+Sign-in limits (#267): `AuthRateLimits` (per address, ASP.NET rate limiter) and `LoginThrottle` (per email). `UseForwardedHeaders` makes `RemoteIpAddress` the visitor instead of the proxy. See [auth.md](auth.md).
+
 Employee directory (#157): `EmployeeDirectoryService` answers the referrer lookup from GorillaHR through `IHrDirectoryTransport`, which returns an outcome and **never throws**, because a directory outage must not affect saving a candidate. It is the first user of the in-memory cache (`AddMemoryCache`). Off until a Super Admin sets it up. See [hr-employee-directory-referrer-lookup.md](specs/hr-employee-directory-referrer-lookup.md).
 
 Candidate emails (#15): `CandidateEmailService` renders the templates, queues through the outbox and keeps the per-candidate log. Its `On...` triggers are called by `CandidatesController`, `CandidateDraftsController` and `InterviewsController` after the change is saved, and never throw. A status change emails the candidate only when the request has `emailCandidate: true`. Endpoints and rules: [candidate-emails.md](specs/candidate-emails.md).

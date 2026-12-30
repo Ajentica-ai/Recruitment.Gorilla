@@ -228,6 +228,31 @@ public sealed class ApiFixture : IAsyncLifetime
         return user.Email;
     }
 
+    /// <summary>
+    /// A client for a second instance of the API on the same database, whose requests arrive from
+    /// <paramref name="address"/>. The default client has no network address, so the per-address limits skip it (#267).
+    /// Dispose the returned factory.
+    /// </summary>
+    public (HttpClient Client, IDisposable Host) ClientFrom(string address)
+    {
+        var host = _factory.WithWebHostBuilder(b => b.ConfigureServices(s =>
+            s.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter>(new FixedAddress(System.Net.IPAddress.Parse(address)))));
+        return (host.CreateClient(), host);
+    }
+
+    private sealed class FixedAddress(System.Net.IPAddress address) : Microsoft.AspNetCore.Hosting.IStartupFilter
+    {
+        public Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> Configure(Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> next) => app =>
+        {
+            Microsoft.AspNetCore.Builder.UseExtensions.Use(app, (context, inner) =>
+            {
+                context.Connection.RemoteIpAddress = address;
+                return inner(context);
+            });
+            next(app);
+        };
+    }
+
     /// <summary>Logs in via the real endpoint and returns the access token.</summary>
     public async Task<string> LoginAsync(string email, string password = Password)
     {

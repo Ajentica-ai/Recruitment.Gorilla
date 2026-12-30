@@ -74,7 +74,7 @@ Built in `AuthService.CreateAccessToken(User)`:
 - `Controllers/AuthController.cs` — `[AllowAnonymous]` only on `login`/`refresh`/`logout`:
   - `POST /api/auth/login` — `{ email, password }` → verify → set refresh cookie → return `AuthResultDto { token, name, email, roles[], mustChangePassword, expiresAt }`.
   - `AuthResultDto` also carries `userId` (#198), mirrored as `AuthUser.id` on the client, so the UI can tell the signed-in user's own interviewer pill from others.
-    - **Failure messages.** `AuthService.CheckLoginAsync` verifies the password **before** the active flag. A wrong password or unknown email is always `401 { message: "Invalid email or password." }`, whether or not the account exists or is inactive. Only when the password is correct and the account is inactive does it return `403 { code: "account_inactive", message: "Your account is inactive. Please contact your administrator." }` (no token, no refresh cookie), which `LoginPage` shows. This keeps the messages from revealing which emails exist or are deactivated (issue #37). Accepted trade-off: the 403 tells someone holding a deactivated account's correct password that it is correct, so keep an eye on rate limiting for the login endpoint.
+    - **Failure messages.** `AuthService.CheckLoginAsync` verifies the password **before** the active flag. A wrong password or unknown email is always `401 { message: "Invalid email or password." }`, whether or not the account exists or is inactive. Only when the password is correct and the account is inactive does it return `403 { code: "account_inactive", message: "Your account is inactive. Please contact your administrator." }` (no token, no refresh cookie), which `LoginPage` shows. This keeps the messages from revealing which emails exist or are deactivated (issue #37). Accepted trade-off: the 403 tells someone holding a deactivated account's correct password that it is correct; the sign-in limits below keep guessing slow.
   - `POST /api/auth/refresh` — rotate refresh token → return new access token + the same richer result.
   - `POST /api/auth/logout` — revoke + clear cookie → `204`.
   - `POST /api/auth/change-password` — `[Authorize]` (allowed through the password-change guard) → verify current, set new hash, clear `MustChangePassword`.
@@ -82,6 +82,28 @@ Built in `AuthService.CreateAccessToken(User)`:
 - `Controllers/ConfigurationController.cs` — `[Authorize(Roles = Roles.AdminOrAbove)]`.
 - `Controllers/CVUploadController.cs` — `[Authorize(Roles = Roles.CanWriteCandidate)]`.
 - `Controllers/CandidateImportController.cs` — `[Authorize(Roles = Roles.AdminOrAbove)]` (JSON + CVs import).
+
+## Sign-in limits (#267)
+| Limit | Applies to | Then |
+|---|---|---|
+| 5 failures (`LoginThrottle`) | one email, from anywhere | 5 minutes' wait, even with the right password |
+| 30 a minute (`AuthRateLimits`) | `/login`, one address | until the minute is over |
+| 300 a minute | `/refresh`, one address | the same |
+
+A refusal is a **429** with `Retry-After` and `{ code: "too_many_attempts", message, retryAfterSeconds }`. The first refusal for an
+email is audited as `Auth.LoginThrottled`.
+
+- **Nothing here reveals which emails exist.** Unknown emails are counted and refused the same way, and a password is always
+  checked, against a dummy hash if need be, so the response time is the same.
+- A successful sign-in clears the email's count. There is no lock on the account, so nobody can lock a colleague out for
+  longer than the wait.
+- Only the email as stored signs in, ignoring case. MySQL would also match "jané" to "jane", which would give each variant its own five tries.
+- **The address** is the first public one in `X-Forwarded-For`, read from the right past our own private proxies. Every proxy
+  must append to that header (`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`). If the outermost one does
+  not, everyone shares one address and the 30 a minute is for all of them together.
+- Counts are in memory: a restart clears them, and two API instances would count separately.
+- In Development, the developer's own machine has no per-address limit, for the end-to-end suite.
+- The client counts down on the sign-in page, and waits and retries once when a refresh gets a 429 instead of signing out.
 
 ## First-login password change
 - Accounts created by a SuperAdmin (and any admin password reset) set `MustChangePassword = true`.

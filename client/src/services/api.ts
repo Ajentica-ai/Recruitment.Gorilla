@@ -119,14 +119,21 @@ const isAuthUrl = (url?: string) =>
 // Single-flight refresh so concurrent 401s trigger only one /refresh call.
 let refreshPromise: Promise<LoginResult | null> | null = null;
 
-export const refreshSession = async (): Promise<LoginResult | null> => {
+export const refreshSession = async (canWait = true): Promise<LoginResult | null> => {
   try {
     const { data } = await axios.post<LoginResult>(`${baseURL}/auth/refresh`, null, {
       withCredentials: true,
     });
     accessToken = data.token;
     return data;
-  } catch {
+  } catch (err) {
+    // Too many refreshes from this address (#267). The session is still good, so wait as told and ask once more
+    // instead of signing the person out.
+    if (canWait && isAxiosError(err) && err.response?.status === 429) {
+      const seconds = Number(err.response.data?.retryAfterSeconds) || 60;
+      await new Promise((resolve) => setTimeout(resolve, Math.min(seconds, 60) * 1000));
+      return refreshSession(false);
+    }
     accessToken = null;
     return null;
   }

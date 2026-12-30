@@ -227,4 +227,35 @@ public class AuthServiceTests(MySqlDatabaseFixture fixture) : DbTestBase(fixture
         var reloaded = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id);
         Assert.NotNull(reloaded.PasswordChangedAt);
     }
+
+    // ----- What sign-in checks (#267) -----
+
+    [Fact]
+    public async Task A_password_is_checked_for_an_unknown_email_too_so_the_time_does_not_give_it_away()
+    {
+        var user = Data.AddUser(Roles.Recruiter);
+        var hashes = new List<string>();
+        var auth = new AuthService(Db, new ConfigurationBuilder().Build(), TestEmail(), (_, hash) => { hashes.Add(hash); return true; });
+
+        Assert.Equal(LoginStatus.InvalidCredentials, (await auth.CheckLoginAsync("nobody@test.local", "x")).Status); // even when it "matches"
+        Assert.Equal(LoginStatus.Success, (await auth.CheckLoginAsync(user.Email.ToUpperInvariant(), "x")).Status);
+
+        Assert.Equal(user.PasswordHash, hashes[1]);
+        // The same work: as many iterations and as long a hash as a real one.
+        Assert.Equal(PasswordHasher.Hash("y").Split('.')[0], hashes[0].Split('.')[0]);
+        Assert.Equal(PasswordHasher.Hash("y").Length, hashes[0].Length);
+    }
+
+    [Fact]
+    public async Task A_lookalike_the_database_would_accept_is_not_the_account()
+    {
+        var user = Data.AddUser(Roles.Recruiter);
+        user.Email = $"jane-{Guid.NewGuid():N}@test.local";
+        Db.SaveChanges();
+        var auth = new AuthService(Db, new ConfigurationBuilder().Build(), TestEmail(), (_, _) => true);
+
+        Assert.True(Db.Users.Any(u => u.Email == user.Email.Replace("jane", "jan\u00e9"))); // MySQL does match it
+        Assert.Equal(LoginStatus.InvalidCredentials, (await auth.CheckLoginAsync(user.Email.Replace("jane", "jan\u00e9"), "x")).Status);
+        Assert.Equal(LoginStatus.Success, (await auth.CheckLoginAsync(user.Email, "x")).Status);
+    }
 }

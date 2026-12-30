@@ -1,9 +1,9 @@
 # AI-DLC Nano State
-- Active work item: work-items/RG-165
+- Active work item: work-items/RG-267
 - Phase: CONSTRUCT
-- Branch: feature/RG-165/Weighted-interview-scorecard (stacked on feature/RG-157)
-- Base SHA: 9c6dfdc
-- Next step: build #165, then stack #267, #268, #269 in that order
+- Branch: fix/RG-267/Login-rate-limit (stacked on feature/RG-165)
+- Base SHA: d73446a
+- Next step: build #267, then stack #268, #269 in that order
 - Paused work items: none
 - Uncommitted code: yes
 - Last updated: 2026-12-30T09:00Z by claude
