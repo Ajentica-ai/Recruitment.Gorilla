@@ -101,6 +101,22 @@ describe('AddStatusModal', () => {
     expect(await screen.findByText('Task details cannot be longer than 1000 characters.')).toBeInTheDocument();
   });
 
+  it('says so and refreshes the candidate when someone else changed the status first (#276)', async () => {
+    const message = "This candidate's status has just changed. Check the current status and try again.";
+    vi.mocked(addStatus).mockRejectedValue({ isAxiosError: true, response: { status: 409, data: message } });
+    const { queryClient } = renderWithProviders(
+      <AddStatusModal candidateId={42} initialStatus="Recommended" show onHide={vi.fn()} onAdded={vi.fn()} />,
+    );
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await screen.findByDisplayValue('Recommended');
+    await userEvent.click(screen.getByRole('button', { name: /save status/i }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['candidate', 42] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['status-options', 'next', 42] });
+  });
+
   describe('emailing the candidate (#15)', () => {
     const options = (enabled: boolean) => [
       { key: 'StatusUpdate', name: 'Status update', enabled: false, statuses: [] },

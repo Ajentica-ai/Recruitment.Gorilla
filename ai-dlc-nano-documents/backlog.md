@@ -12,8 +12,6 @@
 - [2026-10-25] backend/InterviewService.CanReadInterviewRubricAsync - missing vs forbidden id differ in query count (timing oracle, low) (found: RG-201)
 - [2026-10-25] backend/StatusHistory - no ChangedByUserId: analytics workloads match ChangedBy by name/email; needs migration + backfill (found: RG-200)
 - [2026-10-25] backend/OfferService.SubmitForApprovalAsync - NotifyAsync saves before the guarded save, so a lost race is a 500 (found: RG-194)
-- [2026-10-25] backend/InterviewService:600 - cancel moves the candidate with AddStatusAsync, no ValidateStatusChangeAsync or lock-and-reload (found: RG-193)
-- [2026-10-25] backend/CandidatesController status - manual status change does not lock the candidate row like the offer actions now do (found: RG-193)
 - [2026-10-24] client/EvaluationRubricsTab - Active/Default checkboxes stay enabled on the default rubric; the server now refuses (found: RG-191)
 - [2026-10-21] backend/CandidateService.UpdateAsync - overwrites the legacy AppliedRole with null on every edit; harmless now, drop the field (found: RG-188)
 - [2026-10-22] backend/InterviewService.RescheduleAsync - no concurrency token, so concurrent reschedules can desync the panel and auto grants (found: RG-187)

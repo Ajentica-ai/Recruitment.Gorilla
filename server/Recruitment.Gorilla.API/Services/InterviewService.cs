@@ -891,6 +891,15 @@ public class InterviewService(
     public async Task<(InterviewScheduleDto? Dto, string? Error, bool NotFound, bool Conflict)> CancelAsync(
         int id, string? reason, int? ownerScope, int actorUserId, string actorName)
     {
+        // The booking, the panel's grants and the candidate's status change together, one cancel at a time: a second one
+        // waits here and then finds the interview already cancelled (#187, #276).
+        // The candidate is locked first, the order deleting a candidate takes the same rows in; the other way round the two
+        // could block each other. Its id is read before the transaction, so the locks still come before every read in it.
+        var candidateId = await db.Interviews.Where(i => i.Id == id).Select(i => i.CandidateId).FirstOrDefaultAsync();
+        await using var tx = await BeginIfNoneAsync();
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM Candidates WHERE Id = {candidateId} FOR UPDATE");
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM Interviews WHERE Id = {id} FOR UPDATE");
+
         var interview = await LoadForScheduleAsync(id);
         if (interview is null) return (null, null, true, false);
 
@@ -916,9 +925,6 @@ public class InterviewService(
         var scheduledAt = interview.ScheduledAt;
         var recipientIds = interview.Interviewers.Select(ii => ii.UserId).ToList();
 
-        // Cancelling and revoking the panel's earlier-rounds grants must not be split by a failure (#187).
-        await using var tx = await BeginIfNoneAsync();
-
         interview.Status = InterviewStatuses.Cancelled;
         interview.UpdatedAt = DateTime.UtcNow;
         interview.UpdatedByUserId = actorUserId;
@@ -939,18 +945,25 @@ public class InterviewService(
 
         // A cancelled booking no longer gives its panel the earlier rounds (#187).
         await panelAutoShare.SyncAsync(interview, [], false, actorUserId);
-        if (tx is not null) await tx.CommitAsync();
 
         // Only step the candidate back when the cancelled booking is what they are currently on.
         // Cancelling a live invite for a Rejected or Discontinued candidate is calendar cleanup;
         // moving them to Call for Interview would silently un-reject them.
         if (candidate.CurrentStatus == InterviewScheduledStatus)
         {
-            await candidateService.AddStatusAsync(
-                interview.CandidateId,
-                new StatusChangeDto(CallForInterviewStatus, Comment: $"Interview cancelled: {trimmedReason}"),
-                actorName, actorUserId);
+            try
+            {
+                await candidateService.AddStatusAsync(
+                    interview.CandidateId,
+                    new StatusChangeDto(CallForInterviewStatus, Comment: $"Interview cancelled: {trimmedReason}"),
+                    actorName, actorUserId);
+            }
+            catch (StatusConflictException)
+            {
+                // Somebody moved the candidate on a moment ago, so there is nothing to step back from.
+            }
         }
+        if (tx is not null) await tx.CommitAsync();
 
         await audit.RecordAsync(
             "Interview.Cancelled", "Interview", interview.Id,
@@ -961,7 +974,9 @@ public class InterviewService(
             scheduledAt, trimmedReason, recipientIds, actorUserId, removedFromPanel: false);
 
         var fresh = await LoadForScheduleAsync(id);
-        return (ToScheduleDto(fresh!, candidate.FullName), null, false, false);
+        // Deleted together with its candidate in the meantime.
+        if (fresh is null) return (null, null, true, false);
+        return (ToScheduleDto(fresh, candidate.FullName), null, false, false);
     }
 
     /// <summary>

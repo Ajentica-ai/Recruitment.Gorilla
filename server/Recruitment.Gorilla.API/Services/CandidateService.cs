@@ -5,6 +5,9 @@ using Recruitment.Gorilla.API.Models;
 
 namespace Recruitment.Gorilla.API.Services;
 
+/// <summary>The candidate's status changed between checking a move and making it (#276). A 409.</summary>
+public class StatusConflictException() : Exception("This candidate's status has just changed. Check the current status and try again.");
+
 public class CandidateService(
     AppDbContext db, IWebHostEnvironment env, NotificationService notificationService, IConfiguration config,
     PanelAutoShareService panelAutoShare, EmployeeDirectoryService? directory = null, ILogger<CandidateService>? logger = null)
@@ -798,6 +801,15 @@ public class CandidateService(
                 entry.InterviewId = cid;
         }
 
+        // The move was checked against the status loaded earlier. Making it conditional on that status lets only one of two
+        // requests through; the other waits for the first to commit and then matches nothing. Same approach as a draft
+        // approval (#268), rather than a concurrency token, which would also fail an unrelated profile edit.
+        await using var tx = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync() : null;
+        var checkedStatus = candidate.CurrentStatus;
+        var claimed = await db.Candidates.Where(c => c.Id == id && c.CurrentStatus == checkedStatus)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.CurrentStatus, dto.Status).SetProperty(c => c.UpdatedAt, DateTime.UtcNow));
+        if (claimed == 0) throw new StatusConflictException();
+
         db.StatusHistories.Add(entry);
         candidate.CurrentStatus = dto.Status;
         candidate.UpdatedAt = DateTime.UtcNow;
@@ -841,6 +853,7 @@ public class CandidateService(
         }
 
         await db.SaveChangesAsync();
+        if (tx is not null) await tx.CommitAsync(); // People are told only once the change is certain.
 
         if (interview is not null)
         {

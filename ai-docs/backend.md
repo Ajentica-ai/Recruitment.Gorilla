@@ -164,7 +164,7 @@ log4net (`log4net.config`): console + daily rolling file under `Logs/`. App cate
 | POST | `/api/candidates` | required | Create (409 on duplicate email unless `allowDuplicate`). 400 naming the field when a value is longer than `CandidateFieldLimits` allows, as for the PUT and status change below (#270) |
 | GET | `/api/candidates/{id}` | required | Detail + CV files + status history |
 | PUT | `/api/candidates/{id}` | required | Update profile |
-| POST | `/api/candidates/{id}/status` | required | Append status change |
+| POST | `/api/candidates/{id}/status` | required | Append status change. **409** when the status changed after it was checked: the move is a conditional update on the checked status, so of two at once one wins and one interview is booked (#276) |
 | GET | `/api/candidates/{id}/cv/{fileId}` | required | Stream original CV file |
 | GET | `/api/candidates/{id}/cv/{fileId}/text` | required | The CV's text as `{ text }`, for the viewer's Text view (#14). Same access rule as the file |
 | GET | `/api/candidates/roles` | required | Distinct applied-role values (role suggestions) |
